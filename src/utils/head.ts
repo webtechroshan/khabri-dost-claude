@@ -204,6 +204,10 @@ export function headFor(route: Route, article?: HeadArticle | null, siteBase = D
       return { ...base, title: `${POLICY_TITLES[route.value || ''] || 'नीति'} | ${SITE_NAME}` };
     case 'not-found':
       return { ...base, title: `पेज नहीं मिला | ${SITE_NAME}`, canonical: '' };
+    case 'archive':
+      return route.value
+        ? { ...base, title: `${route.value} की ख़बरें — संग्रह | ${SITE_NAME}`, description: `${route.value} को प्रकाशित ख़बरें — ${SITE_NAME}।` }
+        : { ...base, title: `ख़बरों का संग्रह | ${SITE_NAME}` };
     default:
       return { ...base, title: `${STATIC_TITLES[route.page] || SITE_NAME} | ${SITE_NAME}` };
   }

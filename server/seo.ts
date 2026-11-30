@@ -6,7 +6,7 @@ import type { Express, Request, Response } from 'express';
 import { parseRoute, legacyRedirect, POLICY_PATHS, CATEGORY_IDS, type Route } from '../src/utils/routes';
 import { headFor as sharedHeadFor, SITE_NAME, SITE_NAME_EN, CATEGORY_LABELS, DEFAULT_DESCRIPTION, clip, type HeadData } from '../src/utils/head';
 import { siteUrl } from './config';
-import { listPublishedArticles, getPublishedArticle, type PublicArticle } from './content';
+import { listPublishedArticles, getPublishedArticle, listLiveBlogs, type PublicArticle, type PublicLiveBlog } from './content';
 
 export const escapeHtml = (s: string) =>
   String(s ?? '')
@@ -73,7 +73,51 @@ export async function resolvePage(pathname: string, search: string): Promise<Pag
     if (result.state === 'missing') return { status: 404, head: headFor({ page: 'not-found' }) };
     return { status: 200, head: headFor(route, result.state === 'found' ? result.item : null) };
   }
+  if (route.page === 'live') {
+    const blogs = await listLiveBlogs();
+    const blog = blogs.find((b) => b.isLive) || blogs[0];
+    const head = headFor(route);
+    if (!blog) return { status: 200, head };
+    return {
+      status: 200,
+      head: {
+        ...head,
+        title: `${blog.isLive ? 'LIVE: ' : ''}${clip(blog.title, 80)} | ${SITE_NAME}`,
+        description: clip(blog.summary || blog.title, 160),
+        image: blog.coverImage || head.image,
+        structured: [...head.structured, liveBlogJsonLd(blog)],
+      },
+    };
+  }
   return { status: 200, head: headFor(route) };
+}
+
+/** schema.org LiveBlogPosting for the /live page (newest 50 updates). */
+export function liveBlogJsonLd(blog: PublicLiveBlog, base = siteUrl()) {
+  const url = `${base}/live`;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'LiveBlogPosting',
+    '@id': `${url}#${blog.id}`,
+    url,
+    headline: clip(blog.title, 110),
+    description: clip(blog.summary || blog.title, 300),
+    inLanguage: 'hi-IN',
+    ...(blog.coverImage ? { image: [blog.coverImage] } : {}),
+    coverageStartTime: blog.startedAt || undefined,
+    ...(blog.isLive ? {} : { coverageEndTime: blog.lastUpdatedAt || blog.startedAt || undefined }),
+    dateModified: blog.lastUpdatedAt || blog.startedAt || undefined,
+    publisher: { '@type': 'NewsMediaOrganization', name: SITE_NAME, url: `${base}/` },
+    liveBlogUpdate: [...blog.updates]
+      .sort((a, b) => Date.parse(b.createdAt || '0') - Date.parse(a.createdAt || '0'))
+      .slice(0, 50)
+      .map((u) => ({
+        '@type': 'BlogPosting',
+        headline: clip(u.title || u.content, 110),
+        ...(u.createdAt ? { datePublished: u.createdAt } : {}),
+        articleBody: clip(u.content, 1000),
+      })),
+  };
 }
 
 const day = (iso: string) => (iso && !Number.isNaN(Date.parse(iso)) ? new Date(iso).toISOString() : new Date().toISOString());

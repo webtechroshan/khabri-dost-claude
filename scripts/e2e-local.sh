@@ -27,6 +27,7 @@ done
 [ "$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:$PORT/article/test_sched_due")" = "200" ] || { echo "Scheduler test FAILED: due article not published"; exit 1; }
 [ "$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:$PORT/article/test_sched_future")" = "404" ] || { echo "Scheduler test FAILED: future article is public"; exit 1; }
 curl -s "http://localhost:$PORT/api/health" | grep -q '"scheduler":"on"' || { echo "Scheduler test FAILED: scheduler not on"; exit 1; }
+curl -s "http://localhost:$PORT/live" | grep -q '"@type":"LiveBlogPosting"' || { echo "Live page test FAILED: no LiveBlogPosting JSON-LD in the server HTML"; exit 1; }
 echo "Scheduler test passed (due article published by the server, future article still hidden)."
 
 BASE_URL="http://localhost:$PORT" node tests/e2e/matrix.mjs

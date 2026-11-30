@@ -147,8 +147,10 @@ export function parseRoute(pathname: string, search = ''): Route {
       return { page: 'live' };
     case '/epaper':
       return { page: 'epaper' };
-    case '/archive':
-      return { page: 'archive', pageNumber };
+    case '/archive': {
+      const date = params.get('date') || '';
+      return { page: 'archive', value: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : undefined, pageNumber };
+    }
     case '/about':
       return { page: 'about' };
     case '/contact':
@@ -188,8 +190,10 @@ export function buildPath(route: Route): string {
       return POLICY_PATHS[(route.value as PolicyKey) || 'privacy'] || '/privacy-policy';
     case 'live':
       return '/live';
-    case 'archive':
-      return withPage('/archive');
+    case 'archive': {
+      const q = [route.value ? `date=${route.value}` : '', pageQuery].filter(Boolean).join('&');
+      return q ? `/archive?${q}` : '/archive';
+    }
     case 'not-found':
       return '/404';
     default:
