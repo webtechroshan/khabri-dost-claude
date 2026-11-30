@@ -4,11 +4,8 @@ import { cleanPortalSettings } from '../utils/cleanSettings';
 import { useState, useEffect, useMemo } from 'react';
 import {
   NewsArticle,
-  NewsBookmark,
-  NewsReadLater,
   NewsCategory,
   PortalSettings,
-  SubscriberItem,
   PushNotificationItem,
   MediaAsset,
   EditorialUser,
@@ -24,13 +21,6 @@ import {
   deleteSubmission,
   saveStaffMember,
   deleteStaffMember,
-  subscribeToUserBookmarks,
-  toggleBookmark,
-  subscribeToUserReadLater,
-  toggleReadLater,
-  removeReadLaterItem,
-  clearAllUserReadLater,
-  fetchArticles,
   publishArticle,
   updateArticle,
   deleteArticle,
@@ -38,7 +28,6 @@ import {
   savePortalSettings,
   seedPortalSettingsIfEmpty,
   submitContactInquiry,
-  addSubscriber,
   subscribeToContactInquiries,
   updateContactInquiryStatus,
   deleteContactInquiry,
@@ -65,7 +54,6 @@ import {
   DEFAULT_HEADLINE_STYLING_CONFIG,
   DEFAULT_LINK_STYLING_CONFIG,
   DEFAULT_TRENDING_CONFIG,
-  INITIAL_NOTIFICATIONS,
   INITIAL_MEDIA_ASSETS,
   INITIAL_LIVE_BLOGS,
   INITIAL_CONTACT_INQUIRIES,
@@ -88,8 +76,6 @@ interface UseNewsPortalDataOptions {
 export function useNewsPortalData({ user, isAdmin, isStaff, isEditor = false, currentCategory }: UseNewsPortalDataOptions) {
   const [articles, setArticles] = useState<NewsArticle[]>([]);
   const [loading, setLoading] = useState(true);
-  const [bookmarks, setBookmarks] = useState<NewsBookmark[]>([]);
-  const [readLaterItems, setReadLaterItems] = useState<NewsReadLater[]>([]);
   const [activePushToast, setActivePushToast] = useState<PushNotificationItem | null>(null);
 
   // Portal Settings (Persisted in localStorage with Firestore sync)
@@ -194,15 +180,6 @@ export function useNewsPortalData({ user, isAdmin, isStaff, isEditor = false, cu
     } catch {}
     return DEFAULT_PORTAL_SETTINGS;
   })()));
-
-  // Notifications history
-  const [notifications, setNotifications] = useState<PushNotificationItem[]>(() => {
-    try {
-      const saved = localStorage.getItem('kd_push_notifications');
-      if (saved) return JSON.parse(saved);
-    } catch {}
-    return INITIAL_NOTIFICATIONS;
-  });
 
   // Media Assets
   const [mediaAssets, setMediaAssets] = useState<MediaAsset[]>(() => {
@@ -337,26 +314,6 @@ export function useNewsPortalData({ user, isAdmin, isStaff, isEditor = false, cu
     return () => unsubscribe();
   }, [isAdmin, isEditor]);
 
-  // 8. Bookmarks subscription
-  useEffect(() => {
-    if (!user) {
-      setBookmarks([]);
-      return;
-    }
-    const unsubscribe = subscribeToUserBookmarks(user.uid, (userBookmarks) => {
-      setBookmarks(userBookmarks);
-    });
-    return () => unsubscribe();
-  }, [user]);
-
-  // 9. Read Later subscription
-  useEffect(() => {
-    const unsubscribe = subscribeToUserReadLater(user?.uid || '', (items) => {
-      setReadLaterItems(items);
-    });
-    return () => unsubscribe();
-  }, [user]);
-
   // 10. Seed portal settings if admin
   useEffect(() => {
     if (isAdmin) {
@@ -464,90 +421,6 @@ export function useNewsPortalData({ user, isAdmin, isStaff, isEditor = false, cu
       window.alert(
         `The article could not be deleted: ${e?.code === 'permission-denied' ? 'only administrators can delete articles.' : e?.message || 'Unknown error'}`
       );
-    }
-  };
-
-  // Bookmarks
-  const isArticleBookmarked = (articleId: string) => bookmarks.some((b) => b.articleId === articleId);
-
-  const handleToggleBookmark = async (article: NewsArticle) => {
-    if (!user) {
-      setActivePushToast({
-        id: 'toast-' + Date.now(),
-        title: 'लॉगिन आवश्यक है',
-        message: 'खबरों को बुकमार्क करने के लिए कृपया Google से लॉगिन करें।',
-        status: 'sent',
-        targetAudience: 'all',
-        sentAt: new Date().toISOString(),
-        clicksCount: 0,
-        reachCount: 1,
-      });
-      return;
-    }
-    const isCurrentlyBookmarked = bookmarks.some((b) => b.articleId === article.id);
-    try {
-      await toggleBookmark(user.uid, article, isCurrentlyBookmarked);
-    } catch {
-      setActivePushToast({
-        id: 'toast-' + Date.now(),
-        title: 'बुकमार्क सुरक्षित नहीं हो सका',
-        message: 'कृपया इंटरनेट कनेक्शन जांचें और पुनः प्रयास करें।',
-        status: 'sent',
-        targetAudience: 'all',
-        sentAt: new Date().toISOString(),
-        clicksCount: 0,
-        reachCount: 1,
-      });
-    }
-  };
-
-  // Read Later
-  const isArticleInReadLater = (articleId: string) => readLaterItems.some((r) => r.articleId === articleId);
-
-  const handleToggleReadLater = async (article: NewsArticle) => {
-    const isCurrentlySaved = readLaterItems.some((r) => r.articleId === article.id);
-    try {
-      const added = await toggleReadLater(user?.uid || '', article, isCurrentlySaved);
-      setActivePushToast({
-        id: 'toast-' + Date.now(),
-        title: added ? 'बाद में पढ़ें (कतार में जोड़ा)' : 'रीड लेटर से हटाया गया',
-        message: added
-          ? `"${article.title.slice(0, 42)}..." को आपकी निजी पठन कतार में सहेज लिया गया है।`
-          : 'लेख आपकी पठन कतार से हटा दिया गया है।',
-        status: 'sent',
-        targetAudience: 'all',
-        sentAt: new Date().toISOString(),
-        clicksCount: 0,
-        reachCount: 1,
-      });
-    } catch {
-      setActivePushToast({
-        id: 'toast-' + Date.now(),
-        title: 'त्रुटि',
-        message: 'रीड लेटर सूची अपडेट नहीं हो सकी।',
-        status: 'sent',
-        targetAudience: 'all',
-        sentAt: new Date().toISOString(),
-        clicksCount: 0,
-        reachCount: 1,
-      });
-    }
-  };
-
-  const handleRemoveReadLater = async (articleId: string) => {
-    try {
-      await removeReadLaterItem(user?.uid || '', articleId);
-    } catch (err) {
-      console.warn('Error removing read later item:', err);
-    }
-  };
-
-  const handleClearAllReadLater = async () => {
-    try {
-      await clearAllUserReadLater(user?.uid || '', readLaterItems);
-      setReadLaterItems([]);
-    } catch (err) {
-      console.warn('Error clearing read later:', err);
     }
   };
 
@@ -664,32 +537,6 @@ export function useNewsPortalData({ user, isAdmin, isStaff, isEditor = false, cu
   };
 
   // Subscribers
-  /** Newsletter sign-up, saved to Firestore `subscribers` (see addSubscriber). */
-  const handleAddSubscriber = (newSub: Pick<SubscriberItem, 'email' | 'source'>) => addSubscriber(newSub.email, newSub.source);
-
-  // Push Notifications
-  const handleSendNotification = (
-    notifData: Omit<PushNotificationItem, 'id' | 'sentAt' | 'clicksCount' | 'reachCount'>
-  ) => {
-    const newNotif: PushNotificationItem = {
-      ...notifData,
-      id: 'notif_' + Date.now(),
-      sentAt: new Date().toISOString(),
-      // No push provider is connected: nothing is delivered, so no reach is reported.
-      clicksCount: 0,
-      reachCount: 0,
-    };
-    const updated = [newNotif, ...notifications];
-    setNotifications(updated);
-    try {
-      localStorage.setItem('kd_push_notifications', JSON.stringify(updated));
-    } catch {}
-    setActivePushToast(newNotif);
-    setTimeout(() => {
-      setActivePushToast(null);
-    }, 8000);
-  };
-
   /** Articles readers may see. Public pages must use this list. */
   const visibleArticles = useMemo(() => articles.filter((a) => isArticlePubliclyVisible(a)), [articles]);
 
@@ -700,14 +547,6 @@ export function useNewsPortalData({ user, isAdmin, isStaff, isEditor = false, cu
     staffArticles: articles,
     setArticles,
     loading,
-    bookmarks,
-    isArticleBookmarked,
-    handleToggleBookmark,
-    readLaterItems,
-    isArticleInReadLater,
-    handleToggleReadLater,
-    handleRemoveReadLater,
-    handleClearAllReadLater,
     portalSettings,
     setPortalSettings,
     handleUpdateSettings,
@@ -734,11 +573,8 @@ export function useNewsPortalData({ user, isAdmin, isStaff, isEditor = false, cu
     handleAddCitizenSubmission,
     handleUpdateCitizenSubmissionStatus,
     handleDeleteCitizenSubmission,
-    handleAddSubscriber,
-    notifications,
     activePushToast,
     setActivePushToast,
-    handleSendNotification,
     handleSaveArticle,
     handleDeleteArticle,
   };

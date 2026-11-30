@@ -21,32 +21,20 @@ const ArchivePageView = lazy(() => import('./components/ArchivePageView').then((
 const EPaperPageView = lazy(() => import('./components/EPaperPageView').then((m) => ({ default: m.EPaperPageView })));
 
 // Homepage Components
-const PortalPopup = lazy(() => import('./components/PortalPopup').then((m) => ({ default: m.PortalPopup })));
 import { NotificationToast } from './components/NotificationToast';
 
 // Navigation & Bars
-const QuickReadSlidePanel = lazy(() => import('./components/QuickReadSlidePanel').then((m) => ({ default: m.QuickReadSlidePanel })));
 
 // Modals
-const AllStatesDirectoryModal = lazy(() => import('./components/modals/AllStatesDirectoryModal').then((m) => ({ default: m.AllStatesDirectoryModal })));
-const BookmarksModal = lazy(() => import('./components/BookmarksModal').then((m) => ({ default: m.BookmarksModal })));
-const ReadLaterModal = lazy(() => import('./components/ReadLaterModal').then((m) => ({ default: m.ReadLaterModal })));
-const EPaperModal = lazy(() => import('./components/EPaperModal').then((m) => ({ default: m.EPaperModal })));
-const DailySudokuModal = lazy(() => import('./components/DailySudokuModal').then((m) => ({ default: m.DailySudokuModal })));
 const StaffLoginModal = lazy(() => import('./components/StaffLoginModal').then((m) => ({ default: m.StaffLoginModal })));
-const SubscriberPreferencesModal = lazy(() => import('./components/SubscriberPreferencesModal').then((m) => ({ default: m.SubscriberPreferencesModal })));
 const NewsroomApp = lazy(() => import('./components/newsroom/NewsroomApp').then((m) => ({ default: m.NewsroomApp })));
 
 // Types & Data
 import { NewsArticle, NewsCategory } from './types/news';
-import { CATEGORIES, MAJOR_INDIAN_STATES, ALL_INDIAN_STATES_BY_REGION } from './data/seedNews';
-import { DEFAULT_SPOTLIGHT_LAYOUT } from './data/portalDefaults';
+import { CATEGORIES } from './data/seedNews';
 
 // Icons & Utilities
-import { Flame, Newspaper, PenTool, Sliders, MapPin, Eye, Zap } from 'lucide-react';
-import { formatHindiTimeAgo } from './utils/hindiHelpers';
 import { useGoogleServices } from './utils/useGoogleServices';
-import { resetRootCssVariablesToDefault } from './utils/cssDefaults';
 
 /**
  * NewsPortalMain
@@ -66,13 +54,6 @@ function NewsPortalMain() {
   const { user, isStaff, isAdmin, isEditor, loading: authLoading, staffSession, logoutStaff } = useAuth();
   const [currentCategory, setCurrentCategory] = useState<NewsCategory>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [userCity, setUserCity] = useState<string>(() => {
-    try {
-      return localStorage.getItem('kd_my_city') || 'नई दिल्ली';
-    } catch {
-      return 'नई दिल्ली';
-    }
-  });
 
   // Dedicated View Navigation
   const [currentView, setCurrentView] = useState<
@@ -94,35 +75,16 @@ function NewsPortalMain() {
 
   // Modals Visibility
   const [showAdminBackend, setShowAdminBackend] = useState(false);
-  const [showBookmarks, setShowBookmarks] = useState(false);
-  const [showReadLater, setShowReadLater] = useState(false);
-  const [showEPaper, setShowEPaper] = useState(false);
-  const [showSudokuModal, setShowSudokuModal] = useState(false);
   const [adminInitialTab, setAdminInitialTab] = useState<string>('dashboard');
   const [showStaffLogin, setShowStaffLogin] = useState(false);
-  const [showSubscriberModal, setShowSubscriberModal] = useState(false);
-  const [showAllStatesModal, setShowAllStatesModal] = useState(false);
   const [activeLegalPolicyType, setActiveLegalPolicyType] = useState<LegalPolicyType>('privacy');
-  const [fontSize, setFontSize] = useState<'normal' | 'large' | 'xlarge'>('normal');
-
-  // AI Quick Read Slide Panel State
-  const [quickReadArticle, setQuickReadArticle] = useState<NewsArticle | null>(null);
-  const [showQuickReadPanel, setShowQuickReadPanel] = useState(false);
+  const fontSize = 'normal' as const;
 
   // Extracted Data & Cloud Sync Hook
   const {
     articles,
     staffArticles,
-    setArticles,
     loading,
-    bookmarks,
-    isArticleBookmarked,
-    handleToggleBookmark,
-    readLaterItems,
-    isArticleInReadLater,
-    handleToggleReadLater,
-    handleRemoveReadLater,
-    handleClearAllReadLater,
     portalSettings,
     handleUpdateSettings,
     saveSettingsPatch,
@@ -148,11 +110,8 @@ function NewsPortalMain() {
     handleAddCitizenSubmission,
     handleUpdateCitizenSubmissionStatus,
     handleDeleteCitizenSubmission,
-    handleAddSubscriber,
-    notifications,
     activePushToast,
     setActivePushToast,
-    handleSendNotification,
     handleSaveArticle,
     handleDeleteArticle,
   } = useNewsPortalData({ user, isAdmin, isStaff, isEditor, currentCategory });
@@ -165,115 +124,6 @@ function NewsPortalMain() {
     else if (tab === 'mobile') targetTab = 'mobile_sidebar';
     setAdminInitialTab(targetTab);
     setShowAdminBackend(true);
-  };
-
-  const handleOpenSpotlightSettings = () => {
-    if (!isAdmin) {
-      setAdminInitialTab('spotlight');
-      setShowStaffLogin(true);
-      return;
-    }
-    openAdminStudio('spotlight');
-  };
-
-  const handleOpenQuickRead = (article: NewsArticle) => {
-    setQuickReadArticle(article);
-    setShowQuickReadPanel(true);
-  };
-
-  // Mobile horizontal swipe between categories with elastic transition
-  const touchStartXRef = useRef<number | null>(null);
-  const touchStartYRef = useRef<number | null>(null);
-  const [swipeCategoryFeedback, setSwipeCategoryFeedback] = useState<{
-    label: string;
-    direction: 'left' | 'right';
-  } | null>(null);
-  const [swipeAnimationClass, setSwipeAnimationClass] = useState<string>('');
-  const [swipeDragOffset, setSwipeDragOffset] = useState<number>(0);
-  const [isTouchDragging, setIsTouchDragging] = useState<boolean>(false);
-
-  const handleTouchStart = (e: React.TouchEvent) => {
-    if (e.touches.length === 1) {
-      touchStartXRef.current = e.touches[0].clientX;
-      touchStartYRef.current = e.touches[0].clientY;
-      setIsTouchDragging(true);
-    }
-  };
-
-  const handleTouchMove = (e: React.TouchEvent) => {
-    if (touchStartXRef.current === null || touchStartYRef.current === null || e.touches.length !== 1) return;
-    const currentX = e.touches[0].clientX;
-    const currentY = e.touches[0].clientY;
-    const deltaX = currentX - touchStartXRef.current;
-    const deltaY = currentY - touchStartYRef.current;
-
-    // Apply tactile spring drag resistance if horizontal movement is dominant
-    if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 8) {
-      const damping = 0.32;
-      const clamped = Math.max(-60, Math.min(60, deltaX * damping));
-      setSwipeDragOffset(clamped);
-    }
-  };
-
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    setIsTouchDragging(false);
-    setSwipeDragOffset(0);
-
-    if (touchStartXRef.current === null || touchStartYRef.current === null) return;
-    const endX = e.changedTouches[0].clientX;
-    const endY = e.changedTouches[0].clientY;
-    const deltaX = endX - touchStartXRef.current;
-    const deltaY = endY - touchStartYRef.current;
-    touchStartXRef.current = null;
-    touchStartYRef.current = null;
-
-    if (Math.abs(deltaX) > 50 && Math.abs(deltaX) > Math.abs(deltaY) * 1.35) {
-      const categoryList = CATEGORIES;
-      const currentIndex = categoryList.findIndex((c) => c.id === currentCategory);
-      const safeIndex = currentIndex === -1 ? 0 : currentIndex;
-
-      if (deltaX < 0) {
-        const nextIndex = (safeIndex + 1) % categoryList.length;
-        const nextCategory = categoryList[nextIndex];
-        setCurrentCategory(nextCategory.id);
-        setSwipeAnimationClass('animate-elastic-swipe-right');
-        setTimeout(() => setSwipeAnimationClass(''), 460);
-        setSwipeCategoryFeedback({
-          label: `${nextCategory.labelHindi} →`,
-          direction: 'left',
-        });
-        setTimeout(() => setSwipeCategoryFeedback(null), 1800);
-      } else {
-        const prevIndex = (safeIndex - 1 + categoryList.length) % categoryList.length;
-        const prevCategory = categoryList[prevIndex];
-        setCurrentCategory(prevCategory.id);
-        setSwipeAnimationClass('animate-elastic-swipe-left');
-        setTimeout(() => setSwipeAnimationClass(''), 460);
-        setSwipeCategoryFeedback({
-          label: `← ${prevCategory.labelHindi}`,
-          direction: 'right',
-        });
-        setTimeout(() => setSwipeCategoryFeedback(null), 1800);
-      }
-    }
-  };
-
-  // Reset typography settings helper
-  const handleResetTypography = () => {
-    setFontSize('normal');
-    handleUpdateSettings({
-      typography: {
-        headerFont: 'Mukta, sans-serif',
-        headlineFont: 'Mukta, sans-serif',
-        bodyFont: 'Mukta, sans-serif',
-        metaFont: 'Mukta, sans-serif',
-        headlineWeight: 700,
-        bodyWeight: 400,
-        mobileScale: 'normal',
-        baseSize: 'normal',
-      },
-    });
-    resetRootCssVariablesToDefault();
   };
 
   // Typography is fixed by the design system (src/index.css): Noto Sans Devanagari + Noto Sans.
@@ -371,7 +221,6 @@ function NewsPortalMain() {
         setCurrentView(route.page as typeof currentView);
     }
     if (route.overlay === 'login') setShowStaffLogin(true);
-    if (route.overlay === 'sudoku') setShowSudokuModal(true);
     if (route.overlay === 'admin') setPendingAdminOpen(true);
   }, []);
 
@@ -521,103 +370,6 @@ function NewsPortalMain() {
     return result;
   }, [articles, currentCategory, searchQuery, portalSettings.pinnedTrendingArticleIds]);
 
-  const trendingArticles = useMemo(() => {
-    const pinnedIds = portalSettings.pinnedTrendingArticleIds || [];
-    const pinned = pinnedIds.map((id) => articles.find((a) => a.id === id)).filter((a): a is NewsArticle => Boolean(a));
-    const unpinned = articles.filter((a) => !pinnedIds.includes(a.id));
-    unpinned.sort((a, b) => {
-      const aT = a.isTrending ? 1 : 0;
-      const bT = b.isTrending ? 1 : 0;
-      if (aT !== bT) return bT - aT;
-      return (b.viewsCount || 0) - (a.viewsCount || 0);
-    });
-    return [...pinned, ...unpinned];
-  }, [articles, portalSettings.pinnedTrendingArticleIds]);
-
-  // Spotlight Layout Segmenting
-  const spotlightConfig = portalSettings.spotlightLayout || DEFAULT_SPOTLIGHT_LAYOUT;
-
-  const heroSliderArticles = useMemo(() => {
-    const config = spotlightConfig.heroSlider || DEFAULT_SPOTLIGHT_LAYOUT.heroSlider;
-    if (config.source === 'manual' && config.selectedArticleIds && config.selectedArticleIds.length > 0) {
-      const selected = articles.filter((a) => config.selectedArticleIds.includes(a.id));
-      if (selected.length > 0) return selected;
-    }
-    if (config.source === 'category' && config.category && config.category !== 'all') {
-      const catArticles = articles.filter((a) => a.category === config.category);
-      if (catArticles.length > 0) return catArticles;
-    }
-    return filteredArticles.slice(0, 6);
-  }, [articles, filteredArticles, spotlightConfig.heroSlider]);
-
-  const heroArticle = heroSliderArticles[0] || filteredArticles[0];
-
-  const topSecondaryStories = useMemo(() => {
-    const config = spotlightConfig.secondaryCol || DEFAULT_SPOTLIGHT_LAYOUT.secondaryCol;
-    const heroIds = new Set(heroSliderArticles.map((a) => a.id));
-    let pool = filteredArticles.filter((a) => !heroIds.has(a.id));
-    if (config.category && config.category !== 'all') {
-      const catFiltered = pool.filter((a) => a.category === config.category);
-      if (catFiltered.length >= 4) pool = catFiltered;
-    }
-    if (pool.length < 4 && heroArticle) {
-      pool = filteredArticles.filter((a) => a.id !== heroArticle.id);
-    }
-    return pool.slice(0, 4);
-  }, [filteredArticles, heroSliderArticles, heroArticle, spotlightConfig.secondaryCol]);
-
-  const topBriefStories = useMemo(() => {
-    const config = spotlightConfig.briefTicker || DEFAULT_SPOTLIGHT_LAYOUT.briefTicker;
-    if (config.source === 'manual' && config.selectedArticleIds && config.selectedArticleIds.length > 0) {
-      const manual = articles.filter((a) => config.selectedArticleIds.includes(a.id));
-      if (manual.length > 0) return manual.slice(0, 5);
-    }
-    if (config.source === 'category' && config.category && config.category !== 'all') {
-      const catArticles = articles.filter((a) => a.category === config.category);
-      if (catArticles.length > 0) return catArticles.slice(0, 5);
-    }
-    const usedIds = new Set([heroArticle?.id, ...topSecondaryStories.map((a) => a.id)].filter(Boolean));
-    const pool = articles.filter((a) => !usedIds.has(a.id));
-    return pool.length >= 4 ? pool.slice(0, 5) : articles.slice(0, 5);
-  }, [articles, heroArticle, topSecondaryStories, spotlightConfig.briefTicker]);
-
-  // Top 3 popular states ranking
-  const topPopularStates = useMemo(() => {
-    return MAJOR_INDIAN_STATES.map((st) => {
-      const stateArticles = articles.filter(
-        (a) =>
-          a.location === st ||
-          a.title.toLowerCase().includes(st.toLowerCase()) ||
-          a.content.toLowerCase().includes(st.toLowerCase())
-      );
-      const views = stateArticles.reduce((acc, a) => acc + (a.viewsCount || 0), 0);
-      const topStory = stateArticles[0] || null;
-      const regionGroup = ALL_INDIAN_STATES_BY_REGION.find((g) => g.states.includes(st));
-      return {
-        name: st,
-        articleCount: stateArticles.length,
-        views,
-        topStory,
-        regionShort: regionGroup?.regionShort || 'प्रमुख राज्य',
-        badgeClass: regionGroup?.badgeClass || 'bg-slate-100 text-slate-800 border-slate-200',
-        dotClass: regionGroup?.dotClass || 'bg-red-500',
-        cardHoverClass: regionGroup?.cardHoverClass || 'hover:bg-slate-50',
-        score: stateArticles.length * 1000 + views,
-      };
-    })
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 3);
-  }, [articles]);
-
-  const customStatesList =
-    portalSettings.headerFooter?.customStates && portalSettings.headerFooter.customStates.length > 0
-      ? portalSettings.headerFooter.customStates
-      : MAJOR_INDIAN_STATES;
-  const disabledStatesList = portalSettings.headerFooter?.disabledStates || [];
-  const activeStatesList = useMemo(() => {
-    return customStatesList.filter((s) => !disabledStatesList.includes(s));
-  }, [customStatesList, disabledStatesList]);
-
   // Navigation handlers
   const handleSelectArticle = (article: NewsArticle) => {
     setPendingArticleId(null);
@@ -645,45 +397,6 @@ function NewsPortalMain() {
     setActiveArticle(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
-
-  const handleOpenSubmitNews = () => {
-    setCurrentView('submit-news');
-    setActiveArticle(null);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleOpenLegalPolicy = (type: LegalPolicyType) => {
-    setActiveLegalPolicyType(type);
-    setCurrentView('legal');
-    setActiveArticle(null);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleOpenArchivePage = () => {
-    setCurrentView('archive');
-    setActiveArticle(null);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleOpenEPaper = () => {
-    setCurrentView('epaper');
-    setActiveArticle(null);
-  };
-
-  const handleScrollToLiveVideo = () => {
-    if (currentView !== 'home') {
-      setCurrentView('home');
-      setTimeout(() => {
-        const el = document.getElementById('live-video-section');
-        if (el) el.scrollIntoView({ behavior: 'smooth' });
-      }, 150);
-    } else {
-      const el = document.getElementById('live-video-section');
-      if (el) el.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
-
-  const currentCategoryObj = CATEGORIES.find((c) => c.id === currentCategory);
 
   // Categories shown in navigation: owner's order, minus disabled ones, with custom labels.
   const navCategories = useMemo(() => {
@@ -872,16 +585,6 @@ function NewsPortalMain() {
         onSelectArticle={handleSelectArticle}
       />
 
-      {/* Homepage Popup Modal */}
-      <PortalPopup
-        config={portalSettings.popupConfig}
-        articles={articles}
-        onSelectArticle={handleSelectArticle}
-        onSubscribeEmail={(email) => {
-          handleAddSubscriber({ email, source: 'popup' }).catch(() => {});
-        }}
-      />
-
       {/* Admin Backend Studio */}
       {showAdminBackend && isStaff && user && (
         <NewsroomApp
@@ -930,62 +633,6 @@ function NewsPortalMain() {
         />
       )}
 
-      {/* Publisher CMS */}
-
-      {/* Bookmarks Modal */}
-      {showBookmarks && (
-        <BookmarksModal
-          onClose={() => setShowBookmarks(false)}
-          bookmarks={bookmarks}
-          allArticles={articles}
-          onSelectArticle={handleSelectArticle}
-          onRemoveBookmark={handleToggleBookmark}
-        />
-      )}
-
-      {/* Read Later Modal */}
-      {showReadLater && (
-        <ReadLaterModal
-          onClose={() => setShowReadLater(false)}
-          readLaterItems={readLaterItems}
-          allArticles={articles}
-          bookmarks={bookmarks}
-          onSelectArticle={handleSelectArticle}
-          onRemoveReadLater={handleRemoveReadLater}
-          onToggleBookmark={handleToggleBookmark}
-          onClearAllReadLater={handleClearAllReadLater}
-        />
-      )}
-
-      {/* E-Paper Modal */}
-      {showEPaper && (
-        <EPaperModal
-          onClose={() => setShowEPaper(false)}
-          portalSettings={portalSettings}
-          articles={articles}
-          onSelectArticle={handleSelectArticle}
-          onOpenAdminSettings={isAdmin ? () => openAdminStudio('epaper') : undefined}
-          isAdmin={isAdmin}
-        />
-      )}
-
-      {/* Daily Sudoku Puzzle */}
-      {showSudokuModal && (
-        <DailySudokuModal
-          isOpen={showSudokuModal}
-          onClose={() => {
-            setShowSudokuModal(false);
-            if (
-              window.location.hash.toLowerCase().includes('sudoku') ||
-              window.location.hash.toLowerCase().includes('game') ||
-              window.location.hash.toLowerCase().includes('puzzle')
-            ) {
-              window.history.replaceState(null, '', '/');
-            }
-          }}
-        />
-      )}
-
       {/* Staff Login Modal */}
       {showStaffLogin && (
         <StaffLoginModal
@@ -1016,30 +663,6 @@ function NewsPortalMain() {
         />
       )}
 
-      {/* Subscriber Preferences Modal */}
-      {showSubscriberModal && (
-        <SubscriberPreferencesModal
-          isOpen={showSubscriberModal}
-          onClose={() => setShowSubscriberModal(false)}
-          onSaveSubscriber={handleAddSubscriber}
-        />
-      )}
-
-      {/* All Indian States & UTs Directory Modal */}
-      <AllStatesDirectoryModal
-        isOpen={showAllStatesModal}
-        onClose={() => setShowAllStatesModal(false)}
-        searchQuery={searchQuery}
-        onSelectState={(st) => {
-          setSearchQuery(st);
-          setCurrentCategory('all');
-          setCurrentView('home');
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-        }}
-        onClearSearch={() => setSearchQuery('')}
-        topPopularStates={topPopularStates}
-      />
-
       {/* Footer */}
       </Suspense>
 
@@ -1049,18 +672,6 @@ function NewsPortalMain() {
       {/* 5-Item Mobile Bottom Navigation Bar */}
       {/* Phone bottom navigation lives in SiteHeader (and the article share bar). */}
 
-      {/* AI Quick Read Slide Panel */}
-      <QuickReadSlidePanel
-        isOpen={showQuickReadPanel}
-        onClose={() => setShowQuickReadPanel(false)}
-        article={quickReadArticle}
-        onSelectFullArticle={(art) => {
-          setShowQuickReadPanel(false);
-          handleSelectArticle(art);
-        }}
-        isBookmarked={quickReadArticle ? isArticleBookmarked(quickReadArticle.id) : false}
-        onToggleBookmark={handleToggleBookmark}
-      />
       </Suspense>
     </div>
   );

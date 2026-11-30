@@ -1,5 +1,7 @@
 # 02 — Existing project audit (master index)
 
+> Since 1 Dec 2026 the historical files named below live in `docs/archive/`.
+
 **Date:** 5 November 2026 · **Commit audited:** `6c9b022` · **Method:** source reading + headless Chromium against the
 local dev server (`PORT=3300 npx tsx server.ts`), 11 page types × 14 widths, `colorScheme: 'dark'` emulation.
 

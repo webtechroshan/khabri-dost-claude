@@ -63,7 +63,7 @@ export interface Route {
   /** 1-based page number for listings. */
   pageNumber?: number;
   /** Overlay to open on top of the page. */
-  overlay?: 'login' | 'admin' | 'sudoku';
+  overlay?: 'login' | 'admin';
 }
 
 /** Old `#hash` links → clean paths. Only meaningful in the browser (servers never see the hash). */
@@ -91,9 +91,6 @@ const HASH_TO_PATH: Record<string, string> = {
   '#login': '/login',
   '#/login': '/login',
   '#staff': '/login',
-  '#sudoku': '/sudoku',
-  '#game': '/sudoku',
-  '#puzzle': '/sudoku',
 };
 
 /** If the URL uses an old form, return the clean URL it should be replaced with; otherwise null. */
@@ -165,8 +162,6 @@ export function parseRoute(pathname: string, search = ''): Route {
       return { page: 'home', overlay: 'login' };
     case '/admin':
       return { page: 'home', overlay: 'admin' };
-    case '/sudoku':
-      return { page: 'home', overlay: 'sudoku' };
   }
   const policy = (Object.keys(POLICY_PATHS) as PolicyKey[]).find((k) => POLICY_PATHS[k] === lower) || POLICY_ALIASES[lower];
   if (policy) return { page: 'policy', value: policy };
