@@ -76,3 +76,15 @@ describe('CSP for local emulator runs', () => {
     expect(buildCsp('n')).toContain('upgrade-insecure-requests');
   });
 });
+
+import { clientErrorRecord, safePath } from '../../server/monitoring';
+
+describe('client error log', () => {
+  it('keeps only the path, clips long fields and drops unknown fields', () => {
+    expect(safePath('https://site.example/search?q=secret#x')).toBe('/search');
+    const rec = clientErrorRecord({ message: 'x'.repeat(900), url: '/article/a?token=1', email: 'a@b.co' }, 'UA');
+    expect(rec.message.length).toBe(500);
+    expect(rec.path).toBe('/article/a');
+    expect(JSON.stringify(rec)).not.toContain('a@b.co');
+  });
+});
