@@ -7,14 +7,18 @@ export VITE_FIRESTORE_EMULATOR="$FIRESTORE_EMULATOR_HOST"
 export VITE_AUTH_EMULATOR="${FIREBASE_AUTH_EMULATOR_HOST:-127.0.0.1:9099}"
 PORT="${E2E_PORT:-3420}"
 
+if curl -s -o /dev/null "http://localhost:$PORT/"; then echo "Port $PORT is already in use; stop the old server first."; exit 1; fi
 node tests/e2e/seed-emulator.mjs
-SCHEDULER_INTERVAL_MS=5000 PORT="$PORT" npx tsx server.ts > e2e-server.log 2>&1 &
+# Test the production build (CSP, static assets), built separately so it never replaces dist/.
+npm run build -- --outDir dist-e2e --emptyOutDir > /dev/null
+SCHEDULER_INTERVAL_MS=5000 KD_DIST_DIR=dist-e2e PORT="$PORT" node --import tsx server.ts > e2e-server.log 2>&1 &
 SERVER_PID=$!
 trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
 for _ in $(seq 1 60); do
   curl -sf "http://localhost:$PORT/api/health" > /dev/null && break
   sleep 1
 done
+grep -q "production build" e2e-server.log || { echo "Server did not start from the production build:"; cat e2e-server.log; exit 1; }
 # Server scheduler: the overdue article must go live, the future one must stay hidden.
 for _ in $(seq 1 30); do
   [ "$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:$PORT/article/test_sched_due")" = "200" ] && break

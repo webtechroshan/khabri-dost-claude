@@ -100,7 +100,7 @@ export const EPaperSettingsTab: React.FC<EPaperSettingsTabProps> = ({
       }
 
       // 1. Detect page count via PDF.js on client arrayBuffer
-      let detectedPages = 15;
+      let detectedPages = 0; // 0 = unknown; never guess a page count
       try {
         const pdfjsLib = await import('pdfjs-dist/build/pdf.mjs');
         if (pdfjsLib.GlobalWorkerOptions && !pdfjsLib.GlobalWorkerOptions.workerSrc) {
@@ -113,24 +113,16 @@ export const EPaperSettingsTab: React.FC<EPaperSettingsTabProps> = ({
         console.warn('PDF.js client inspection notice:', pdfErr);
       }
 
-      // 2. Base64 encode for reliable transmission
-      const base64Data = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result as string);
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
+      // 2. Send the file itself (no base64) to the server.
+      const params = new URLSearchParams({
+        fileName: file.name,
+        editionDate: editionDate || todayDate,
+        editionCode: editionCode || 'national',
       });
-
-      // 3. Post to server endpoint
-      const res = await authFetch('/api/epaper/upload-pdf', {
+      const res = await authFetch(`/api/epaper/upload-pdf?${params}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          fileName: file.name,
-          base64Data,
-          editionDate: editionDate || todayDate,
-          editionCode: editionCode || 'national',
-        }),
+        headers: { 'Content-Type': 'application/pdf' },
+        body: file,
       });
 
       if (!res.ok) {
@@ -146,16 +138,10 @@ export const EPaperSettingsTab: React.FC<EPaperSettingsTabProps> = ({
         pageCount: detectedPages,
       };
     } catch (err: any) {
+      // A browser-only blob: URL must never be saved as the edition (readers could not open it).
       console.error('PDF upload error:', err);
-      // Client object URL fallback for preview if backend proxy is restarting
-      const fallbackUrl = URL.createObjectURL(file);
-      const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
-      return {
-        url: fallbackUrl,
-        fileName: file.name,
-        fileSize: `${sizeMb} MB`,
-        pageCount: 15,
-      };
+      setUploadError(err?.message || 'Upload failed');
+      return null;
     } finally {
       setUploadingPdf(false);
     }

@@ -156,7 +156,7 @@ npx firebase emulators:exec --only firestore,auth --project "$PROJECT_ID" "bash 
 To browse a local copy with test data:
 1. Start the emulators (firestore and auth).
 2. Run `node tests/e2e/seed-emulator.mjs` with `FIRESTORE_EMULATOR_HOST` set.
-3. Start `npx tsx server.ts` with `VITE_FIRESTORE_EMULATOR=127.0.0.1:8085` and `VITE_AUTH_EMULATOR=127.0.0.1:9099`.
+3. Start `npx tsx server.ts --dev` with `VITE_FIRESTORE_EMULATOR=127.0.0.1:8085` and `VITE_AUTH_EMULATOR=127.0.0.1:9099`.
 4. In the browser console, run `window.__kdTestSignIn('admin@example.test')`, then open `/admin`. `editor@example.test` and `reporter@example.test` also work.
 
 ---

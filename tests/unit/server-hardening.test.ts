@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import { addNonce, buildCsp, rateLimiter } from '../../server/security';
+import { epaperFileName, isPdf } from '../../server/epaper';
+
+const fakeRes = () => {
+  const r: any = { statusCode: 200, headers: {} as Record<string, string> };
+  r.setHeader = (k: string, v: string) => (r.headers[k] = v);
+  r.status = (c: number) => ((r.statusCode = c), r);
+  r.json = (b: unknown) => ((r.body = b), r);
+  return r;
+};
+
+describe('CSP', () => {
+  it('requires the page nonce and forbids framing, plugins and base changes', () => {
+    const csp = buildCsp('abc123');
+    expect(csp).toContain("script-src 'nonce-abc123' 'strict-dynamic'");
+    expect(csp).toContain("frame-ancestors 'self'");
+    expect(csp).toContain("object-src 'none'");
+    expect(csp).toContain("base-uri 'self'");
+  });
+  it('adds the nonce to scripts and module preloads only', () => {
+    const html = '<script type="module" src="/a.js"></script><link rel="modulepreload" href="/b.js"><link rel="stylesheet" href="/c.css">';
+    const out = addNonce(html, 'n1');
+    expect(out).toContain('<script nonce="n1" type="module"');
+    expect(out).toContain('<link rel="modulepreload" nonce="n1"');
+    expect(out).toContain('<link rel="stylesheet" href="/c.css">');
+  });
+});
+
+describe('rate limiter', () => {
+  it('answers 429 after the limit, per client IP', () => {
+    const limit = rateLimiter(2, 60_000);
+    let passed = 0;
+    const run = (ip: string) => {
+      const res = fakeRes();
+      limit({ ip } as any, res, () => passed++);
+      return res.statusCode;
+    };
+    expect([run('1.1.1.1'), run('1.1.1.1'), run('1.1.1.1')]).toEqual([200, 200, 429]);
+    expect(run('2.2.2.2')).toBe(200);
+    expect(passed).toBe(3);
+  });
+  it('keeps at most maxClients entries', () => {
+    const limit = rateLimiter(1, 60_000, 2);
+    const hit = (ip: string) => {
+      const res = fakeRes();
+      limit({ ip } as any, res, () => {});
+      return res.statusCode;
+    };
+    hit('a');
+    hit('b');
+    hit('c'); // evicts 'a'
+    expect(hit('a')).toBe(200);
+    expect(hit('c')).toBe(429);
+  });
+});
+
+describe('e-paper upload', () => {
+  it('accepts only PDF content', () => {
+    expect(isPdf(Buffer.from('%PDF-1.7 ...'))).toBe(true);
+    expect(isPdf(Buffer.from('<html>'))).toBe(false);
+    expect(isPdf(Buffer.alloc(0))).toBe(false);
+  });
+  it('builds a safe file name from untrusted input', () => {
+    const name = epaperFileName('../../etc/passwd', '2026-11-30', 0);
+    expect(name).toBe('khabri-dost_etcpasswd_2026-11-30_0.pdf');
+    expect(epaperFileName(undefined, 'not-a-date', 0)).toBe('khabri-dost_national_1970-01-01_0.pdf');
+  });
+});
+
+describe('CSP for local emulator runs', () => {
+  it('allows only the given emulator hosts and drops the https upgrade', () => {
+    const csp = buildCsp('n', ['127.0.0.1:8085']);
+    expect(csp).toContain('http://127.0.0.1:8085');
+    expect(csp).not.toContain('upgrade-insecure-requests');
+    expect(buildCsp('n')).toContain('upgrade-insecure-requests');
+  });
+});
