@@ -27,7 +27,7 @@ import {
 } from '../types/news';
 import { staffDocId } from '../utils/roles';
 import { INITIAL_NEWS } from '../data/seedNews';
-import { DEMO_CONTENT } from '../utils/articleVisibility';
+import { DEMO_CONTENT, mergeNewest } from '../utils/articleVisibility';
 import {
   DEFAULT_PORTAL_SETTINGS,
   INITIAL_MEDIA_ASSETS,
@@ -72,18 +72,13 @@ export function subscribeToArticles(
   // Readers get the newest published articles only (each document is a billed read).
   // Needs the composite index in firestore.indexes.json; until it is deployed we fall back to an
   // unordered query so the site keeps working.
+  if (scope === 'public') return pollPublicArticles(onArticles, onError);
+  // Staff: live listener (editors see changes from colleagues at once).
   const ordered =
-    scope === 'public'
-      ? query(colRef, where('status', '==', 'published'), orderBy('createdAt', 'desc'), limit(PUBLIC_ARTICLE_LIMIT))
-      : scope === 'all'
-        ? query(colRef, orderBy('createdAt', 'desc'), limit(1000))
-        : query(colRef, where('authorUid', '==', scope.authorUid), limit(500));
-  const fallback =
-    scope === 'public'
-      ? query(colRef, where('status', '==', 'published'), limit(PUBLIC_ARTICLE_LIMIT * 3))
-      : scope === 'all'
-        ? query(colRef, limit(1000))
-        : null;
+    scope === 'all'
+      ? query(colRef, orderBy('createdAt', 'desc'), limit(1000))
+      : query(colRef, where('authorUid', '==', scope.authorUid), limit(500));
+  const fallback = scope === 'all' ? query(colRef, limit(1000)) : null;
 
   let unsub = () => {};
   const listen = (q: ReturnType<typeof query>, isFallback: boolean) => {
@@ -95,14 +90,14 @@ export function subscribeToArticles(
           items.push({ ...(docSnap.data() as NewsArticle), id: docSnap.id });
         });
         const sorted = sortAndFilterArticles(items, 'all');
-        onArticles(items.length === 0 && scope === 'public' && DEMO_CONTENT ? INITIAL_NEWS : sorted);
+        onArticles(sorted);
       },
       (error: any) => {
         if (!isFallback && fallback && error?.code === 'failed-precondition') {
           listen(fallback, true);
           return;
         }
-        onArticles(scope === 'public' && DEMO_CONTENT ? INITIAL_NEWS : []);
+        onArticles([]);
         onError?.(error);
         console.warn('Articles could not be loaded:', error?.code || error);
       }
@@ -110,6 +105,72 @@ export function subscribeToArticles(
   };
   listen(ordered, false);
   return () => unsub();
+}
+
+/** One article by id, for links to stories outside the newest list. Null if missing or not public. */
+export async function fetchArticle(id: string): Promise<NewsArticle | null> {
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(id)) return null;
+  try {
+    const snap = await getDoc(doc(db, ARTICLES_COLLECTION, id));
+    return snap.exists() ? ({ ...(snap.data() as NewsArticle), id: snap.id }) : null;
+  } catch {
+    return null; // permission-denied = not published
+  }
+}
+
+/** How often an open reader page re-reads the article list (one-time reads, no live listener). */
+export const PUBLIC_REFRESH_MS = 5 * 60_000;
+
+/**
+ * The newest published articles by publish date. Articles published before `publishedAt` existed
+ * are found through `createdAt`; both lists are merged. A missing index falls back to an unordered read.
+ */
+export async function fetchPublicArticles(): Promise<NewsArticle[]> {
+  const colRef = collection(db, ARTICLES_COLLECTION);
+  const published = where('status', '==', 'published');
+  const read = async (q: ReturnType<typeof query>) => {
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ ...(d.data() as NewsArticle), id: d.id }));
+  };
+  const lists: NewsArticle[][] = [];
+  try {
+    lists.push(await read(query(colRef, published, orderBy('publishedAt', 'desc'), limit(PUBLIC_ARTICLE_LIMIT))));
+    // Only old articles (without publishedAt) need the second read; skip it when the first one is full.
+    if (lists[0].length < PUBLIC_ARTICLE_LIMIT) lists.push(await read(query(colRef, published, orderBy('createdAt', 'desc'), limit(PUBLIC_ARTICLE_LIMIT))));
+  } catch (e: any) {
+    if (e?.code !== 'failed-precondition') throw e;
+    lists.push(await read(query(colRef, published, limit(PUBLIC_ARTICLE_LIMIT * 3))));
+  }
+  return mergeNewest(lists, PUBLIC_ARTICLE_LIMIT);
+}
+
+/** Readers: read once, then again every few minutes while the page is visible (no per-change billing). */
+function pollPublicArticles(onArticles: (a: NewsArticle[]) => void, onError?: (e: unknown) => void) {
+  let stopped = false;
+  let last = 0;
+  const load = async () => {
+    last = Date.now();
+    try {
+      const items = await fetchPublicArticles();
+      if (!stopped) onArticles(items.length === 0 && DEMO_CONTENT ? INITIAL_NEWS : items);
+    } catch (e: any) {
+      if (stopped) return;
+      onArticles(DEMO_CONTENT ? INITIAL_NEWS : []);
+      onError?.(e);
+      console.warn('Articles could not be loaded:', e?.code || e);
+    }
+  };
+  const onVisible = () => {
+    if (document.visibilityState === 'visible' && Date.now() - last >= PUBLIC_REFRESH_MS) load();
+  };
+  load();
+  const timer = setInterval(onVisible, PUBLIC_REFRESH_MS);
+  document.addEventListener('visibilitychange', onVisible);
+  return () => {
+    stopped = true;
+    clearInterval(timer);
+    document.removeEventListener('visibilitychange', onVisible);
+  };
 }
 
 const withoutUndefined = <T extends Record<string, unknown>>(o: T): T => {
@@ -525,6 +586,14 @@ export async function deleteMediaAssetRecord(mediaId: string): Promise<void> {
 /**
  * Subscribe to real-time live blogs from Firestore /live_blogs collection.
  */
+/** One-time read of the newest live blogs (pages other than /live). */
+export async function fetchLiveBlogs(): Promise<LiveBlogEvent[]> {
+  const snap = await getDocs(query(collection(db, LIVE_BLOGS_COLLECTION), limit(20)));
+  return snap.docs
+    .map((d) => ({ ...(d.data() as LiveBlogEvent), id: d.id }))
+    .sort((a, b) => Date.parse(b.lastUpdatedAt || b.startedAt || '0') - Date.parse(a.lastUpdatedAt || a.startedAt || '0'));
+}
+
 export function subscribeLiveBlogs(
   callback: (blogs: LiveBlogEvent[]) => void
 ): () => void {
