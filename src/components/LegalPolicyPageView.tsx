@@ -63,7 +63,8 @@ interface LegalPolicyPageViewProps {
   onOpenContactPage?: () => void;
   onOpenAboutUsPage?: () => void;
   onOpenAdminSettings?: () => void;
-  onAddInquiry?: (inquiry: Omit<ContactInquiry, 'id' | 'submittedAt' | 'status'>) => void;
+  /** Saves the message and resolves to its reference id; rejects if it was not saved. */
+  onAddInquiry?: (inquiry: Omit<ContactInquiry, 'id' | 'submittedAt' | 'status'>) => Promise<string>;
 }
 
 interface PolicyDefinition {
@@ -419,34 +420,34 @@ export const LegalPolicyPageView: React.FC<LegalPolicyPageViewProps> = ({
   };
 
   // Contact Submit
-  const handleContactSubmit = (e: React.FormEvent) => {
+  const handleContactSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!contactFormData.name.trim() || !contactFormData.email.trim() || !contactFormData.message.trim() || !contactFormData.subject.trim()) {
       alert('कृपया सभी आवश्यक फ़ील्ड (नाम, ईमेल, विषय एवं संदेश) भरें।');
       return;
     }
+    if (!onAddInquiry) return;
     setContactSubmitting(true);
-    const ticket = `KD-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
-    setTimeout(() => {
-      if (onAddInquiry) {
-        onAddInquiry({
-          name: contactFormData.name.trim(),
-          email: contactFormData.email.trim(),
-          phone: contactFormData.phone.trim() || undefined,
-          department: contactFormData.department,
-          subject: contactFormData.subject.trim(),
-          message: contactFormData.message.trim(),
-          sourceUrl: contactFormData.sourceUrl.trim() || undefined,
-          adminNotes: `Ticket: ${ticket} • Submitted via Unified Hub Desk`,
-        });
-      }
-      setContactSubmitting(false);
+    try {
+      const ticket = await onAddInquiry({
+        name: contactFormData.name.trim(),
+        email: contactFormData.email.trim(),
+        phone: contactFormData.phone.trim() || undefined,
+        department: contactFormData.department,
+        subject: contactFormData.subject.trim(),
+        message: contactFormData.message.trim(),
+        sourceUrl: contactFormData.sourceUrl.trim() || undefined,
+      });
       setContactSubmittedTicket(ticket);
-    }, 500);
+    } catch {
+      alert('संदेश अभी भेजा नहीं जा सका। कृपया थोड़ी देर बाद फिर कोशिश करें।');
+    } finally {
+      setContactSubmitting(false);
+    }
   };
 
   // Statutory Grievance Submit
-  const handleComplaintSubmit = (e: React.FormEvent) => {
+  const handleComplaintSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (
       !complaintFormData.complainantName.trim() ||
@@ -457,24 +458,24 @@ export const LegalPolicyPageView: React.FC<LegalPolicyPageViewProps> = ({
       alert('कृपया नाम, ईमेल, आपत्ति का विवरण भरें तथा वैधानिक घोषणा स्वीकार करें।');
       return;
     }
+    if (!onAddInquiry) return;
     setComplaintSubmitting(true);
-    const ticket = `GRV-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
-    setTimeout(() => {
-      if (onAddInquiry) {
-        onAddInquiry({
+    try {
+      const ticket = await onAddInquiry({
           name: complaintFormData.complainantName.trim(),
           email: complaintFormData.email.trim(),
           phone: complaintFormData.phone.trim() || undefined,
           department: 'grievance',
-          subject: `[वैधानिक शिकायत] ${complaintFormData.grievanceCategory} - टिकट: ${ticket}`,
+          subject: `[शिकायत] ${complaintFormData.grievanceCategory}`,
           message: `आपत्ति श्रेणी: ${complaintFormData.grievanceCategory}\nसंबंधित लिंक: ${complaintFormData.articleUrl || 'N/A'}\n\nआपत्ति का विवरण:\n${complaintFormData.objectionDetails}\n\nसाक्ष्य:\n${complaintFormData.evidenceLinks || 'N/A'}\n\nवैधानिक घोषणा: शिकायतकर्ता द्वारा प्रमाणित एवं सत्यापित।`,
           sourceUrl: complaintFormData.articleUrl.trim() || undefined,
-          adminNotes: `Rule 11 Statutory Ticket: ${ticket} • 15-Day Timebound Disposal SLA Required`,
-        });
-      }
-      setComplaintSubmitting(false);
+      });
       setComplaintSubmittedTicket(ticket);
-    }, 600);
+    } catch {
+      alert('शिकायत अभी दर्ज नहीं हो सकी। कृपया थोड़ी देर बाद फिर कोशिश करें।');
+    } finally {
+      setComplaintSubmitting(false);
+    }
   };
 
   // Filter policies based on search query
@@ -961,7 +962,7 @@ export const LegalPolicyPageView: React.FC<LegalPolicyPageViewProps> = ({
                       संपादकीय बोर्ड को सीधा संदेश प्रेषित करें
                     </h2>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      सभी संदेश एन्क्रिप्टेड होते हैं और सीधे अधिकृत संपादकीय डेस्क को प्राप्त होते हैं।
+                      संदेश सीधे संपादकीय टीम तक पहुँचते हैं।
                     </p>
                   </div>
 
@@ -1073,7 +1074,7 @@ export const LegalPolicyPageView: React.FC<LegalPolicyPageViewProps> = ({
                         ) : (
                           <Send className="w-4 h-4" />
                         )}
-                        <span>{contactSubmitting ? 'प्रेषित हो रहा है...' : 'सुरक्षित संदेश प्रेषित करें'}</span>
+                        <span>{contactSubmitting ? 'प्रेषित हो रहा है...' : 'संदेश भेजें'}</span>
                       </button>
                     </form>
                   )}

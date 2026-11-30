@@ -1259,6 +1259,40 @@ a.kd-kicker:hover {
   justify-content: space-between;
   padding-block: 14px;
 }
+.kd-foot__news {
+  padding-block: 0 28px;
+}
+.kd-news {
+  max-width: 560px;
+}
+.kd-news__label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--kd-ink-2);
+}
+.kd-news__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.kd-news__row .kd-input {
+  flex: 1 1 220px;
+}
+.kd-news__msg {
+  min-height: 1.6em;
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--kd-ink-2);
+}
+.kd-news [aria-invalid="true"] {
+  border-color: var(--kd-danger);
+}
+.kd-news__note {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--kd-ink-3);
+  line-height: 1.6;
+}
 .kd-foot__social {
   display: flex;
   flex-wrap: wrap;

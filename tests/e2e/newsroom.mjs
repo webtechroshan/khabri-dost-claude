@@ -44,6 +44,36 @@ const noticeMatches = (p, re) =>
     .then(() => true)
     .catch(() => false);
 
+// Reader (not signed in): newsletter and contact form must reach Firestore.
+const stamp = Date.now() % 100000;
+const subscriberEmail = `reader${stamp}@example.test`;
+const contactSubject = `परीक्षण संपर्क ${stamp}`;
+{
+  const p = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true });
+  const errors = [];
+  p.on('pageerror', (e) => errors.push(e.message));
+  p.on('dialog', (d) => (errors.push(`dialog: ${d.message()}`), d.accept()));
+  await p.goto(BASE + '/');
+  await p.fill('#nl-email-footer', subscriberEmail);
+  await p.click('.kd-news button[type="submit"]');
+  expect(
+    await p.waitForFunction(() => /धन्यवाद/.test(document.querySelector('#nl-msg-footer')?.textContent || ''), null, { timeout: 8000 }).then(() => true).catch(() => false),
+    'reader: newsletter sign-up confirmed'
+  );
+  await p.goto(BASE + '/contact');
+  await p.fill('input[placeholder="उदा. राहुल वर्मा"]', 'परीक्षण पाठक');
+  await p.fill('input[placeholder="name@example.com"]', 'contact@example.test');
+  await p.fill('input[placeholder="संदेश का मुख्य विषय लिखें..."]', contactSubject);
+  await p.fill('textarea', 'यह एक परीक्षण संदेश है।');
+  await p.click('button[type="submit"]:has-text("संदेश भेजें")');
+  expect(
+    await p.waitForFunction(() => /inq_/.test(document.body.textContent || ''), null, { timeout: 8000 }).then(() => true).catch(() => false),
+    'reader: contact form shows the saved reference id'
+  );
+  expect(errors.length === 0, `reader forms: ${errors.join(' | ')}`);
+  await p.close();
+}
+
 // Administrator
 for (const width of [1366, 390]) {
   const { p, errors } = await open('admin@example.test', width);
@@ -79,6 +109,12 @@ for (const width of [1366, 390]) {
       await p.waitForFunction((w) => document.body.textContent.includes(w), who, { timeout: 8000 }).then(() => true).catch(() => false),
       'admin: add a newsroom member'
     );
+    const seen = (text) => p.waitForFunction((w) => document.body.textContent.includes(w), text, { timeout: 8000 }).then(() => true).catch(() => false);
+    await go(p, 'Audience');
+    expect(await seen(subscriberEmail), 'admin: newsletter subscriber visible in Audience');
+    await go(p, 'Inbox');
+    await p.click('.kd-tabs [role="tab"]:nth-child(2)');
+    expect(await seen(contactSubject), 'admin: contact message visible in Inbox');
   }
   expect(errors.length === 0, `admin@${width}: page errors ${errors.join(' | ')}`);
   await p.close();
@@ -89,7 +125,7 @@ for (const width of [1366, 390]) {
   const { p, errors } = await open('reporter@example.test', 390);
   await p.waitForSelector('.kd-nr', { timeout: 15000 });
   const n = await nav(p);
-  expect(!n.includes('Advertisements') && !n.includes('Users & roles') && !n.includes('Inbox'), `reporter: restricted nav (${n.join(', ')})`);
+  expect(!n.includes('Advertisements') && !n.includes('Users & roles') && !n.includes('Inbox') && !n.includes('Live coverage'), `reporter: restricted nav (${n.join(', ')})`);
   await go(p, 'Write article');
   const buttons = await p.$$eval('.kd-editor__side button', (b) => b.map((x) => x.textContent.trim()));
   expect(!buttons.includes('Publish now'), 'reporter: no publish button');

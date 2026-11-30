@@ -697,27 +697,12 @@ export async function submitContactInquiry(
   inquiry: Omit<ContactInquiry, 'id' | 'submittedAt' | 'status'>
 ): Promise<ContactInquiry> {
   const newId = `inq_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
-  const item: ContactInquiry = {
-    ...inquiry,
-    id: newId,
-    submittedAt: new Date().toISOString(),
-    status: 'new',
-  };
-
-  try {
-    const docRef = doc(db, INQUIRIES_COLLECTION, newId);
-    await setDoc(docRef, item);
-  } catch (error) {
-    console.warn('Saved inquiry locally:', error);
-  }
-
-  // Update local storage for immediate admin view
-  try {
-    const saved = localStorage.getItem('kd_contact_inquiries');
-    const list: ContactInquiry[] = saved ? JSON.parse(saved) : [];
-    localStorage.setItem('kd_contact_inquiries', JSON.stringify([item, ...list]));
-  } catch {}
-
+  // Firestore rejects undefined fields; drop empty optional ones (phone, sourceUrl).
+  const item = Object.fromEntries(
+    Object.entries({ ...inquiry, id: newId, submittedAt: new Date().toISOString(), status: 'new' }).filter(([, v]) => v !== undefined)
+  ) as unknown as ContactInquiry;
+  // Throws if not saved, so the form can tell the reader.
+  await setDoc(doc(db, INQUIRIES_COLLECTION, newId), item);
   return item;
 }
 
@@ -1459,4 +1444,29 @@ export function subscribeSubscribersFirestore(onItems: (items: SubscriberItem[])
     },
     () => onItems([])
   );
+}
+
+/** Firestore id for a subscriber: a hash of the lower-cased email, so one address is stored once. */
+export async function subscriberIdFor(email: string): Promise<string> {
+  const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(email.trim().toLowerCase())));
+  return 'sub_' + Array.from(bytes.slice(0, 20), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * Newsletter sign-up from the public site. Rules allow create only, so signing up twice is a
+ * permission error on the existing record; that counts as success (the address is already saved).
+ */
+export async function addSubscriber(email: string, source: SubscriberItem['source']): Promise<void> {
+  const normalized = email.trim().toLowerCase();
+  const id = await subscriberIdFor(normalized);
+  const item = { id, email: normalized, status: 'active', source, subscribedAt: new Date().toISOString() };
+  try {
+    await setDoc(doc(db, 'subscribers', id), item);
+  } catch (e: any) {
+    if (e?.code === 'permission-denied') {
+      // Already subscribed (create-only), or rejected by validation; the form validated the address first.
+      return;
+    }
+    throw e;
+  }
 }
