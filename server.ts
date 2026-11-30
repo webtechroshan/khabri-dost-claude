@@ -11,6 +11,7 @@ import { configureProxy, securityHeaders, rateLimiter, addNonce } from './server
 import { registerAiRoutes } from './server/ai';
 import { registerEpaperRoutes } from './server/epaper';
 import { registerListingRoutes } from './server/listing';
+import { registerMonitoring } from './server/monitoring';
 
 dotenv.config();
 
@@ -32,6 +33,7 @@ const app = express();
 configureProxy(app);
 app.use(securityHeaders(!DEV));
 app.use('/api/', rateLimiter(120, 60_000));
+registerMonitoring(app); // before the 1 MB parser so its own 8 KB limit applies
 app.use(express.json({ limit: '1mb' }));
 
 registerAiRoutes(app);
