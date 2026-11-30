@@ -58,12 +58,14 @@ export function toArticle(doc: { name?: string; fields?: Record<string, FsValue>
   };
 }
 
-let listCache: { at: number; items: PublicArticle[] } | null = null;
-const LIST_TTL = 5 * 60_000;
+const listCache = new Map<number, { at: number; items: PublicArticle[] }>();
+/** Small lists (RSS, news sitemap) refresh every 10 minutes; the full sitemap hourly (each refresh costs `limit` reads). */
+const listTtl = (limit: number) => (limit <= 200 ? 10 : 60) * 60_000;
 
-/** Up to 500 published articles, newest first. Returns [] when Firestore cannot be reached. */
-export async function listPublishedArticles(): Promise<PublicArticle[]> {
-  if (listCache && Date.now() - listCache.at < LIST_TTL) return listCache.items;
+/** The newest `limit` published articles, newest first. Returns [] (or the last good copy) when Firestore cannot be reached. */
+export async function listPublishedArticles(limit = 1000): Promise<PublicArticle[]> {
+  const cached = listCache.get(limit);
+  if (cached && Date.now() - cached.at < listTtl(limit)) return cached.items;
   if (!firebaseProjectId()) return [];
   try {
     const res = await fetch(`${base()}:runQuery`, {
@@ -73,10 +75,12 @@ export async function listPublishedArticles(): Promise<PublicArticle[]> {
         structuredQuery: {
           from: [{ collectionId: 'articles' }],
           where: { fieldFilter: { field: { fieldPath: 'status' }, op: 'EQUAL', value: { stringValue: 'published' } } },
-          limit: 500,
+          // Uses the (status, createdAt desc) index in firestore.indexes.json.
+          orderBy: [{ field: { fieldPath: 'createdAt' }, direction: 'DESCENDING' }],
+          limit,
         },
       }),
-      signal: AbortSignal.timeout(4000),
+      signal: AbortSignal.timeout(5000),
     });
     if (!res.ok) throw new Error(String(res.status));
     const rows = (await res.json()) as Array<{ document?: Parameters<typeof toArticle>[0] }>;
@@ -84,16 +88,20 @@ export async function listPublishedArticles(): Promise<PublicArticle[]> {
       .map((r) => (r.document ? toArticle(r.document) : null))
       .filter((a): a is PublicArticle => !!a)
       .sort((a, b) => Date.parse(b.createdAt || '0') - Date.parse(a.createdAt || '0'));
-    listCache = { at: Date.now(), items };
+    listCache.set(limit, { at: Date.now(), items });
     return items;
   } catch {
-    return listCache?.items || [];
+    return cached?.items || [];
   }
 }
 
 export type Lookup = { state: 'found'; item: PublicArticle } | { state: 'missing' } | { state: 'unknown' };
 
 const oneCache = new Map<string, { at: number; result: Lookup }>();
+const ONE_CACHE_MAX = 2000;
+const FOUND_TTL = 5 * 60_000;
+// Short, so an article published from the newsroom stops answering 404 within a minute.
+const MISSING_TTL = 60_000;
 
 /**
  * One published article. `missing` means Firestore answered that it does not exist or is not public;
@@ -103,7 +111,7 @@ export async function getPublishedArticle(id: string): Promise<Lookup> {
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(id)) return { state: 'missing' };
   if (!firebaseProjectId()) return { state: 'unknown' };
   const hit = oneCache.get(id);
-  if (hit && Date.now() - hit.at < LIST_TTL) return hit.result;
+  if (hit && Date.now() - hit.at < (hit.result.state === 'found' ? FOUND_TTL : MISSING_TTL)) return hit.result;
   try {
     const res = await fetch(`${base()}/articles/${id}`, { signal: AbortSignal.timeout(3000) });
     let result: Lookup;
@@ -115,6 +123,8 @@ export async function getPublishedArticle(id: string): Promise<Lookup> {
     } else {
       return { state: 'unknown' };
     }
+    oneCache.delete(id);
+    if (oneCache.size >= ONE_CACHE_MAX) oneCache.delete(oneCache.keys().next().value as string);
     oneCache.set(id, { at: Date.now(), result });
     return result;
   } catch {
@@ -124,12 +134,12 @@ export async function getPublishedArticle(id: string): Promise<Lookup> {
 
 /** Drop cached article lists (after the scheduler publishes, so sitemaps and pages update at once). */
 export function clearContentCache() {
-  listCache = null;
+  listCache.clear();
   oneCache.clear();
 }
 
 /** Test hook. */
 export function clearContentCacheForTests() {
-  listCache = null;
+  listCache.clear();
   oneCache.clear();
 }

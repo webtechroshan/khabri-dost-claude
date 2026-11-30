@@ -6,3 +6,6 @@ coverage/
 *.log
 .env*
 !.env.example
+dist-e2e/
+uploads/
+e2e-server.log

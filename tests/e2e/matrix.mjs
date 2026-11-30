@@ -4,7 +4,8 @@
  *
  *   firebase emulators:start --only firestore --project <projectId>
  *   FIRESTORE_EMULATOR_HOST=127.0.0.1:8085 node tests/e2e/seed-emulator.mjs
- *   FIRESTORE_EMULATOR_HOST=127.0.0.1:8085 VITE_FIRESTORE_EMULATOR=127.0.0.1:8085 PORT=3420 npx tsx server.ts
+ *   FIRESTORE_EMULATOR_HOST=127.0.0.1:8085 VITE_FIRESTORE_EMULATOR=127.0.0.1:8085 PORT=3420 npx tsx server.ts --dev
+ *   (scripts/e2e-local.sh does this against the production build instead)
  *   BASE_URL=http://localhost:3420 npm run test:e2e
  */
 import { createRequire } from 'module';
@@ -32,6 +33,7 @@ for (const path of PAGES) {
     const page = await browser.newPage({ viewport: { width, height: phone ? 844 : 900 }, isMobile: phone, colorScheme: 'dark' });
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (msg) => { if (msg.type() === 'error' && /Content Security Policy/i.test(msg.text())) errors.push('CSP: ' + msg.text()); });
     const res = await page.goto(BASE + path, { waitUntil: 'domcontentloaded' });
     // Wait until the page has rendered its heading (data comes from the emulator).
     await page.waitForFunction(() => document.querySelector('h1') && !document.querySelector('[aria-busy="true"]'), null, { timeout: 8000 }).catch(() => {});

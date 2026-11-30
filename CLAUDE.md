@@ -6,17 +6,20 @@ Design blueprint and reports: `docs/design-blueprint/` (start with `00_START_HER
 
 ## Commands
 
-- `npm run dev` — dev server (Vite middleware) on :3000
+- `npm run dev` — dev server (Vite middleware) on :3000 (`tsx server.ts --dev`)
+- `npm start` — serves the production build in `dist/` (run `npm run build` first); sets CSP and HSTS
 - `npm run check` — typecheck, unit tests, production build (run before every commit)
 - `npm run test:rules` — Firestore rules tests in the emulator (needs Java)
 - Browser matrix (local only, emulator-backed):
   1. `firebase emulators:start --only firestore --project <projectId>`
   2. `FIRESTORE_EMULATOR_HOST=127.0.0.1:8085 node tests/e2e/seed-emulator.mjs`
-  3. `FIRESTORE_EMULATOR_HOST=127.0.0.1:8085 VITE_FIRESTORE_EMULATOR=127.0.0.1:8085 PORT=3420 npx tsx server.ts`
+  3. `FIRESTORE_EMULATOR_HOST=127.0.0.1:8085 VITE_FIRESTORE_EMULATOR=127.0.0.1:8085 PORT=3420 npx tsx server.ts --dev`
   4. `BASE_URL=http://localhost:3420 npm run test:e2e`
   - Newsroom test: start the emulators with `--only firestore,auth`, add `VITE_AUTH_EMULATOR=127.0.0.1:9099` to the
     server command, then `BASE_URL=http://localhost:3420 npm run test:newsroom` (signs in as seeded test staff).
-  - CI runs all of this: `.github/workflows/ci.yml` → `scripts/e2e-local.sh`.
+  - CI runs all of this: `.github/workflows/ci.yml` → `scripts/e2e-local.sh`, which tests the **production build**
+    (built to `dist-e2e/`, CSP enforced; a CSP violation fails the matrix).
+  - Windows: the Firestore emulator needs `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=<a short writable folder>`.
 
 ## Rules that must not be broken
 
@@ -35,5 +38,7 @@ Design blueprint and reports: `docs/design-blueprint/` (start with `00_START_HER
 - Styling: tokens and components in `src/index.css`; light theme only; Noto Sans Devanagari + Noto Sans;
   Devanagari line-height ≥ 1.3 headings / ≥ 1.6 body; no text under 12px; one H1 per page.
 - Staff API calls from the browser use `authFetch()`; new staff routes on the server use `requireRole()`.
+- Server layout: `server.ts` wires modules in `server/` (`security.ts` headers/CSP/rate limits, `auth.ts`, `ai.ts`,
+  `epaper.ts`, `seo.ts`, `content.ts`, `scheduler.ts`). AI routes use the server key only and never invent output.
 - Do not test against or crawl the production domain, and do not run tests against the production Firestore
   (use the emulator).

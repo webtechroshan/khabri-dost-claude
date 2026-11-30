@@ -147,8 +147,8 @@ export function registerSeoRoutes(app: Express) {
     res.status(200).send(body);
   };
   app.get('/sitemap.xml', async (_req: Request, res: Response) => xml(res, buildSitemap(await listPublishedArticles()), 1800));
-  app.get('/news-sitemap.xml', async (_req: Request, res: Response) => xml(res, buildNewsSitemap(await listPublishedArticles()), 600));
-  app.get('/rss.xml', async (_req: Request, res: Response) => xml(res, buildRss(await listPublishedArticles()), 900));
+  app.get('/news-sitemap.xml', async (_req: Request, res: Response) => xml(res, buildNewsSitemap(await listPublishedArticles(100)), 600));
+  app.get('/rss.xml', async (_req: Request, res: Response) => xml(res, buildRss(await listPublishedArticles(100)), 900));
   app.get('/robots.txt', (_req: Request, res: Response) => {
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
     res.send(buildRobots());
