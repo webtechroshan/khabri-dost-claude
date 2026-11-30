@@ -17,6 +17,8 @@ import { HomeView } from './components/site/HomeView';
 import { ArticleView } from './components/site/ArticleView';
 import { categoryLabel } from './components/site/format';
 import { isOwnerEmail } from './utils/roles';
+import { publishedTime, isArticlePubliclyVisible } from './utils/articleVisibility';
+import { fetchArticle } from './services/newsService';
 const ArchivePageView = lazy(() => import('./components/ArchivePageView').then((m) => ({ default: m.ArchivePageView })));
 const EPaperPageView = lazy(() => import('./components/EPaperPageView').then((m) => ({ default: m.EPaperPageView })));
 
@@ -114,7 +116,7 @@ function NewsPortalMain() {
     setActivePushToast,
     handleSaveArticle,
     handleDeleteArticle,
-  } = useNewsPortalData({ user, isAdmin, isStaff, isEditor, currentCategory });
+  } = useNewsPortalData({ user, isAdmin, isStaff, isEditor, currentCategory, liveRealtime: isStaff || currentView === 'live-feed' });
 
   // Open Admin Backend helper
   const openAdminStudio = (tab: string = 'dashboard') => {
@@ -267,10 +269,25 @@ function NewsPortalMain() {
       setActiveArticle(found);
       setCurrentView('article');
       setPendingArticleId(null);
-    } else if (!loading && !authLoading) {
-      setCurrentView('not-found');
+      return;
     }
-  }, [pendingArticleId, articles, staffArticles, loading, authLoading]);
+    if (loading || authLoading) return;
+    // Older stories are not in the newest list: read the one article (rules allow published ones).
+    let cancelled = false;
+    fetchArticle(pendingArticleId).then((art) => {
+      if (cancelled) return;
+      if (art && (isArticlePubliclyVisible(art) || isStaff)) {
+        setActiveArticle(art);
+        setCurrentView('article');
+        setPendingArticleId(null);
+      } else {
+        setCurrentView('not-found');
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [pendingArticleId, articles, staffArticles, loading, authLoading, isStaff]);
 
   // Keep the open article in sync with live updates (edits, unpublishing).
   useEffect(() => {
@@ -412,7 +429,7 @@ function NewsPortalMain() {
 
   // A breaking band only for a real breaking story from the last 24 hours.
   const breakingArticle = useMemo(
-    () => articles.find((a) => a.isBreaking && Date.now() - (Date.parse(a.createdAt) || 0) < 86400_000) || null,
+    () => articles.find((a) => a.isBreaking && Date.now() - (Date.parse(publishedTime(a)) || 0) < 86400_000) || null,
     [articles]
   );
 

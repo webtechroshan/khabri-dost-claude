@@ -77,6 +77,14 @@ for (const [id, offsetMin] of [['test_sched_due', -2], ['test_sched_future', 24 
   });
 }
 
+// 40 more published articles (with publishDate) and one old one, so the old story falls outside the
+// newest 60 the browser loads: its link must still open the article, not a 404.
+for (let i = 0; i < 40; i++) {
+  const at = new Date(now - 20 * 3600_000 - i * 10 * 60_000).toISOString();
+  docs.push({ ...docs[2], id: `test_bulk_${String(i + 1).padStart(2, '0')}`, title: `परीक्षण भराव ख़बर ${i + 1}: सूची और पन्नों की जांच`, imageUrl: '', isBreaking: false, isTopStory: false, createdAt: at, publishedAt: at, updatedAt: at });
+}
+docs.push({ ...docs[3], id: 'test_old', title: 'परीक्षण: पुरानी ख़बर जो नवीनतम सूची में नहीं है', isBreaking: false, isTopStory: false, createdAt: '2025-01-01T00:00:00Z', updatedAt: '2025-01-01T00:00:00Z' });
+
 for (const d of docs) {
   const fields = Object.fromEntries(Object.entries(d).map(([k, val]) => [k, v(val)]));
   const res = await fetch(`${base}/articles/${d.id}`, {

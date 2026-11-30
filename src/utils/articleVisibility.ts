@@ -16,3 +16,10 @@ export function isArticlePubliclyVisible(a: Pick<NewsArticle, 'status' | 'schedu
   }
   return true;
 }
+
+/** Merge article lists (first one wins on duplicates), newest publish date first, at most `max`. */
+export function mergeNewest<T extends Pick<NewsArticle, 'id' | 'publishedAt' | 'createdAt'>>(lists: T[][], max: number): T[] {
+  const byId = new Map<string, T>();
+  for (const list of lists) for (const a of list) if (!byId.has(a.id)) byId.set(a.id, a);
+  return [...byId.values()].sort((a, b) => (Date.parse(publishedTime(b)) || 0) - (Date.parse(publishedTime(a)) || 0)).slice(0, max);
+}

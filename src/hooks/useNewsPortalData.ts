@@ -1,4 +1,4 @@
-import { isArticlePubliclyVisible } from '../utils/articleVisibility';
+import { isArticlePubliclyVisible, publishedTime } from '../utils/articleVisibility';
 import { staffDocId } from '../utils/roles';
 import { cleanPortalSettings } from '../utils/cleanSettings';
 import { useState, useEffect, useMemo } from 'react';
@@ -36,6 +36,7 @@ import {
   updateMediaAssetRecord,
   deleteMediaAssetRecord,
   subscribeLiveBlogs,
+  fetchLiveBlogs,
   saveLiveBlogRecord,
   updateLiveBlogRecord,
   deleteLiveBlogRecord,
@@ -66,6 +67,8 @@ interface UseNewsPortalDataOptions {
   /** Editors and administrators see every article in the newsroom. */
   isEditor?: boolean;
   currentCategory: NewsCategory;
+  /** Keep a live listener on live blogs (the /live page and staff). */
+  liveRealtime?: boolean;
 }
 
 /**
@@ -73,7 +76,7 @@ interface UseNewsPortalDataOptions {
  * Master custom hook for all portal state, real-time Firestore listeners,
  * local storage fallback sync, and editorial mutations.
  */
-export function useNewsPortalData({ user, isAdmin, isStaff, isEditor = false, currentCategory }: UseNewsPortalDataOptions) {
+export function useNewsPortalData({ user, isAdmin, isStaff, isEditor = false, currentCategory, liveRealtime = false }: UseNewsPortalDataOptions) {
   const [articles, setArticles] = useState<NewsArticle[]>([]);
   const [loading, setLoading] = useState(true);
   const [activePushToast, setActivePushToast] = useState<PushNotificationItem | null>(null);
@@ -255,7 +258,7 @@ export function useNewsPortalData({ user, isAdmin, isStaff, isEditor = false, cu
     for (const a of publicArticles) byId.set(a.id, a);
     for (const a of staffOnlyArticles) byId.set(a.id, a);
     setArticles(
-      Array.from(byId.values()).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+      Array.from(byId.values()).sort((a, b) => Date.parse(publishedTime(b)) - Date.parse(publishedTime(a)))
     );
   }, [publicArticles, staffOnlyArticles]);
 
@@ -276,18 +279,23 @@ export function useNewsPortalData({ user, isAdmin, isStaff, isEditor = false, cu
     return () => unsubscribe();
   }, [isStaff]);
 
-  // 5. Live subscription to Live Blogs
+  // 5. Live blogs: a live listener on the /live page and for staff; other pages read them once.
   useEffect(() => {
-    const unsubscribe = subscribeLiveBlogs((syncedBlogs) => {
+    const apply = (syncedBlogs: LiveBlogEvent[]) => {
       setLiveBlogs(syncedBlogs);
       setActiveLiveBlog((prev) => {
         if (!prev) return syncedBlogs[0] || null;
         const matching = syncedBlogs.find((b) => b.id === prev.id);
         return matching || syncedBlogs[0] || null;
       });
-    });
-    return () => unsubscribe();
-  }, []);
+    };
+    if (liveRealtime) return subscribeLiveBlogs(apply);
+    let stopped = false;
+    fetchLiveBlogs().then((b) => !stopped && apply(b)).catch(() => {});
+    return () => {
+      stopped = true;
+    };
+  }, [liveRealtime]);
 
   // 6. Scheduled publishing while an editor has the site open. Readers never see a scheduled article
   //    before its time (isArticlePubliclyVisible), and the server sitemaps only list published ones.
