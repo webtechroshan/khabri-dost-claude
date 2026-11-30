@@ -63,6 +63,7 @@ for (const path of PAGES) {
         main: !!document.getElementById('main-content'),
         articleTitle: !!document.getElementById('article-title'),
         pager: !!document.querySelector('.kd-pager'),
+        timeline: document.querySelectorAll('.kd-timeline__item').length,
         cards: document.querySelectorAll('.kd-main-col li').length,
         bg: getComputedStyle(document.body).backgroundColor,
       };
@@ -82,6 +83,7 @@ for (const path of PAGES) {
     expect(m.smallText === 0, `${m.smallText} text elements under 12px`);
     expect(m.main, 'no #main-content landmark for the skip link');
     expect(!path.startsWith('/article/') || m.articleTitle, 'article page did not render the article');
+    if (path === '/live') expect(m.timeline === 2, `live: ${m.timeline} timeline updates (expected 2)`);
     expect(!path.includes('page=2') || (m.pager && m.cards > 0), `page 2: pager ${m.pager}, ${m.cards} stories`);
     expect(m.bg === 'rgb(255, 255, 255)', `body background ${m.bg} (light theme expected)`);
     expect(errors.length === 0, `page errors: ${errors.join(' | ').slice(0, 200)}`);

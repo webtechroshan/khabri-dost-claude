@@ -24,6 +24,7 @@ const v = (x) =>
   typeof x === 'boolean' ? { booleanValue: x }
   : typeof x === 'number' ? { integerValue: String(x) }
   : Array.isArray(x) ? { arrayValue: { values: x.map(v) } }
+  : x && typeof x === 'object' ? { mapValue: { fields: Object.fromEntries(Object.entries(x).map(([k, val]) => [k, v(val)])) } }
   : { stringValue: String(x) };
 
 const now = Date.now();
@@ -94,6 +95,34 @@ for (const d of docs) {
   });
   if (!res.ok) throw new Error(`${d.id}: ${res.status} ${await res.text()}`);
 }
+// One live blog with two updates (the /live page and its LiveBlogPosting JSON-LD).
+{
+  const t0 = new Date(now - 90 * 60_000).toISOString();
+  const t1 = new Date(now - 30 * 60_000).toISOString();
+  const blog = {
+    id: 'test_live',
+    title: 'परीक्षण लाइव कवरेज: लेआउट जांच',
+    summary: 'यह परीक्षण लाइव ब्लॉग केवल स्थानीय एमुलेटर में है।',
+    category: 'national',
+    isLive: true,
+    startedAt: t0,
+    lastUpdatedAt: t1,
+    coverImage: '',
+    keyHighlights: ['परीक्षण मुख्य बिंदु'],
+    updates: [
+      { id: 'u1', timestamp: '', title: 'पहला परीक्षण अपडेट', content: 'पहले अपडेट का परीक्षण पाठ।', authorName: 'टेस्ट रिपोर्टर', tag: 'परीक्षण', isImportant: true, createdAt: t0 },
+      { id: 'u2', timestamp: '', title: 'दूसरा परीक्षण अपडेट', content: 'दूसरे अपडेट का परीक्षण पाठ।\nनई पंक्ति।', authorName: 'टेस्ट रिपोर्टर', tag: '', isImportant: false, createdAt: t1 },
+    ],
+  };
+  const fields = Object.fromEntries(Object.entries(blog).map(([k, val]) => [k, v(val)]));
+  const res = await fetch(`${base}/live_blogs/${blog.id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+    body: JSON.stringify({ fields }),
+  });
+  if (!res.ok) throw new Error(`live blog: ${res.status} ${await res.text()}`);
+}
+
 // Test newsroom members (emulator only; addresses use the reserved .test domain).
 const staff = [
   { email: 'admin@example.test', name: 'Test Admin', role: 'super_admin' },

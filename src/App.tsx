@@ -215,6 +215,7 @@ function NewsPortalMain() {
       case 'author':
       case 'tag':
       case 'videos':
+      case 'archive':
         setListingValue(route.value || '');
         setCurrentView(route.page);
         break;
@@ -317,6 +318,8 @@ function NewsPortalMain() {
         return buildPath({ page: currentView, value: listingValue, pageNumber });
       case 'videos':
         return pageNumber > 1 ? `/videos?page=${pageNumber}` : '/videos';
+      case 'archive':
+        return buildPath({ page: 'archive', value: listingValue || undefined, pageNumber });
       case 'not-found':
         return null; // keep the address the reader typed
       default:
@@ -522,18 +525,6 @@ function NewsPortalMain() {
           allLiveBlogs={liveBlogs}
           onSelectLiveBlog={(blog) => setActiveLiveBlog(blog)}
           onBackToHome={handleBackToHome}
-          onSelectArticle={handleSelectArticle}
-          articles={articles}
-          fontSize={fontSize}
-          portalSettings={portalSettings}
-          onOpenAdminSettings={() => {
-            if (!isAdmin) {
-              setAdminInitialTab('live_feed');
-              setShowStaffLogin(true);
-              return;
-            }
-            setShowAdminBackend(true);
-          }}
         />
       ) : currentView === 'contact' || currentView === 'about' || currentView === 'legal' ? (
         <LegalPolicyPageView
@@ -572,11 +563,13 @@ function NewsPortalMain() {
         />
       ) : currentView === 'archive' ? (
         <ArchivePageView
-          articles={articles}
+          date={listingValue}
+          pageNumber={pageNumber}
           onSelectArticle={handleSelectArticle}
-          onBackToHome={handleBackToHome}
-          portalSettings={portalSettings}
-          fontSize={fontSize}
+          navigate={(href) => {
+            window.history.pushState(null, '', href);
+            applyLocation();
+          }}
         />
       ) : currentView === 'epaper' ? (
         <EPaperPageView

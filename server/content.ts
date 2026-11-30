@@ -28,6 +28,7 @@ type FsValue = {
   timestampValue?: string;
   integerValue?: string;
   arrayValue?: { values?: FsValue[] };
+  mapValue?: { fields?: Record<string, FsValue> };
 };
 
 /** FIRESTORE_EMULATOR_HOST (e.g. 127.0.0.1:8085) points the server at the emulator for local testing. */
@@ -139,6 +140,7 @@ export async function getPublishedArticle(id: string): Promise<Lookup> {
 /** Drop cached article lists (after the scheduler publishes, so sitemaps and pages update at once). */
 export function clearContentCache() {
   listCache.clear();
+  liveCache = null;
   oneCache.clear();
 }
 
@@ -146,4 +148,63 @@ export function clearContentCache() {
 export function clearContentCacheForTests() {
   listCache.clear();
   oneCache.clear();
+}
+
+export interface PublicLiveUpdate {
+  id: string;
+  title: string;
+  content: string;
+  createdAt: string;
+}
+export interface PublicLiveBlog {
+  id: string;
+  title: string;
+  summary: string;
+  isLive: boolean;
+  startedAt: string;
+  lastUpdatedAt: string;
+  coverImage: string;
+  updates: PublicLiveUpdate[];
+}
+
+export function toLiveBlog(d: { name?: string; fields?: Record<string, FsValue> }): PublicLiveBlog | null {
+  const f = d.fields || {};
+  const id = (d.name || '').split('/').pop() || '';
+  const title = str(f.title).trim();
+  if (!id || !title) return null;
+  const updates = (f.updates?.arrayValue?.values || [])
+    .map((u) => u.mapValue?.fields || {})
+    .map((u) => ({ id: str(u.id), title: str(u.title), content: str(u.content), createdAt: str(u.createdAt) }))
+    .filter((u) => u.title || u.content);
+  return {
+    id,
+    title,
+    summary: str(f.summary),
+    isLive: f.isLive?.booleanValue === true,
+    startedAt: str(f.startedAt),
+    lastUpdatedAt: str(f.lastUpdatedAt),
+    coverImage: str(f.coverImage),
+    updates,
+  };
+}
+
+let liveCache: { at: number; items: PublicLiveBlog[] } | null = null;
+
+/** Live blogs (public collection), newest first; cached for one minute. */
+export async function listLiveBlogs(): Promise<PublicLiveBlog[]> {
+  if (liveCache && Date.now() - liveCache.at < 60_000) return liveCache.items;
+  if (!firebaseProjectId()) return [];
+  try {
+    const res = await fetch(`${base()}/live_blogs?pageSize=20`, { signal: AbortSignal.timeout(3000) });
+    if (!res.ok) throw new Error(String(res.status));
+    const j = (await res.json()) as { documents?: Array<{ name?: string; fields?: Record<string, FsValue> }> };
+    const items = (j.documents || [])
+      .map(toLiveBlog)
+      .filter((b): b is PublicLiveBlog => !!b)
+      .sort((a, b) => Date.parse(b.lastUpdatedAt || b.startedAt || '0') - Date.parse(a.lastUpdatedAt || a.startedAt || '0'));
+    liveCache = { at: Date.now(), items };
+    return items;
+  } catch {
+    return liveCache?.items || [];
+  }
 }

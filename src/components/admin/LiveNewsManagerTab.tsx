@@ -54,9 +54,7 @@ export const LiveNewsManagerTab: React.FC<LiveNewsManagerTabProps> = ({
   const [newTitle, setNewTitle] = useState('');
   const [newSummary, setNewSummary] = useState('');
   const [newCategory, setNewCategory] = useState<NewsCategory>('politics');
-  const [newCoverImage, setNewCoverImage] = useState(
-    'https://images.unsplash.com/photo-1541872703-74c5e44368f9?w=1200&auto=format&fit=crop&q=80'
-  );
+  const [newCoverImage, setNewCoverImage] = useState('');
 
   // New Live Update form state (for adding an update by time)
   const [isAddingUpdate, setIsAddingUpdate] = useState(false);
@@ -70,7 +68,7 @@ export const LiveNewsManagerTab: React.FC<LiveNewsManagerTabProps> = ({
   });
   const [updateTitle, setUpdateTitle] = useState('');
   const [updateContent, setUpdateContent] = useState('');
-  const [updateAuthor, setUpdateAuthor] = useState('Political Desk');
+  const [updateAuthor, setUpdateAuthor] = useState('');
   const [updateTag, setUpdateTag] = useState('Live Update');
   const [updateIsImportant, setUpdateIsImportant] = useState(false);
   const [updateImageUrl, setUpdateImageUrl] = useState('');
@@ -90,20 +88,10 @@ export const LiveNewsManagerTab: React.FC<LiveNewsManagerTabProps> = ({
       isLive: true,
       startedAt: new Date().toISOString(),
       lastUpdatedAt: new Date().toISOString(),
-      coverImage: newCoverImage.trim() || 'https://images.unsplash.com/photo-1541872703-74c5e44368f9?w=1200&auto=format&fit=crop&q=80',
-      keyHighlights: ['Live coverage initiated.'],
-      updates: [
-        {
-          id: `up-${Date.now()}`,
-          timestamp: updateTime,
-          title: 'Live Coverage Started: Stay tuned for breaking updates',
-          content: 'Our reporting team is tracking on-ground developments in real time.',
-          authorName: updateAuthor,
-          tag: 'Initiation',
-          isImportant: true,
-          createdAt: new Date().toISOString(),
-        },
-      ],
+      coverImage: newCoverImage.trim(),
+      // No invented first update or highlights: the editor adds real ones.
+      keyHighlights: [],
+      updates: [],
     };
 
     onAddLiveBlog(newBlog);
@@ -336,7 +324,7 @@ export const LiveNewsManagerTab: React.FC<LiveNewsManagerTabProps> = ({
               type="url"
               value={newCoverImage}
               onChange={(e) => setNewCoverImage(e.target.value)}
-              placeholder="https://images.unsplash.com/..."
+              placeholder="https://… (an image the newsroom may publish)"
               className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:bg-white focus:ring-2 focus:ring-red-500 focus:outline-none"
             />
           </div>
