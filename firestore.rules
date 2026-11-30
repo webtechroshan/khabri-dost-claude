@@ -92,37 +92,7 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // ---------- Comments ----------
-    function validComment(d) {
-      return shortString(d.articleId, 128) && shortString(d.authorUid, 128) &&
-             shortString(d.authorName, 100) &&
-             d.content is string && d.content.size() >= 1 && d.content.size() <= 2000;
-    }
-    match /comments/{commentId} {
-      allow read: if true;
-      allow create: if signedIn() && validId(commentId) && validComment(incoming()) &&
-                       incoming().authorUid == request.auth.uid;
-      allow update: if signedIn() && validId(commentId) && (
-        isEditor() ||
-        (existing().authorUid == request.auth.uid && incoming().authorUid == existing().authorUid && validComment(incoming())) ||
-        (changed().hasOnly(['likesCount']) &&
-          (incoming().likesCount == existing().get('likesCount', 0) + 1 ||
-           incoming().likesCount == existing().get('likesCount', 0) - 1))
-      );
-      allow delete: if validId(commentId) && (isEditor() || (signedIn() && existing().authorUid == request.auth.uid));
-    }
-
-    // ---------- Reader lists (private) ----------
-    match /bookmarks/{id} {
-      allow read: if signedIn() && resource.data.userId == request.auth.uid;
-      allow create: if signedIn() && validId(id) && incoming().userId == request.auth.uid;
-      allow delete: if signedIn() && validId(id) && existing().userId == request.auth.uid;
-    }
-    match /read_laters/{id} {
-      allow read: if signedIn() && resource.data.userId == request.auth.uid;
-      allow create: if signedIn() && validId(id) && incoming().userId == request.auth.uid;
-      allow delete: if signedIn() && validId(id) && existing().userId == request.auth.uid;
-    }
+    // Comments, bookmarks and read-later lists have no UI; the default deny above covers them.
 
     // ---------- Reader profiles (private; roles live in `staff`) ----------
     match /users/{userId} {

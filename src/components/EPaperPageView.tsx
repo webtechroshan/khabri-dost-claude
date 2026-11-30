@@ -25,7 +25,7 @@ import {
   resolveEPaperEdition,
 } from '../utils/epaperEngine';
 import { EPaperReader } from './EPaperReader';
-import { AdBanner } from './AdBanner';
+import { AdPlacement } from './site/AdPlacement';
 import { downloadDailyEPaperPdf } from '../utils/pdfGenerator';
 
 interface EPaperPageViewProps {
@@ -532,19 +532,10 @@ export const EPaperPageView: React.FC<EPaperPageViewProps> = ({
         </div>
       </div>
 
-      {/* 3. OPTIONAL LEADERBOARD AD BANNER */}
-      {portalSettings?.adSettings?.showTopAd && (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-          <AdBanner
-            slot="leaderboard"
-            type={portalSettings.adSettings.topAdType}
-            privateBannerUrl={portalSettings.adSettings.privateBannerUrl}
-            privateBannerLink={portalSettings.adSettings.privateBannerLink}
-            privateBannerTitle={portalSettings.adSettings.privateBannerTitle}
-            breakpoints={portalSettings.adSettings.responsiveBreakpoints?.leaderboard}
-          />
-        </div>
-      )}
+      {/* 3. Ad (only when a real ad is configured in the newsroom) */}
+      <div className="kd-container" style={{ paddingTop: 16 }}>
+        <AdPlacement slot={portalSettings?.sidebarAdsConfig?.topSlot} adsenseClient={portalSettings?.googleServices?.adsenseClientId} size="336x280" />
+      </div>
 
       {/* 4. FULL-PAGE EPAPER DIGITAL READER CANVAS (NO CRAMPED POPUP) */}
       <div className="max-w-7xl mx-auto px-1.5 sm:px-6 lg:px-8 pt-2 sm:pt-4 pb-16 sm:pb-8">
