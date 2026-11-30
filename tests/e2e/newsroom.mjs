@@ -70,6 +70,14 @@ const contactSubject = `परीक्षण संपर्क ${stamp}`;
     await p.waitForFunction(() => /inq_/.test(document.body.textContent || ''), null, { timeout: 8000 }).then(() => true).catch(() => false),
     'reader: contact form shows the saved reference id'
   );
+  // A card on a later listing page opens the full article (body included).
+  await p.goto(BASE + '/category/politics?page=2');
+  await p.waitForSelector('.kd-pager', { timeout: 10000 });
+  await p.click('.kd-main-col li a[href^="/article/"]');
+  expect(
+    await p.waitForFunction(() => !!document.getElementById('article-title') && /पहला अनुच्छेद/.test(document.body.textContent || ''), null, { timeout: 10000 }).then(() => true).catch(() => false),
+    'reader: listing page 2 card opens the full article'
+  );
   expect(errors.length === 0, `reader forms: ${errors.join(' | ')}`);
   await p.close();
 }

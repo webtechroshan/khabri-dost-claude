@@ -10,6 +10,7 @@ import { clearContentCache } from './server/content';
 import { configureProxy, securityHeaders, rateLimiter, addNonce } from './server/security';
 import { registerAiRoutes } from './server/ai';
 import { registerEpaperRoutes } from './server/epaper';
+import { registerListingRoutes } from './server/listing';
 
 dotenv.config();
 
@@ -35,6 +36,7 @@ app.use(express.json({ limit: '1mb' }));
 
 registerAiRoutes(app);
 registerEpaperRoutes(app);
+registerListingRoutes(app);
 registerSeoRoutes(app);
 
 app.get('/api/health', (_req, res) => {

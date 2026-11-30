@@ -1,3 +1,4 @@
+import { authFetch } from '../utils/authFetch';
 import { isArticlePubliclyVisible, publishedTime } from '../utils/articleVisibility';
 import { staffDocId } from '../utils/roles';
 import { cleanPortalSettings } from '../utils/cleanSettings';
@@ -407,13 +408,19 @@ export function useNewsPortalData({ user, isAdmin, isStaff, isEditor = false, cu
 
   // Article CRUD
   /** Save an article. Errors are shown to the editor and re-thrown; nothing is faked locally. Returns the id. */
+  /** Tell the server that public content changed, so listings, sitemaps and RSS refresh now. */
+  const publicContentChanged = () => authFetch('/api/content/changed', { method: 'POST' }).catch(() => {});
+
   const handleSaveArticle = async (artData: Partial<NewsArticle>): Promise<string> => {
+    const wasPublic = !!artData.id && articles.some((a) => a.id === artData.id && a.status === 'published');
     try {
       if (artData.id) {
         await updateArticle(artData.id, artData);
+        if (wasPublic || artData.status === 'published') publicContentChanged();
         return artData.id;
       }
       const created = await publishArticle(artData as any);
+      if (created.status === 'published') publicContentChanged();
       return created.id;
     } catch (e: any) {
       const msg = e?.code === 'permission-denied' ? 'Your role does not allow this change.' : e?.message || 'Unknown error';
@@ -425,6 +432,7 @@ export function useNewsPortalData({ user, isAdmin, isStaff, isEditor = false, cu
   const handleDeleteArticle = async (id: string) => {
     try {
       await deleteArticle(id);
+      publicContentChanged();
     } catch (e: any) {
       window.alert(
         `The article could not be deleted: ${e?.code === 'permission-denied' ? 'only administrators can delete articles.' : e?.message || 'Unknown error'}`
