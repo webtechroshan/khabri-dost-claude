@@ -41,7 +41,7 @@ const MAX_REVISIONS = 10;
 
 /** The one article editor. Reporters write and submit; editors publish, schedule and archive. */
 export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg?: string) => void }> = ({ articleId, go }) => {
-  const { articles, saveArticle, me, media, viewArticle, notify } = useNewsroom();
+  const { articles, saveArticle, me, media, viewArticle, notify, setUnsaved } = useNewsroom();
   const existing = articleId ? articles.find((a) => a.id === articleId) : undefined;
   const [d, setD] = useState<Draft>(() => (existing ? ({ ...blank(me.name), ...existing } as Draft) : blank(me.name)));
   const [id, setId] = useState<string | undefined>(existing?.id);
@@ -90,6 +90,11 @@ export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg
       setPointsText((existing.highlights || []).join('\n'));
     }
   }, [existing]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    setUnsaved(dirty);
+  }, [dirty, setUnsaved]);
+  useEffect(() => () => setUnsaved(false), [setUnsaved]);
 
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
@@ -178,6 +183,7 @@ export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg
       setId(newId);
       setD((p) => ({ ...p, status, ...extra }));
       setDirty(false);
+      setUnsaved(false);
       notify(
         status === 'published'
           ? 'Published.'
@@ -235,10 +241,7 @@ export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg
             <button
               type="button"
               className="kd-btn kd-btn--ghost"
-              onClick={() => {
-                if (dirty && !window.confirm('Leave without saving your changes?')) return;
-                go('news');
-              }}
+              onClick={() => go('news')}
             >
               Back
             </button>

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Menu, X, ExternalLink, LogOut } from 'lucide-react';
 import { NewsroomProvider, type NewsroomData } from './context';
 import { Dashboard } from './Dashboard';
@@ -17,7 +17,7 @@ export type ScreenId = 'dashboard' | 'news' | 'editor' | 'live' | 'media' | 'inb
 
 type NavItem = { id: ScreenId; label: string; badge?: number; need?: 'editor' | 'admin' };
 
-interface Props extends Omit<NewsroomData, 'notify'> {
+interface Props extends Omit<NewsroomData, 'notify' | 'setUnsaved'> {
   initialScreen?: string;
   onClose: () => void;
   onSignOut: () => void;
@@ -74,7 +74,20 @@ export const NewsroomApp: React.FC<Props> = ({ initialScreen, onClose, onSignOut
     };
   }, []);
 
+  const unsaved = useRef(false);
+  const setUnsaved = useCallback((v: boolean) => {
+    unsaved.current = v;
+  }, []);
+  /** True when it is fine to leave the current screen (asks if the editor has unsaved changes). */
+  const mayLeave = () => {
+    if (!unsaved.current) return true;
+    if (!window.confirm('You have unsaved changes in the article. Leave without saving?')) return false;
+    unsaved.current = false;
+    return true;
+  };
+
   const go = useCallback((s: ScreenId, a?: string) => {
+    if (!mayLeave()) return;
     setScreen(s);
     setArg(a);
     setNavOpen(false);
@@ -120,7 +133,7 @@ export const NewsroomApp: React.FC<Props> = ({ initialScreen, onClose, onSignOut
 
   const allowed = (n: NavItem) => !n.need || (n.need === 'admin' ? me.isAdmin : me.isEditor);
 
-  const ctx: NewsroomData = { ...data, notify };
+  const ctx: NewsroomData = { ...data, notify, setUnsaved, viewArticle: (a) => mayLeave() && data.viewArticle(a) };
 
   return (
     <NewsroomProvider value={ctx}>
@@ -140,11 +153,11 @@ export const NewsroomApp: React.FC<Props> = ({ initialScreen, onClose, onSignOut
           <span className="kd-nr__who">
             {me.name} · {ROLE_LABELS[me.role as keyof typeof ROLE_LABELS] || me.role}
           </span>
-          <button type="button" className="kd-btn kd-btn--ghost kd-btn--sm" onClick={onClose} title="Back to the website">
+          <button type="button" className="kd-btn kd-btn--ghost kd-btn--sm" onClick={() => mayLeave() && onClose()} title="Back to the website">
             <ExternalLink size={16} aria-hidden="true" />
             <span>Site</span>
           </button>
-          <button type="button" className="kd-iconbtn" onClick={onSignOut} aria-label="Sign out" title="Sign out">
+          <button type="button" className="kd-iconbtn" onClick={() => mayLeave() && onSignOut()} aria-label="Sign out" title="Sign out">
             <LogOut size={18} />
           </button>
         </header>

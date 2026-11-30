@@ -24,6 +24,7 @@ export const Users: React.FC = () => {
   const [name, setName] = useState('');
   const [role, setRole] = useState<StaffRole>('reporter');
   const [err, setErr] = useState('');
+  const [find, setFind] = useState('');
   if (!me.isAdmin) return <Denied what="managing users" />;
 
   const roles = (Object.keys(ROLE_LABELS) as StaffRole[]).filter((r) => r !== 'super_admin' || me.isOwner);
@@ -74,6 +75,12 @@ export const Users: React.FC = () => {
         )}
       </form>
 
+      <div className="kd-toolbar">
+        <label htmlFor="u-find" className="sr-only">
+          Find a member
+        </label>
+        <input id="u-find" className="kd-input" type="search" placeholder="Find by name or email" value={find} onChange={(e) => setFind(e.target.value)} />
+      </div>
       <div className="kd-table-wrap">
         <table className="kd-table">
           <thead>
@@ -92,7 +99,9 @@ export const Users: React.FC = () => {
                 <td colSpan={4}>No members yet. Owner accounts always have access.</td>
               </tr>
             )}
-            {staff.map((u) => {
+            {staff
+              .filter((u) => !find.trim() || `${u.name} ${u.email}`.toLowerCase().includes(find.trim().toLowerCase()))
+              .map((u) => {
               const protectedAdmin = u.role === 'super_admin' && !me.isOwner;
               const self = u.id === staffDocId(me.email);
               return (

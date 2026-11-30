@@ -39,6 +39,8 @@ export interface NewsroomData {
   /** Open a public page (closes the newsroom). */
   viewArticle: (a: NewsArticle) => void;
   notify: (message: string, tone?: 'ok' | 'error') => void;
+  /** The editor reports unsaved changes so leaving the screen or the newsroom asks first. */
+  setUnsaved: (unsaved: boolean) => void;
 }
 
 const Ctx = createContext<NewsroomData | null>(null);

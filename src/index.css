@@ -2080,6 +2080,13 @@ button.kd-stat:hover {
     grid-column: 1 / -1;
   }
 }
+.kd-bulkbar {
+  align-items: center;
+  padding: 8px 12px;
+  border: 1px solid var(--kd-info);
+  border-radius: var(--kd-r3);
+  background: var(--kd-info-bg);
+}
 .kd-check {
   display: flex;
   align-items: flex-start;
