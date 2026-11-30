@@ -7,7 +7,9 @@ import type { PortalSettings } from '../../types/news';
 
 /** Live coverage: the existing live-blog manager inside the new shell. */
 export const LiveScreen: React.FC = () => {
-  const { liveBlogs, addLiveBlog, updateLiveBlog, deleteLiveBlog, settings } = useNewsroom();
+  const { liveBlogs, addLiveBlog, updateLiveBlog, deleteLiveBlog, settings, me } = useNewsroom();
+  // Live updates are public as soon as they are saved, so only editors manage them.
+  if (!me.isEditor) return <Denied what="managing live coverage" />;
   return (
     <div className="kd-nr__page">
       <PageHead title="Live coverage" sub="Live blogs appear at /live while they are marked live." />

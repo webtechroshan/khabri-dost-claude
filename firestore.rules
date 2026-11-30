@@ -85,14 +85,9 @@ service cloud.firestore {
         (isStaff() && existing().authorUid == request.auth.uid &&
           incoming().authorUid == existing().authorUid &&
           reporterStatusOk(existing()) && reporterStatusOk(incoming()) && validArticle(incoming())) ||
-        // Public counters on published articles: exactly +1 view, ±1 like, reactions map by signed-in readers.
+        // Public view counter on published articles: exactly +1.
         (existing().status == 'published' && changed().hasOnly(['viewsCount']) &&
-          incoming().viewsCount == existing().get('viewsCount', 0) + 1) ||
-        (existing().status == 'published' && signedIn() && changed().hasOnly(['likesCount']) &&
-          (incoming().likesCount == existing().get('likesCount', 0) + 1 ||
-           incoming().likesCount == existing().get('likesCount', 0) - 1)) ||
-        (existing().status == 'published' && signedIn() && changed().hasOnly(['reactions']) &&
-          incoming().reactions is map && incoming().reactions.size() <= 12)
+          incoming().viewsCount == existing().get('viewsCount', 0) + 1)
       );
       allow delete: if isAdmin();
     }
@@ -175,7 +170,9 @@ service cloud.firestore {
     // ---------- Newsletter subscribers ----------
     match /subscribers/{subscriberId} {
       allow read, update, delete: if isAdmin();
-      allow create: if validId(subscriberId) &&
+      allow create: if validId(subscriberId) && incoming().id == subscriberId &&
+                       incoming().source in ['footer', 'article_page', 'popup', 'sidebar'] &&
+                       incoming().subscribedAt is string && incoming().subscribedAt.size() <= 40 &&
                        incoming().email is string && incoming().email.size() <= 254 &&
                        incoming().email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$') &&
                        incoming().keys().hasOnly(['id', 'email', 'name', 'status', 'source', 'subscribedAt', 'tags', 'preferredCategories']) &&
@@ -189,21 +186,32 @@ service cloud.firestore {
       allow delete: if isEditor();
     }
 
-    // ---------- Live coverage ----------
+    // ---------- Live coverage (public as soon as it is saved, so editors only) ----------
+    function validLiveBlog(d) {
+      return d.title is string && d.title.size() >= 3 && d.title.size() <= 300 &&
+             shortString(d.summary, 2000) &&
+             d.updates is list && d.updates.size() <= 500 &&
+             d.keys().hasOnly(['id', 'title', 'summary', 'category', 'isLive', 'startedAt', 'lastUpdatedAt',
+                               'coverImage', 'keyHighlights', 'updates']);
+    }
     match /live_blogs/{blogId} {
       allow read: if true;
-      allow create, update: if isStaff();
+      allow create, update: if isEditor() && validId(blogId) && validLiveBlog(incoming());
       allow delete: if isEditor();
     }
 
     // ---------- Contact form ----------
     match /inquiries/{inquiryId} {
       allow read, update, delete: if isEditor();
-      allow create: if validId(inquiryId) &&
+      allow create: if validId(inquiryId) && incoming().id == inquiryId &&
+                       incoming().status == 'new' &&
                        shortString(incoming().name, 120) &&
                        shortString(incoming().email, 254) &&
-                       incoming().message is string && incoming().message.size() >= 1 && incoming().message.size() <= 5000 &&
-                       incoming().keys().size() <= 14;
+                       shortString(incoming().subject, 300) &&
+                       incoming().department in ['editorial', 'grievance', 'news_tip', 'advertising', 'press_release', 'general'] &&
+                       incoming().message is string && incoming().message.size() >= 1 && incoming().message.size() <= 8000 &&
+                       incoming().keys().hasOnly(['id', 'name', 'email', 'phone', 'department', 'subject', 'message',
+                                                  'sourceUrl', 'submittedAt', 'status']);
     }
 
     // ---------- Reader news submissions ----------

@@ -147,12 +147,33 @@ describe('settings, submissions, inquiries, subscribers', () => {
     await assertSucceeds(getDoc(doc(EDITOR(), 'submissions', tip.id)));
   });
   it('contact form and newsletter accept only valid shapes', async () => {
-    await assertSucceeds(setDoc(doc(anon(), 'inquiries', 'q1'), { id: 'q1', name: 'A', email: 'a@b.co', message: 'नमस्ते' }));
-    await assertFails(setDoc(doc(anon(), 'inquiries', 'q2'), { id: 'q2', name: 'A', email: 'a@b.co', message: '' }));
+    const inq = (id: string, over: Record<string, unknown> = {}) => ({
+      id, name: 'A', email: 'a@b.co', subject: 'S', department: 'general', message: 'नमस्ते', submittedAt: 'x', status: 'new', ...over,
+    });
+    await assertSucceeds(setDoc(doc(anon(), 'inquiries', 'q1'), inq('q1')));
+    await assertFails(setDoc(doc(anon(), 'inquiries', 'q3'), inq('q3', { adminNotes: 'forged' })));
+    await assertFails(setDoc(doc(anon(), 'inquiries', 'q4'), inq('q4', { status: 'replied' })));
+    await assertFails(setDoc(doc(anon(), 'inquiries', 'q5'), inq('other')));
+    await assertFails(setDoc(doc(anon(), 'inquiries', 'q2'), inq('q2', { message: '' })));
     await assertFails(getDoc(doc(anon(), 'inquiries', 'q1')));
     await assertSucceeds(setDoc(doc(anon(), 'subscribers', 's1'), { id: 's1', email: 'a@b.co', status: 'active', source: 'footer', subscribedAt: 'x' }));
     await assertFails(setDoc(doc(anon(), 'subscribers', 's2'), { id: 's2', email: 'not-an-email', status: 'active' }));
     await assertFails(getDoc(doc(anon(), 'subscribers', 's1')));
+    // Signing up again is not an overwrite.
+    await assertFails(setDoc(doc(anon(), 'subscribers', 's1'), { id: 's1', email: 'x@b.co', status: 'active', source: 'footer', subscribedAt: 'x' }));
+    await assertFails(setDoc(doc(anon(), 'subscribers', 's3'), { id: 's3', email: 'a@b.co', status: 'active', source: 'admin', subscribedAt: 'x' }));
+  });
+  it('live coverage is written by editors only', async () => {
+    const blog = { id: 'l1', title: 'लाइव कवरेज', summary: '', category: 'national', isLive: true, startedAt: 'x', lastUpdatedAt: 'x', coverImage: '', keyHighlights: [], updates: [] };
+    await assertFails(setDoc(doc(REPORTER(), 'live_blogs', 'l1'), blog));
+    await assertFails(setDoc(doc(READER(), 'live_blogs', 'l1'), blog));
+    await assertSucceeds(setDoc(doc(EDITOR(), 'live_blogs', 'l1'), blog));
+    await assertFails(setDoc(doc(EDITOR(), 'live_blogs', 'l2'), { ...blog, id: 'l2', script: 'x' }));
+    await assertSucceeds(getDoc(doc(anon(), 'live_blogs', 'l1')));
+  });
+  it('readers cannot change likes or reactions', async () => {
+    await assertFails(updateDoc(doc(READER(), 'articles', 'pub'), { likesCount: increment(1) }));
+    await assertFails(updateDoc(doc(READER(), 'articles', 'pub'), { reactions: { like: 99999 } }));
   });
   it('unknown collections are denied', async () => {
     await assertFails(getDoc(doc(anon(), 'test', 'x')));

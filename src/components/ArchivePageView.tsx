@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { publishedTime } from '../utils/articleVisibility';
 import {
   Calendar as CalendarIcon,
   Search,
@@ -87,8 +88,8 @@ export const ArchivePageView: React.FC<ArchivePageViewProps> = ({
   const articleDatesMap = useMemo(() => {
     const set = new Set<string>();
     articles.forEach((a) => {
-      if (a.createdAt) {
-        const d = a.createdAt.split('T')[0];
+      if (publishedTime(a)) {
+        const d = publishedTime(a).split('T')[0];
         set.add(d);
       }
     });
@@ -216,8 +217,8 @@ export const ArchivePageView: React.FC<ArchivePageViewProps> = ({
         }
 
         // Date Filter
-        if (article.createdAt) {
-          const articleDateStr = article.createdAt.split('T')[0];
+        if (publishedTime(article)) {
+          const articleDateStr = publishedTime(article).split('T')[0];
 
           if (dateMode === 'specific' && specificDate) {
             if (articleDateStr !== specificDate) return false;
@@ -231,10 +232,10 @@ export const ArchivePageView: React.FC<ArchivePageViewProps> = ({
       })
       .sort((a, b) => {
         if (sortOrder === 'newest') {
-          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+          return new Date(publishedTime(b)).getTime() - new Date(publishedTime(a)).getTime();
         }
         if (sortOrder === 'oldest') {
-          return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+          return new Date(publishedTime(a)).getTime() - new Date(publishedTime(b)).getTime();
         }
         if (sortOrder === 'most_viewed') {
           return (b.viewsCount || 0) - (a.viewsCount || 0);
@@ -763,12 +764,12 @@ export const ArchivePageView: React.FC<ArchivePageViewProps> = ({
                         <div className="flex items-center flex-wrap gap-2 text-[11px] text-slate-500 font-kd-meta">
                           <span className="flex items-center space-x-1 font-semibold text-slate-700">
                             <CalendarIcon className="w-3 h-3 text-red-500" />
-                            <span>{formatHindiDate(art.createdAt)}</span>
+                            <span>{formatHindiDate(publishedTime(art))}</span>
                           </span>
                           <span>•</span>
                           <span className="flex items-center space-x-1">
                             <Clock className="w-3 h-3 text-slate-400" />
-                            <span>{formatHindiTimeAgo(art.createdAt)}</span>
+                            <span>{formatHindiTimeAgo(publishedTime(art))}</span>
                           </span>
                           {art.location && (
                             <>

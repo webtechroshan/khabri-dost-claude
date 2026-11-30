@@ -38,6 +38,7 @@ import {
   savePortalSettings,
   seedPortalSettingsIfEmpty,
   submitContactInquiry,
+  addSubscriber,
   subscribeToContactInquiries,
   updateContactInquiryStatus,
   deleteContactInquiry,
@@ -64,7 +65,6 @@ import {
   DEFAULT_HEADLINE_STYLING_CONFIG,
   DEFAULT_LINK_STYLING_CONFIG,
   DEFAULT_TRENDING_CONFIG,
-  INITIAL_SUBSCRIBERS,
   INITIAL_NOTIFICATIONS,
   INITIAL_MEDIA_ASSETS,
   INITIAL_LIVE_BLOGS,
@@ -194,15 +194,6 @@ export function useNewsPortalData({ user, isAdmin, isStaff, isEditor = false, cu
     } catch {}
     return DEFAULT_PORTAL_SETTINGS;
   })()));
-
-  // Subscribers state
-  const [subscribers, setSubscribers] = useState<SubscriberItem[]>(() => {
-    try {
-      const saved = localStorage.getItem('kd_subscribers');
-      if (saved) return JSON.parse(saved);
-    } catch {}
-    return INITIAL_SUBSCRIBERS;
-  });
 
   // Notifications history
   const [notifications, setNotifications] = useState<PushNotificationItem[]>(() => {
@@ -624,25 +615,11 @@ export function useNewsPortalData({ user, isAdmin, isStaff, isEditor = false, cu
   };
 
   // Inquiries
-  const handleAddContactInquiry = async (newInq: Omit<ContactInquiry, 'id' | 'submittedAt' | 'status'>) => {
-    try {
-      const created = await submitContactInquiry(newInq);
-      setContactInquiries((prev) => [created, ...prev.filter((i) => i.id !== created.id)]);
-    } catch {
-      const item: ContactInquiry = {
-        ...newInq,
-        id: `inq-${Date.now()}`,
-        submittedAt: new Date().toISOString(),
-        status: 'new',
-      };
-      setContactInquiries((prev) => {
-        const updated = [item, ...prev];
-        try {
-          localStorage.setItem('kd_contact_inquiries', JSON.stringify(updated));
-        } catch {}
-        return updated;
-      });
-    }
+  /** Saves a reader's message to Firestore and returns its reference id. Throws if it was not saved. */
+  const handleAddContactInquiry = async (newInq: Omit<ContactInquiry, 'id' | 'submittedAt' | 'status'>): Promise<string> => {
+    const created = await submitContactInquiry(newInq);
+    setContactInquiries((prev) => [created, ...prev.filter((i) => i.id !== created.id)]);
+    return created.id;
   };
 
   const handleUpdateInquiryStatus = (id: string, status: ContactInquiry['status'], adminNotes?: string) => {
@@ -687,40 +664,8 @@ export function useNewsPortalData({ user, isAdmin, isStaff, isEditor = false, cu
   };
 
   // Subscribers
-  const handleAddSubscriber = (newSub: Omit<SubscriberItem, 'id' | 'subscribedAt'>) => {
-    const item: SubscriberItem = {
-      ...newSub,
-      id: 'sub_' + Date.now(),
-      subscribedAt: new Date().toISOString(),
-    };
-    setSubscribers((prev) => {
-      const existingIndex = prev.findIndex((s) => s.email.toLowerCase() === item.email.toLowerCase());
-      let updated: SubscriberItem[];
-      if (existingIndex >= 0) {
-        updated = [...prev];
-        updated[existingIndex] = {
-          ...updated[existingIndex],
-          ...item,
-          id: updated[existingIndex].id,
-          subscribedAt: updated[existingIndex].subscribedAt,
-        };
-      } else {
-        updated = [item, ...prev];
-      }
-      try {
-        localStorage.setItem('kd_subscribers', JSON.stringify(updated));
-      } catch {}
-      return updated;
-    });
-  };
-
-  const handleDeleteSubscriber = (id: string) => {
-    const updated = subscribers.filter((s) => s.id !== id);
-    setSubscribers(updated);
-    try {
-      localStorage.setItem('kd_subscribers', JSON.stringify(updated));
-    } catch {}
-  };
+  /** Newsletter sign-up, saved to Firestore `subscribers` (see addSubscriber). */
+  const handleAddSubscriber = (newSub: Pick<SubscriberItem, 'email' | 'source'>) => addSubscriber(newSub.email, newSub.source);
 
   // Push Notifications
   const handleSendNotification = (
@@ -789,9 +734,7 @@ export function useNewsPortalData({ user, isAdmin, isStaff, isEditor = false, cu
     handleAddCitizenSubmission,
     handleUpdateCitizenSubmissionStatus,
     handleDeleteCitizenSubmission,
-    subscribers,
     handleAddSubscriber,
-    handleDeleteSubscriber,
     notifications,
     activePushToast,
     setActivePushToast,

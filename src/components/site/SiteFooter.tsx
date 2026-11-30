@@ -3,6 +3,7 @@ import type { PortalSettings } from '../../types/news';
 import { POLICY_PATHS } from '../../utils/routes';
 import { categoryHref } from './format';
 import { socialLinksOf, type NavCategory } from './SiteHeader';
+import { NewsletterSignup } from './NewsletterSignup';
 
 interface Props {
   settings: PortalSettings;
@@ -103,6 +104,9 @@ export const SiteFooter: React.FC<Props> = ({ settings, categories }) => {
             </li>
           </ul>
         </nav>
+      </div>
+      <div className="kd-container kd-foot__news">
+        <NewsletterSignup source="footer" />
       </div>
       <div className="kd-foot__bar">
         <div className="kd-container kd-foot__barrow">

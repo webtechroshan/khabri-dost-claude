@@ -148,9 +148,7 @@ function NewsPortalMain() {
     handleAddCitizenSubmission,
     handleUpdateCitizenSubmissionStatus,
     handleDeleteCitizenSubmission,
-    subscribers,
     handleAddSubscriber,
-    handleDeleteSubscriber,
     notifications,
     activePushToast,
     setActivePushToast,
@@ -880,11 +878,7 @@ function NewsPortalMain() {
         articles={articles}
         onSelectArticle={handleSelectArticle}
         onSubscribeEmail={(email) => {
-          handleAddSubscriber({
-            email,
-            source: 'popup',
-            status: 'active',
-          });
+          handleAddSubscriber({ email, source: 'popup' }).catch(() => {});
         }}
       />
 

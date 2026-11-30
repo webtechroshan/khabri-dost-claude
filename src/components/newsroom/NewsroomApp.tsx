@@ -94,7 +94,7 @@ export const NewsroomApp: React.FC<Props> = ({ initialScreen, onClose, onSignOut
           { id: 'dashboard', label: 'Dashboard' },
           { id: 'news', label: 'News', badge: review || undefined },
           { id: 'editor', label: 'Write article' },
-          { id: 'live', label: 'Live coverage' },
+          { id: 'live', label: 'Live coverage', need: 'editor' },
           { id: 'inbox', label: 'Inbox', badge: newInbox || undefined, need: 'editor' },
         ],
       },
