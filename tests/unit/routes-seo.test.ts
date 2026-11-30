@@ -66,6 +66,8 @@ const sample: PublicArticle = {
   createdAt: new Date().toISOString(),
   updatedAt: new Date().toISOString(),
   isBreaking: false,
+  videoUrl: '',
+  authorRole: '',
 };
 
 describe('head tags', () => {

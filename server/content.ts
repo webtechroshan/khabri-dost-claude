@@ -18,6 +18,8 @@ export interface PublicArticle {
   createdAt: string;
   updatedAt: string;
   isBreaking: boolean;
+  videoUrl: string;
+  authorRole: string;
 }
 
 type FsValue = {
@@ -55,6 +57,8 @@ export function toArticle(doc: { name?: string; fields?: Record<string, FsValue>
     createdAt,
     updatedAt: str(f.updatedAt) || createdAt,
     isBreaking: f.isBreaking?.booleanValue === true,
+    videoUrl: str(f.videoUrl),
+    authorRole: str(f.authorRole),
   };
 }
 

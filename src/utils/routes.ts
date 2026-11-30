@@ -157,7 +157,7 @@ export function parseRoute(pathname: string, search = ''): Route {
     case '/submit-news':
       return { page: 'submit-news' };
     case '/videos':
-      return { page: 'videos' };
+      return { page: 'videos', pageNumber };
     case '/login':
       return { page: 'home', overlay: 'login' };
     case '/admin':

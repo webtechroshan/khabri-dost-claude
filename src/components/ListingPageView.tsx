@@ -1,33 +1,35 @@
-import React, { useMemo, useState } from 'react';
-import { NewsArticle, PortalSettings } from '../types/news';
-import { ArticleCard } from './ArticleCard';
+import React, { useMemo } from 'react';
+import { NewsArticle } from '../types/news';
 import { getAuthorPhoto } from '../data/seedNews';
+import { StoryCard } from './site/StoryCard';
+import { Pagination } from './site/Pagination';
+import { usePublicList } from '../hooks/usePublicList';
+import { buildPath } from '../utils/routes';
 
 export type ListingKind = 'author' | 'tag' | 'videos';
 
 interface Props {
   kind: ListingKind;
   value: string;
+  /** The browser's newest published articles (author details, and page 1 until the server answers). */
   articles: NewsArticle[];
-  portalSettings: PortalSettings;
+  pageNumber?: number;
   onSelectArticle: (a: NewsArticle) => void;
   onBackToHome: () => void;
 }
 
-const STEP = 12;
 const key = (s: string) => s.replace(/^#/, '').trim().toLocaleLowerCase('hi');
 const time = (a: NewsArticle) => Date.parse(a.publishedAt || a.createdAt) || 0;
 
 /**
- * Author pages (/author/:name), tag pages (/tag/:tag) and the video listing (/videos).
- * Only published articles are passed in. Author details come from what the newsroom saved on
- * the author's own articles; nothing is added.
+ * Author pages (/author/:name), tag pages (/tag/:tag) and the video listing (/videos), page by page.
+ * Author details come from what the newsroom saved on the author's own articles; nothing is added.
  */
-export const ListingPageView: React.FC<Props> = ({ kind, value, articles, portalSettings, onSelectArticle, onBackToHome }) => {
-  const [shown, setShown] = useState(STEP);
+export const ListingPageView: React.FC<Props> = ({ kind, value, articles, pageNumber = 1, onSelectArticle, onBackToHome }) => {
   const k = key(value);
+  const remote = usePublicList(kind === 'author' ? { author: value } : kind === 'tag' ? { tag: value } : { video: '1' }, pageNumber);
 
-  const list = useMemo(() => {
+  const local = useMemo(() => {
     const match =
       kind === 'author'
         ? (a: NewsArticle) => key(a.authorName || '') === k
@@ -37,15 +39,20 @@ export const ListingPageView: React.FC<Props> = ({ kind, value, articles, portal
     return articles.filter(match).sort((a, b) => time(b) - time(a));
   }, [articles, kind, k]);
 
+  const list = remote.items ?? (pageNumber === 1 ? local.slice(0, remote.pageSize) : []);
+  const total = remote.items ? remote.total : local.length;
+
   const author = useMemo(() => {
-    if (kind !== 'author' || list.length === 0) return null;
-    const withBio = list.find((a) => a.authorBio?.trim()) || list[0];
+    const own = local.length ? local : list;
+    if (kind !== 'author' || own.length === 0) return null;
+    const withBio = own.find((a) => a.authorBio?.trim()) || own[0];
     const photo = withBio.authorPhotoUrl && !/images\.unsplash\.com/.test(withBio.authorPhotoUrl) ? withBio.authorPhotoUrl : getAuthorPhoto(withBio.authorName);
     return { name: withBio.authorName, role: withBio.authorRole?.trim(), bio: withBio.authorBio?.trim(), photo };
-  }, [kind, list]);
+  }, [kind, local, list]);
 
   const heading = kind === 'author' ? author?.name || value : kind === 'tag' ? `#${value.replace(/^#/, '')}` : 'वीडियो';
   const label = kind === 'author' ? 'लेखक' : kind === 'tag' ? 'टैग' : 'वीडियो ख़बरें';
+  const hrefFor = (page: number) => (kind === 'videos' ? `/videos${page > 1 ? `?page=${page}` : ''}` : buildPath({ page: kind, value, pageNumber: page }));
 
   return (
     <div className="kd-container kd-page">
@@ -67,14 +74,19 @@ export const ListingPageView: React.FC<Props> = ({ kind, value, articles, portal
         {kind === 'author' && <img src={author?.photo || getAuthorPhoto(value)} alt="" width={80} height={80} className="kd-avatar kd-avatar--lg" />}
         <div>
           <p className="kd-kicker">{label}</p>
-          <h1 className="kd-page-title">{heading}</h1>
+          <h1 className="kd-page-title">
+            {heading}
+            {pageNumber > 1 && <span className="kd-meta"> — पेज {pageNumber}</span>}
+          </h1>
           {author?.role && <p className="kd-listing-head__role">{author.role}</p>}
           {author?.bio && <p className="kd-listing-head__bio">{author.bio}</p>}
-          <p className="kd-meta">{list.length} प्रकाशित ख़बरें</p>
+          <p className="kd-meta">{total} प्रकाशित ख़बरें</p>
         </div>
       </header>
 
-      {list.length === 0 ? (
+      {list.length === 0 && remote.loading ? (
+        <div className="kd-skel" style={{ height: 320 }} aria-busy="true" />
+      ) : list.length === 0 ? (
         <div className="kd-empty">
           <p className="kd-empty__title">
             {kind === 'author' ? 'इस लेखक की कोई प्रकाशित ख़बर नहीं मिली।' : kind === 'tag' ? 'इस टैग से जुड़ी कोई ख़बर नहीं मिली।' : 'अभी कोई वीडियो ख़बर नहीं है।'}
@@ -86,24 +98,13 @@ export const ListingPageView: React.FC<Props> = ({ kind, value, articles, portal
       ) : (
         <>
           <ul className="kd-grid kd-grid--3" role="list">
-            {list.slice(0, shown).map((a) => (
+            {list.map((a) => (
               <li key={a.id}>
-                <ArticleCard
-                  article={a}
-                  onSelectArticle={onSelectArticle}
-                  displayOptions={portalSettings.displayOptions}
-                  headlineStyling={portalSettings.headlineStyling}
-                />
+                <StoryCard article={a} headingLevel={2} onOpen={onSelectArticle} />
               </li>
             ))}
           </ul>
-          {shown < list.length && (
-            <div className="kd-more">
-              <button type="button" className="kd-btn kd-btn--secondary" onClick={() => setShown((n) => n + STEP)}>
-                और ख़बरें दिखाएँ
-              </button>
-            </div>
-          )}
+          <Pagination page={pageNumber} total={total} pageSize={remote.pageSize} hrefFor={hrefFor} />
         </>
       )}
     </div>

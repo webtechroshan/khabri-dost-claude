@@ -19,7 +19,7 @@ if (/khabridost\.com/i.test(BASE)) {
 }
 const WIDTHS = [320, 360, 375, 390, 414, 430, 480, 768, 1024, 1280, 1366, 1440, 1600, 1920];
 const PAGES = [
-  '/', '/category/sports', '/search?q=%E0%A4%AA%E0%A4%B0%E0%A5%80%E0%A4%95%E0%A5%8D%E0%A4%B7%E0%A4%A3', '/article/test_01', '/article/test_05', '/article/test_old',
+  '/', '/category/sports', '/search?q=%E0%A4%AA%E0%A4%B0%E0%A5%80%E0%A4%95%E0%A5%8D%E0%A4%B7%E0%A4%A3', '/article/test_01', '/article/test_05', '/article/test_old', '/category/politics?page=2', '/search?q=%E0%A4%AD%E0%A4%B0%E0%A4%BE%E0%A4%B5&page=2',
   '/author/%E0%A4%9F%E0%A5%87%E0%A4%B8%E0%A5%8D%E0%A4%9F%20%E0%A4%B0%E0%A4%BF%E0%A4%AA%E0%A5%8B%E0%A4%B0%E0%A5%8D%E0%A4%9F%E0%A4%B0',
   '/tag/%E0%A4%AA%E0%A4%B0%E0%A5%80%E0%A4%95%E0%A5%8D%E0%A4%B7%E0%A4%A3', '/videos', '/live', '/epaper', '/archive', '/about', '/privacy-policy', '/submit-news', '/no-such-page',
 ];
@@ -62,6 +62,8 @@ for (const path of PAGES) {
         bottomBars,
         main: !!document.getElementById('main-content'),
         articleTitle: !!document.getElementById('article-title'),
+        pager: !!document.querySelector('.kd-pager'),
+        cards: document.querySelectorAll('.kd-main-col li').length,
         bg: getComputedStyle(document.body).backgroundColor,
       };
     });
@@ -80,6 +82,7 @@ for (const path of PAGES) {
     expect(m.smallText === 0, `${m.smallText} text elements under 12px`);
     expect(m.main, 'no #main-content landmark for the skip link');
     expect(!path.startsWith('/article/') || m.articleTitle, 'article page did not render the article');
+    expect(!path.includes('page=2') || (m.pager && m.cards > 0), `page 2: pager ${m.pager}, ${m.cards} stories`);
     expect(m.bg === 'rgb(255, 255, 255)', `body background ${m.bg} (light theme expected)`);
     expect(errors.length === 0, `page errors: ${errors.join(' | ').slice(0, 200)}`);
     await page.close();

@@ -512,6 +512,15 @@ a.kd-kicker:hover {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+.kd-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid var(--kd-line);
+}
 .kd-more {
   display: flex;
   justify-content: center;

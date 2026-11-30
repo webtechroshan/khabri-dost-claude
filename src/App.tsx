@@ -177,6 +177,7 @@ function NewsPortalMain() {
   // ---------------------------------------------------------------------------
   const [pendingArticleId, setPendingArticleId] = useState<string | null>(null);
   const [listingValue, setListingValue] = useState<string>('');
+  const [pageNumber, setPageNumber] = useState(1);
   const applyingUrl = useRef(false);
 
   const applyLocation = useCallback(() => {
@@ -185,6 +186,7 @@ function NewsPortalMain() {
     if (redirect) window.history.replaceState(null, '', redirect);
     const route = parseRoute(window.location.pathname, window.location.search);
     applyingUrl.current = true;
+    setPageNumber(route.pageNumber || 1);
     setSearchQuery(route.page === 'search' ? route.value || '' : '');
     setPendingArticleId(route.page === 'article' ? route.value || null : null);
     if (route.page !== 'article') setActiveArticle(null);
@@ -301,8 +303,8 @@ function NewsPortalMain() {
       case 'article':
         return activeArticle ? buildPath({ page: 'article', value: activeArticle.id }) : null;
       case 'home':
-        if (searchQuery.trim()) return buildPath({ page: 'search', value: searchQuery.trim() });
-        return currentCategory === 'all' ? '/' : buildPath({ page: 'category', value: currentCategory });
+        if (searchQuery.trim()) return buildPath({ page: 'search', value: searchQuery.trim(), pageNumber });
+        return currentCategory === 'all' ? '/' : buildPath({ page: 'category', value: currentCategory, pageNumber });
       case 'live-feed':
         return '/live';
       case 'legal':
@@ -312,13 +314,15 @@ function NewsPortalMain() {
         return POLICY_PATHS[activeLegalPolicyType as PolicyKey] || POLICY_PATHS.privacy;
       case 'author':
       case 'tag':
-        return buildPath({ page: currentView, value: listingValue });
+        return buildPath({ page: currentView, value: listingValue, pageNumber });
+      case 'videos':
+        return pageNumber > 1 ? `/videos?page=${pageNumber}` : '/videos';
       case 'not-found':
         return null; // keep the address the reader typed
       default:
         return `/${currentView}`;
     }
-  }, [currentView, activeArticle, searchQuery, currentCategory, activeLegalPolicyType, listingValue]);
+  }, [currentView, activeArticle, searchQuery, currentCategory, activeLegalPolicyType, listingValue, pageNumber]);
 
   useEffect(() => {
     if (applyingUrl.current) {
@@ -389,6 +393,12 @@ function NewsPortalMain() {
 
   // Navigation handlers
   const handleSelectArticle = (article: NewsArticle) => {
+    if (!article.content) {
+      // A listing card from the server (no body): load the full article by id.
+      setActiveArticle(null);
+      setPendingArticleId(article.id);
+      return;
+    }
     setPendingArticleId(null);
     setActiveArticle(article);
     setCurrentView('article');
@@ -444,6 +454,7 @@ function NewsPortalMain() {
         isArticle={currentView === 'article'}
         searchQuery={searchQuery}
         onSearch={(q) => {
+          setPageNumber(1);
           setCurrentCategory('all');
           setSearchQuery(q);
           setCurrentView('home');
@@ -478,7 +489,7 @@ function NewsPortalMain() {
           kind={currentView}
           value={listingValue}
           articles={articles}
-          portalSettings={portalSettings}
+          pageNumber={pageNumber}
           onSelectArticle={handleSelectArticle}
           onBackToHome={handleBackToHome}
         />
@@ -488,6 +499,7 @@ function NewsPortalMain() {
           onSelectArticle={handleSelectArticle}
           onBackToHome={handleBackToHome}
           onSearch={(q) => {
+            setPageNumber(1);
             setCurrentCategory('all');
             setSearchQuery(q);
             setCurrentView('home');
@@ -584,6 +596,7 @@ function NewsPortalMain() {
           searchQuery={searchQuery}
           settings={portalSettings}
           loading={loading}
+          pageNumber={pageNumber}
           onOpen={handleSelectArticle}
         />
       )}

@@ -1,10 +1,13 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import type { NewsArticle, PortalSettings } from '../../types/news';
 import { StoryCard } from './StoryCard';
 import { publishedTime } from '../../utils/articleVisibility';
 import { AdPlacement } from './AdPlacement';
 import { articleHref, categoryHref, timeAgo } from './format';
 import type { NavCategory } from './SiteHeader';
+import { Pagination } from './Pagination';
+import { usePublicList } from '../../hooks/usePublicList';
+import { buildPath } from '../../utils/routes';
 
 interface Props {
   /** All published articles (newest first). */
@@ -17,10 +20,11 @@ interface Props {
   searchQuery: string;
   settings: PortalSettings;
   loading: boolean;
+  /** 1-based page for category and search listings (?page=N). */
+  pageNumber?: number;
   onOpen: (a: NewsArticle) => void;
 }
 
-const STEP = 12;
 const byNewest = (a: NewsArticle, b: NewsArticle) => (Date.parse(publishedTime(b)) || 0) - (Date.parse(publishedTime(a)) || 0);
 
 const Skeleton: React.FC = () => (
@@ -79,12 +83,18 @@ const RankedList: React.FC<{ items: NewsArticle[]; onOpen: (a: NewsArticle) => v
 );
 
 /** Homepage, category pages and search results. */
-export const HomeView: React.FC<Props> = ({ articles, filtered, categories, category, searchQuery, settings, loading, onOpen }) => {
-  const [shown, setShown] = useState(STEP);
+export const HomeView: React.FC<Props> = ({ articles, filtered, categories, category, searchQuery, settings, loading, pageNumber = 1, onOpen }) => {
   const ads = settings.sidebarAdsConfig;
   const client = settings.googleServices?.adsenseClientId;
   const isSearch = !!searchQuery.trim();
   const isCategory = !isSearch && category !== 'all';
+  // Older articles come from the server listing; the browser's own newest list fills page 1 until it answers.
+  const remote = usePublicList(isSearch ? { q: searchQuery.trim() } : isCategory ? { category } : null, pageNumber);
+  const localPage = pageNumber === 1 ? [...filtered].sort(byNewest).slice(0, remote.pageSize) : [];
+  const pageItems = remote.items ?? localPage;
+  const total = remote.items ? remote.total : filtered.length;
+  const hrefFor = (page: number) =>
+    isSearch ? buildPath({ page: 'search', value: searchQuery.trim(), pageNumber: page }) : buildPath({ page: 'category', value: category, pageNumber: page });
 
   const sorted = useMemo(() => [...articles].sort(byNewest), [articles]);
   const latest = sorted.slice(0, 8);
@@ -125,17 +135,19 @@ export const HomeView: React.FC<Props> = ({ articles, filtered, categories, cate
 
   // Search results
   if (isSearch) {
-    const results = [...filtered].sort(byNewest);
+    const results = pageItems;
     return (
       <div className="kd-container kd-page">
         <p className="kd-kicker">खोज</p>
         <h1 className="kd-page-title">“{searchQuery}” के परिणाम</h1>
         <p className="kd-meta" role="status">
-          {results.length} ख़बरें मिलीं
+          {total} ख़बरें मिलीं
         </p>
         <div className="kd-layout" style={{ marginTop: 20 }}>
           <div className="kd-main-col">
-            {results.length === 0 ? (
+            {results.length === 0 && remote.loading ? (
+              <div className="kd-skel" style={{ height: 240 }} aria-busy="true" />
+            ) : results.length === 0 ? (
               <div className="kd-empty">
                 <p className="kd-empty__title">इस खोज से कोई ख़बर नहीं मिली।</p>
                 <p className="kd-meta">दूसरे शब्द आज़माएँ, या ताज़ा ख़बरें पढ़ें।</p>
@@ -145,20 +157,14 @@ export const HomeView: React.FC<Props> = ({ articles, filtered, categories, cate
               </div>
             ) : (
               <ul className="kd-grid" role="list">
-                {results.slice(0, shown).map((a) => (
+                {results.map((a) => (
                   <li key={a.id} className="kd-rowitem">
                     <StoryCard article={a} variant="row" showSummary onOpen={onOpen} />
                   </li>
                 ))}
               </ul>
             )}
-            {shown < results.length && (
-              <div className="kd-more">
-                <button type="button" className="kd-btn kd-btn--secondary" onClick={() => setShown((n) => n + STEP)}>
-                  और परिणाम
-                </button>
-              </div>
-            )}
+            <Pagination page={pageNumber} total={total} pageSize={remote.pageSize} hrefFor={hrefFor} />
           </div>
           {sidebar}
         </div>
@@ -169,8 +175,10 @@ export const HomeView: React.FC<Props> = ({ articles, filtered, categories, cate
   // Category page
   if (isCategory) {
     const label = categories.find((c) => c.id === category)?.label || category;
-    const list = [...filtered].sort(byNewest);
-    const [lead, ...rest] = list;
+    const list = pageItems;
+    // Page 1 opens with a lead story; later pages are a plain grid.
+    const lead = pageNumber === 1 ? list[0] : undefined;
+    const rest = pageNumber === 1 ? list.slice(1) : list;
     return (
       <div className="kd-container kd-page">
         <nav className="kd-crumbs" aria-label="ब्रेडक्रम्ब">
@@ -178,8 +186,13 @@ export const HomeView: React.FC<Props> = ({ articles, filtered, categories, cate
           <span aria-hidden="true">›</span>
           <span aria-current="page">{label}</span>
         </nav>
-        <h1 className="kd-page-title kd-page-title--rule">{label}</h1>
-        {list.length === 0 ? (
+        <h1 className="kd-page-title kd-page-title--rule">
+          {label}
+          {pageNumber > 1 && <span className="kd-meta"> — पेज {pageNumber}</span>}
+        </h1>
+        {list.length === 0 && remote.loading ? (
+          <div className="kd-skel" style={{ height: 320, marginTop: 20 }} aria-busy="true" />
+        ) : list.length === 0 ? (
           <div className="kd-empty" style={{ marginTop: 20 }}>
             <p className="kd-empty__title">इस श्रेणी में अभी कोई ख़बर नहीं है।</p>
             <a href="/" className="kd-btn kd-btn--secondary">
@@ -189,21 +202,15 @@ export const HomeView: React.FC<Props> = ({ articles, filtered, categories, cate
         ) : (
           <div className="kd-layout" style={{ marginTop: 20 }}>
             <div className="kd-main-col">
-              <StoryCard article={lead} variant="lead" headingLevel={2} priority showKicker={false} onOpen={onOpen} />
+              {lead && <StoryCard article={lead} variant="lead" headingLevel={2} priority showKicker={false} onOpen={onOpen} />}
               <ul className="kd-grid kd-grid--3" role="list">
-                {rest.slice(0, shown).map((a) => (
+                {rest.map((a) => (
                   <li key={a.id}>
                     <StoryCard article={a} showKicker={false} onOpen={onOpen} headingLevel={2} />
                   </li>
                 ))}
               </ul>
-              {shown < rest.length && (
-                <div className="kd-more">
-                  <button type="button" className="kd-btn kd-btn--secondary" onClick={() => setShown((n) => n + STEP)}>
-                    और ख़बरें दिखाएँ
-                  </button>
-                </div>
-              )}
+              <Pagination page={pageNumber} total={total} pageSize={remote.pageSize} hrefFor={hrefFor} />
             </div>
             {sidebar}
           </div>
