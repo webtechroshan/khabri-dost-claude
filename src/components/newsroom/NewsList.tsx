@@ -13,6 +13,9 @@ export const NewsList: React.FC<{ initialTab?: string; go: (s: ScreenId, arg?: s
   const [q, setQ] = useState('');
   const [cat, setCat] = useState('all');
   const [shown, setShown] = useState(PAGE);
+  const [mineOnly, setMineOnly] = useState(false);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [busy, setBusy] = useState(false);
 
   const cats = useMemo(() => Array.from(new Set(articles.map((a) => a.category))).sort(), [articles]);
   const list = useMemo(() => {
@@ -20,9 +23,10 @@ export const NewsList: React.FC<{ initialTab?: string; go: (s: ScreenId, arg?: s
     return articles
       .filter((a) => (tab === 'all' ? true : tab === 'none' ? !a.status : a.status === tab))
       .filter((a) => cat === 'all' || a.category === cat)
+      .filter((a) => !mineOnly || a.authorUid === me.uid)
       .filter((a) => !needle || a.title.toLowerCase().includes(needle) || (a.authorName || '').toLowerCase().includes(needle))
       .sort((a, b) => (Date.parse(b.updatedAt || b.createdAt) || 0) - (Date.parse(a.updatedAt || a.createdAt) || 0));
-  }, [articles, tab, q, cat]);
+  }, [articles, tab, q, cat, mineOnly, me.uid]);
 
   const count = (t: string) => (t === 'all' ? articles.length : articles.filter((a) => (t === 'none' ? !a.status : a.status === t)).length);
 
@@ -34,6 +38,34 @@ export const NewsList: React.FC<{ initialTab?: string; go: (s: ScreenId, arg?: s
       /* saveArticle already reported the error */
     }
   };
+  const visible = list.slice(0, shown);
+  const chosen = visible.filter((a) => picked.has(a.id));
+  const toggle = (id: string) =>
+    setPicked((p) => {
+      const n = new Set(p);
+      n.has(id) ? n.delete(id) : n.add(id);
+      return n;
+    });
+  /** Apply one action to every selected article, one at a time, and report how many worked. */
+  const bulk = async (label: string, run: (a: NewsArticle) => Promise<unknown>, confirmText?: string) => {
+    if (!chosen.length || (confirmText && !window.confirm(confirmText))) return;
+    setBusy(true);
+    let ok = 0;
+    for (const a of chosen) {
+      try {
+        await run(a);
+        ok++;
+      } catch {
+        /* reported by saveArticle / deleteArticle */
+      }
+    }
+    setBusy(false);
+    setPicked(new Set());
+    notify(`${label}: ${ok} of ${chosen.length} done.`, ok === chosen.length ? 'ok' : 'error');
+  };
+  const publishedNow = (a: NewsArticle) =>
+    saveArticle({ ...a, status: 'published', ...(a.publishedAt ? {} : { publishedAt: new Date().toISOString() }) });
+
   const remove = async (a: NewsArticle) => {
     if (!window.confirm(`Delete “${a.title}” permanently? This cannot be undone.`)) return;
     await deleteArticle(a.id);
@@ -73,7 +105,41 @@ export const NewsList: React.FC<{ initialTab?: string; go: (s: ScreenId, arg?: s
             </option>
           ))}
         </select>
+        {me.isEditor && (
+          <label className="kd-check">
+            <input type="checkbox" checked={mineOnly} onChange={(e) => (setMineOnly(e.target.checked), setShown(PAGE))} /> Only my articles
+          </label>
+        )}
       </div>
+      {me.isEditor && chosen.length > 0 && (
+        <div className="kd-toolbar kd-bulkbar" role="region" aria-label="Selected articles">
+          <strong>{chosen.length} selected</strong>
+          <button type="button" className="kd-btn kd-btn--secondary kd-btn--sm" disabled={busy} onClick={() => bulk('Published', publishedNow)}>
+            Publish
+          </button>
+          <button
+            type="button"
+            className="kd-btn kd-btn--secondary kd-btn--sm"
+            disabled={busy}
+            onClick={() => bulk('Unpublished', (a) => saveArticle({ ...a, status: 'archived' }))}
+          >
+            Unpublish
+          </button>
+          {me.isAdmin && (
+            <button
+              type="button"
+              className="kd-btn kd-btn--danger kd-btn--sm"
+              disabled={busy}
+              onClick={() => bulk('Deleted', (a) => deleteArticle(a.id), `Delete ${chosen.length} articles permanently? This cannot be undone.`)}
+            >
+              Delete
+            </button>
+          )}
+          <button type="button" className="kd-btn kd-btn--ghost kd-btn--sm" disabled={busy} onClick={() => setPicked(new Set())}>
+            Clear selection
+          </button>
+        </div>
+      )}
       {list.length === 0 ? (
         <p className="kd-denied">No articles match.</p>
       ) : (
@@ -81,6 +147,16 @@ export const NewsList: React.FC<{ initialTab?: string; go: (s: ScreenId, arg?: s
           <table className="kd-table">
             <thead>
               <tr>
+                {me.isEditor && (
+                  <th scope="col">
+                    <input
+                      type="checkbox"
+                      aria-label="Select all shown articles"
+                      checked={visible.length > 0 && chosen.length === visible.length}
+                      onChange={(e) => setPicked(new Set(e.target.checked ? visible.map((a) => a.id) : []))}
+                    />
+                  </th>
+                )}
                 <th scope="col">Article</th>
                 <th scope="col">Status</th>
                 <th scope="col">Category</th>
@@ -92,11 +168,16 @@ export const NewsList: React.FC<{ initialTab?: string; go: (s: ScreenId, arg?: s
               </tr>
             </thead>
             <tbody>
-              {list.slice(0, shown).map((a) => {
+              {visible.map((a) => {
                 const mine = a.authorUid === me.uid;
                 const canEdit = me.isEditor || (mine && (a.status === 'draft' || a.status === 'pending_review' || !a.status));
                 return (
                   <tr key={a.id}>
+                    {me.isEditor && (
+                      <td>
+                        <input type="checkbox" aria-label={`Select “${a.title.slice(0, 60)}”`} checked={picked.has(a.id)} onChange={() => toggle(a.id)} />
+                      </td>
+                    )}
                     <td className="kd-table__title">
                       {a.title}
                       <span className="kd-table__sub">

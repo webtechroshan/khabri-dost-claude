@@ -18,7 +18,14 @@ async function open(email, width = 1366) {
   const p = await browser.newPage({ viewport: { width, height: 900 }, isMobile: width < 768 });
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));
-  p.on('dialog', (d) => d.accept());
+  // Dialogs are accepted, except when a test sets p.dismissNext to answer "Cancel" once.
+  p.on('dialog', (d) => {
+    if (p.dismissNext) {
+      p.dismissNext = false;
+      return d.dismiss();
+    }
+    return d.accept();
+  });
   await p.goto(BASE + '/');
   await p.waitForFunction(() => !!window.__kdTestSignIn, null, { timeout: 15000 });
   await p.evaluate((e) => window.__kdTestSignIn(e), email);
@@ -117,6 +124,34 @@ for (const width of [1366, 390]) {
       await p.waitForFunction((w) => document.body.textContent.includes(w), who, { timeout: 8000 }).then(() => true).catch(() => false),
       'admin: add a newsroom member'
     );
+    // Staff search by name.
+    await p.fill('#u-find', 'New Member');
+    const rows = await p.$$eval('.kd-table tbody tr', (r) => r.length);
+    expect(rows === 1, `admin: staff search shows ${rows} rows`);
+
+    // Unsaved changes: Cancel keeps the editor open; leaving asks first.
+    await go(p, 'Write article');
+    await p.fill('#ed-title', 'परीक्षण: बिना सहेजे बदलाव');
+    p.dismissNext = true;
+    await p.click('.kd-nr__navbtn:has-text("Dashboard")');
+    await p.waitForTimeout(300);
+    expect(!!(await p.$('#ed-title')), 'admin: unsaved-changes guard keeps the editor open on Cancel');
+    await go(p, 'News');
+    expect(!(await p.$('#ed-title')), 'admin: leaving after confirming works');
+
+    // Only my articles, then bulk unpublish two of them.
+    await p.check('.kd-toolbar .kd-check input');
+    await p.waitForTimeout(300);
+    const titles = await p.$$eval('.kd-table__title', (c) => c.map((x) => x.textContent || ''));
+    expect(titles.length > 0 && titles.every((t) => !t.includes('परीक्षण ख़बर 1:')), `admin: only-mine filter (${titles.length} rows)`);
+    await p.uncheck('.kd-toolbar .kd-check input');
+    await p.click('.kd-tabs [role="tab"]:has-text("Published")');
+    const boxes = await p.$$('.kd-table tbody input[type="checkbox"]');
+    await boxes[0].check();
+    await boxes[1].check();
+    await p.click('.kd-bulkbar button:has-text("Unpublish")');
+    expect(await noticeMatches(p, /Unpublished: 2 of 2 done/), 'admin: bulk unpublish two articles');
+
     const seen = (text) => p.waitForFunction((w) => document.body.textContent.includes(w), text, { timeout: 8000 }).then(() => true).catch(() => false);
     await go(p, 'Audience');
     expect(await seen(subscriberEmail), 'admin: newsletter subscriber visible in Audience');
