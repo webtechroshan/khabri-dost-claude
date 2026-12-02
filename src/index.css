@@ -1634,6 +1634,49 @@ a.kd-kicker:hover {
   overflow-wrap: anywhere;
 }
 
+/* Newsroom: article body editor */
+.kd-body-editor {
+  border: 1px solid var(--kd-line-2);
+  border-radius: var(--kd-r3);
+  background: #fff;
+}
+.kd-body-editor__bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 6px;
+  border-bottom: 1px solid var(--kd-line);
+  background: var(--kd-surface-2);
+  border-radius: var(--kd-r3) var(--kd-r3) 0 0;
+}
+.kd-body-editor__mode {
+  margin-left: auto;
+}
+.kd-body-editor__box {
+  min-height: 360px;
+  padding: 14px 16px;
+  outline: none;
+  font-size: 18px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+.kd-body-editor__box:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--kd-focus);
+}
+.kd-body-editor__box img {
+  max-width: 100%;
+  height: auto;
+}
+.kd-body-editor__html {
+  min-height: 360px;
+  border: 0;
+  border-radius: 0 0 var(--kd-r3) var(--kd-r3);
+  font: 400 14px/1.6 ui-monospace, Consolas, monospace;
+}
+
 /* ---------- Footer ---------- */
 .kd-foot {
   margin-top: 48px;
@@ -2153,6 +2196,16 @@ a.kd-kicker:hover {
 .kd-nr__menu {
   display: inline-grid;
 }
+@media (max-width: 479px) {
+  .kd-nr__top {
+    gap: 6px;
+    padding: 0 6px 0 8px;
+  }
+  .kd-nr__brand small,
+  .kd-nr__site-label {
+    display: none;
+  }
+}
 @media (min-width: 1024px) {
   .kd-nr__menu {
     display: none;
@@ -2401,6 +2454,57 @@ button.kd-stat:hover {
   display: flex;
   gap: 6px;
   white-space: nowrap;
+}
+/* Phones: table rows become cards (no sideways scrolling; actions stay visible). */
+@media (max-width: 639px) {
+  .kd-table-wrap {
+    overflow: visible;
+    border: 0;
+    background: transparent;
+  }
+  .kd-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .kd-table,
+  .kd-table tbody {
+    display: block;
+  }
+  .kd-table tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    margin-bottom: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--kd-line);
+    border-radius: var(--kd-r4);
+    background: #fff;
+  }
+  .kd-table td {
+    display: block;
+    padding: 0;
+    border: 0;
+    font-size: 13px;
+    color: var(--kd-ink-2);
+  }
+  .kd-table td.kd-table__title {
+    flex: 1 1 calc(100% - 40px);
+    min-width: 0;
+    font-size: 15px;
+    color: var(--kd-ink);
+  }
+  .kd-table td:has(.kd-table__actions) {
+    flex-basis: 100%;
+  }
+  .kd-table__actions {
+    flex-wrap: wrap;
+    white-space: normal;
+    padding-top: 4px;
+  }
 }
 .kd-pill {
   display: inline-flex;
