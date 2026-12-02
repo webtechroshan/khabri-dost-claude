@@ -106,6 +106,28 @@ for (const width of [1366, 390]) {
     const body = await p.$('[contenteditable="true"]');
     await body.click();
     await p.keyboard.type('परीक्षण अनुच्छेद।');
+    // Upload a lead image: resized in the browser to WebP sizes and stored by the server.
+    const png = await p.evaluate(() => {
+      const c = document.createElement('canvas');
+      c.width = 1800;
+      c.height = 1000;
+      const g = c.getContext('2d');
+      g.fillStyle = '#cfd5dc';
+      g.fillRect(0, 0, 1800, 1000);
+      return c.toDataURL('image/png').split(',')[1];
+    });
+    await p.setInputFiles('#ed-upload', { name: 'test-lead.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+    const uploaded = await p
+      .waitForFunction(() => (document.getElementById('ed-img')?.value || '').startsWith('/uploads/media/'), null, { timeout: 15000 })
+      .then(() => p.$eval('#ed-img', (el) => el.value))
+      .catch(() => '');
+    const uploadNotice = await p.$eval('.kd-notice', (n) => n.textContent).catch(() => '');
+    expect(/-1600\.webp$/.test(uploaded), `admin: image upload gives the 1600px WebP (${uploaded || uploadNotice})`);
+    if (uploaded) {
+      const r = await p.request.get(BASE + uploaded.replace('-1600.webp', '-480.webp'));
+      expect(r.ok() && r.headers()['content-type'] === 'image/webp', 'admin: 480px size is served as image/webp');
+    }
+    await p.fill('#ed-alt', 'परीक्षण चित्र');
     await p.click('button:has-text("Publish now")');
     expect(await noticeMatches(p, /Published/), 'admin: publish from editor');
     await go(p, 'Settings');

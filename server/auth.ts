@@ -8,8 +8,9 @@
  */
 import crypto from 'crypto';
 import type { Request, Response, NextFunction } from 'express';
+import { base as firestoreBase } from './content';
 import { isOwnerEmail, roleAllows, staffDocId, type RoleLevel } from '../src/utils/roles';
-import { firebaseProjectId, firestoreDatabaseId } from './config';
+import { firebaseProjectId } from './config';
 
 const CERTS_URL = 'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com';
 
@@ -59,18 +60,22 @@ export async function verifyIdToken(token: string, projectId = firebaseProjectId
   if (parts.length !== 3) throw new Error('malformed token');
   const header = b64urlJson(parts[0]);
   const payload = b64urlJson(parts[1]);
-  if (header.alg !== 'RS256' || typeof header.kid !== 'string') throw new Error('unexpected token header');
-
-  const certs = await getCerts();
-  const cert = certs[header.kid];
-  if (!cert) throw new Error('unknown signing key');
-  const ok = crypto.verify(
-    'RSA-SHA256',
-    Buffer.from(`${parts[0]}.${parts[1]}`),
-    crypto.createPublicKey(cert),
-    Buffer.from(parts[2], 'base64url')
-  );
-  if (!ok) throw new Error('bad signature');
+  // Auth emulator tokens are unsigned. Like the Firebase Admin SDK, accept them only while the server itself
+  // is pointed at the Auth emulator (FIREBASE_AUTH_EMULATOR_HOST, set by local tests and never in production).
+  const emulator = !!process.env.FIREBASE_AUTH_EMULATOR_HOST && header.alg === 'none';
+  if (!emulator) {
+    if (header.alg !== 'RS256' || typeof header.kid !== 'string') throw new Error('unexpected token header');
+    const certs = await getCerts();
+    const cert = certs[header.kid];
+    if (!cert) throw new Error('unknown signing key');
+    const ok = crypto.verify(
+      'RSA-SHA256',
+      Buffer.from(`${parts[0]}.${parts[1]}`),
+      crypto.createPublicKey(cert),
+      Buffer.from(parts[2], 'base64url')
+    );
+    if (!ok) throw new Error('bad signature');
+  }
 
   const now = Math.floor(nowMs / 1000);
   const skew = 60;
@@ -97,9 +102,8 @@ const firestoreRoleLookup: RoleLookup = async (user) => {
   if (!user.email || !user.emailVerified) return null;
   const cached = roleCache.get(user.email);
   if (cached && cached.expires > Date.now()) return cached.role;
-  const url =
-    `https://firestore.googleapis.com/v1/projects/${firebaseProjectId()}/databases/` +
-    `${encodeURIComponent(firestoreDatabaseId())}/documents/staff/${encodeURIComponent(staffDocId(user.email))}`;
+  // Same Firestore address as the rest of the server: the emulator during local tests, never production then.
+  const url = `${firestoreBase()}/staff/${encodeURIComponent(staffDocId(user.email))}`;
   let role: string | null = null;
   try {
     const res = await fetch(url, { headers: { Authorization: `Bearer ${user.token}` } });

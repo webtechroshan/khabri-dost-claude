@@ -1335,6 +1335,39 @@ a.kd-kicker:hover {
   flex: 0 1 200px;
 }
 
+/* ---------- Newsroom media library ---------- */
+.kd-media__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.kd-media__item {
+  display: grid;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--kd-line);
+  border-radius: var(--kd-r3);
+  background: #fff;
+}
+.kd-media__item img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--kd-r2);
+  background: var(--kd-surface-2);
+}
+.kd-media__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+}
+
 /* ---------- Footer ---------- */
 .kd-foot {
   margin-top: 48px;

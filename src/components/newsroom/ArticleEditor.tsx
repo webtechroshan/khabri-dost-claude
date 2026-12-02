@@ -1,3 +1,5 @@
+import type { MediaAsset } from '../../types/news';
+import { uploadImage } from '../../utils/imageUpload';
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { useNewsroom, PageHead, Field, StatusPill, fmtDate, STATUS_LABELS } from './context';
 import { categoryLabel } from '../site/format';
@@ -41,7 +43,7 @@ const MAX_REVISIONS = 10;
 
 /** The one article editor. Reporters write and submit; editors publish, schedule and archive. */
 export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg?: string) => void }> = ({ articleId, go }) => {
-  const { articles, saveArticle, me, media, viewArticle, notify, setUnsaved } = useNewsroom();
+  const { articles, saveArticle, me, media, addMedia, viewArticle, notify, setUnsaved } = useNewsroom();
   const existing = articleId ? articles.find((a) => a.id === articleId) : undefined;
   const [d, setD] = useState<Draft>(() => (existing ? ({ ...blank(me.name), ...existing } as Draft) : blank(me.name)));
   const [id, setId] = useState<string | undefined>(existing?.id);
@@ -55,6 +57,22 @@ export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg
   const loadedFor = useRef(articleId);
   const [ai, setAi] = useState<{ title?: string; desc?: string; tags?: string[]; source?: string } | null>(null);
   const [aiBusy, setAiBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  /** Upload a lead image (resized in the browser) and add it to the media library. */
+  const uploadLead = async (file: File) => {
+    setUploading(true);
+    try {
+      const up = await uploadImage(file);
+      set('imageUrl', up.url);
+      set('imageSrcset', up.srcset);
+      addMedia({ title: file.name.replace(/\.[a-z0-9]+$/i, ''), url: up.url, srcset: up.srcset, dimensions: `${up.width}×${up.height}`, type: 'image', uploadedBy: me.name } as Omit<MediaAsset, 'id' | 'uploadedAt'>);
+      notify('Image uploaded. Add alt text and a credit.');
+    } catch (e: any) {
+      notify(e?.message || 'Upload failed.', 'error');
+    } finally {
+      setUploading(false);
+    }
+  };
   const [schedulerOn, setSchedulerOn] = useState<boolean | null>(null);
   useEffect(() => {
     fetch('/api/health')
@@ -302,11 +320,46 @@ export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg
               Lead image
             </h2>
             <Field label="Image URL" id="ed-img" span help="Use an image at least 1200px wide that the newsroom has the right to publish.">
-              <input id="ed-img" className="kd-input" type="url" value={d.imageUrl || ''} onChange={(e) => set('imageUrl', e.target.value)} placeholder="https://…" />
+              <input
+                id="ed-img"
+                className="kd-input"
+                type="url"
+                value={d.imageUrl || ''}
+                onChange={(e) => (set('imageUrl', e.target.value), set('imageSrcset', ''))}
+                placeholder="https://…"
+              />
             </Field>
+            <div className="kd-span">
+              <label className="kd-btn kd-btn--secondary" aria-disabled={uploading}>
+                {uploading ? 'Uploading…' : 'Upload an image'}
+                <input
+                  id="ed-upload"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  hidden
+                  disabled={uploading}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = '';
+                    if (f) uploadLead(f);
+                  }}
+                />
+              </label>
+            </div>
             {imageChoices.length > 0 && (
               <Field label="…or pick from the media library" id="ed-imgpick" span>
-                <select id="ed-imgpick" className="kd-select" value="" onChange={(e) => e.target.value && set('imageUrl', e.target.value)}>
+                <select
+                  id="ed-imgpick"
+                  className="kd-select"
+                  value=""
+                  onChange={(e) => {
+                    const m = imageChoices.find((x) => x.url === e.target.value);
+                    if (!m) return;
+                    set('imageUrl', m.url);
+                    set('imageSrcset', m.srcset || '');
+                    if (m.altText && !d.imageAltText) set('imageAltText', m.altText);
+                  }}
+                >
                   <option value="">Choose an image</option>
                   {imageChoices.map((m) => (
                     <option key={m.id} value={m.url}>

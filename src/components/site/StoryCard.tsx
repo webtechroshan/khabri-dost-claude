@@ -43,6 +43,8 @@ export const StoryCard: React.FC<Props> = ({
         <a href={href} onClick={open} className="kd-card__media" tabIndex={-1} aria-hidden="true">
           <img
             src={img}
+            srcSet={a.imageSrcset || undefined}
+            sizes={a.imageSrcset ? (variant === 'row' ? '140px' : variant === 'lead' ? '(min-width: 1024px) 800px, 100vw' : '(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw') : undefined}
             alt=""
             width={variant === 'row' ? 140 : 640}
             height={variant === 'row' ? 105 : 360}

@@ -59,6 +59,8 @@ export interface NewsArticle {
   imageCaption?: string;
   imageAltText?: string;
   imageCredit?: string;
+  /** Uploaded images: `url 480w, url 960w, …` for srcset. */
+  imageSrcset?: string;
   authorName: string;
   authorEmail?: string;
   authorUid: string;
@@ -146,6 +148,8 @@ export interface MediaAsset {
   filterStyle?: 'normal' | 'grayscale' | 'contrast' | 'warm' | 'vivid';
   cropPreset?: '16:9' | '4:3' | '1:1' | '3:2' | '21:9' | 'original';
   originalUrl?: string;
+  /** Uploaded sizes for srcset (`url 480w, …`). */
+  srcset?: string;
   folder?: string; // Hierarchical folder path, e.g. "Hero", "Gallery", "Author Icons", "Hero/Breaking"
   customCategory?: string;
 }

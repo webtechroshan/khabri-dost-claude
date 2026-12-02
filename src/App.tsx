@@ -99,6 +99,7 @@ function NewsPortalMain() {
     handleUpdateEditorialUser,
     handleDeleteEditorialUser,
     liveBlogs,
+    liveLoaded,
     activeLiveBlog,
     setActiveLiveBlog,
     handleAddLiveBlog,
@@ -508,6 +509,12 @@ function NewsPortalMain() {
             setCurrentView('home');
           }}
         />
+      ) : currentView === 'live-feed' && !liveLoaded && !(activeLiveBlog || liveBlogs[0]) ? (
+        <div className="kd-container kd-page" aria-busy="true">
+          <h1 className="sr-only">लाइव कवरेज लोड हो रहा है…</h1>
+          <div className="kd-skel" style={{ height: 40, maxWidth: 640 }} />
+          <div className="kd-skel" style={{ height: 240, marginTop: 20 }} />
+        </div>
       ) : currentView === 'live-feed' && !(activeLiveBlog || liveBlogs[0]) ? (
         <div className="kd-container kd-page">
           <h1 className="kd-page-title">लाइव ख़बरें</h1>

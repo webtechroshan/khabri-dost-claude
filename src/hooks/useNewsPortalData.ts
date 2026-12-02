@@ -205,6 +205,8 @@ export function useNewsPortalData({ user, isAdmin, isStaff, isEditor = false, cu
   }, [isAdmin]);
 
   // Live Blogs
+  /** False until the first answer from Firestore (the /live page shows a placeholder meanwhile). */
+  const [liveLoaded, setLiveLoaded] = useState(false);
   const [liveBlogs, setLiveBlogs] = useState<LiveBlogEvent[]>(() => {
     try {
       const saved = localStorage.getItem('kd_live_blogs');
@@ -283,6 +285,7 @@ export function useNewsPortalData({ user, isAdmin, isStaff, isEditor = false, cu
   // 5. Live blogs: a live listener on the /live page and for staff; other pages read them once.
   useEffect(() => {
     const apply = (syncedBlogs: LiveBlogEvent[]) => {
+      setLiveLoaded(true);
       setLiveBlogs(syncedBlogs);
       setActiveLiveBlog((prev) => {
         if (!prev) return syncedBlogs[0] || null;
@@ -292,7 +295,7 @@ export function useNewsPortalData({ user, isAdmin, isStaff, isEditor = false, cu
     };
     if (liveRealtime) return subscribeLiveBlogs(apply);
     let stopped = false;
-    fetchLiveBlogs().then((b) => !stopped && apply(b)).catch(() => {});
+    fetchLiveBlogs().then((b) => !stopped && apply(b)).catch(() => !stopped && setLiveLoaded(true));
     return () => {
       stopped = true;
     };
@@ -576,6 +579,7 @@ export function useNewsPortalData({ user, isAdmin, isStaff, isEditor = false, cu
     handleUpdateEditorialUser,
     handleDeleteEditorialUser,
     liveBlogs,
+    liveLoaded,
     activeLiveBlog,
     setActiveLiveBlog,
     handleAddLiveBlog,
