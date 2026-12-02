@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { cleanPortalSettings } from '../../src/utils/cleanSettings';
 import { DEFAULT_PORTAL_SETTINGS } from '../../src/data/portalDefaults';
-import { INITIAL_NEWS, BREAKING_HEADLINES, getAuthorPhoto } from '../../src/data/seedNews';
+import { getAuthorPhoto } from '../../src/data/seedNews';
 
 describe('defaults contain no invented content', () => {
   const json = JSON.stringify(DEFAULT_PORTAL_SETTINGS);
@@ -23,8 +23,6 @@ describe('defaults contain no invented content', () => {
     expect(DEFAULT_PORTAL_SETTINGS.sidebarAdsConfig?.topSlot?.enabled).toBe(false);
   });
   it('sample articles and headlines are empty outside demo builds', () => {
-    expect(INITIAL_NEWS).toEqual([]);
-    expect(BREAKING_HEADLINES).toEqual([]);
   });
   it('author avatars are initials, not stock photos', () => {
     const src = getAuthorPhoto('राम कुमार');

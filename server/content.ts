@@ -74,6 +74,13 @@ const listTtl = (limit: number) => (limit <= 200 ? 10 : 60) * 60_000;
 /** The newest `limit` published articles, newest first. Returns [] (or the last good copy) when Firestore cannot be reached. */
 export async function listPublishedArticles(limit = 1000): Promise<PublicArticle[]> {
   const cached = listCache.get(limit);
+  // After an edit only the newest 100 are read again (100 reads, not 1,000) and merged in; the hourly refresh redoes it all.
+  if (cached && staleLists.has(limit) && limit > 100 && Date.now() - cached.at < listTtl(limit)) {
+    staleLists.delete(limit);
+    const fresh = await listPublishedArticles(100);
+    if (fresh.length) cached.items = mergeFresh(fresh, cached.items);
+    return cached.items;
+  }
   if (cached && Date.now() - cached.at < listTtl(limit)) return cached.items;
   if (!firebaseProjectId()) return [];
   const run = (ordered: boolean) =>
@@ -145,9 +152,23 @@ export async function getPublishedArticle(id: string): Promise<Lookup> {
   }
 }
 
-/** Drop cached article lists (after the scheduler publishes, so sitemaps and pages update at once). */
+const staleLists = new Set<number>();
+
+/**
+ * Newest-first merge: `fresh` (the newest articles) replaces the matching part of `old`. Older articles in that
+ * time span that are missing from `fresh` were unpublished or deleted, so they go.
+ */
+export function mergeFresh(fresh: PublicArticle[], old: PublicArticle[]): PublicArticle[] {
+  const ids = new Set(fresh.map((a) => a.id));
+  const cutoff = Math.min(...fresh.map((a) => Date.parse(a.createdAt) || 0));
+  return [...fresh, ...old.filter((a) => !ids.has(a.id) && (Date.parse(a.createdAt) || 0) < cutoff)].sort(
+    (a, b) => Date.parse(b.createdAt || '0') - Date.parse(a.createdAt || '0')
+  );
+}
+
+/** After a publish or edit: small lists reload, big lists refresh their newest part on the next request. */
 export function clearContentCache() {
-  listCache.clear();
+  for (const limit of listCache.keys()) (limit > 100 ? staleLists.add(limit) : listCache.delete(limit));
   liveCache = null;
   slowCache.clear();
   oneCache.clear();
@@ -156,6 +177,7 @@ export function clearContentCache() {
 /** Test hook. */
 export function clearContentCacheForTests() {
   listCache.clear();
+  staleLists.clear();
   oneCache.clear();
 }
 

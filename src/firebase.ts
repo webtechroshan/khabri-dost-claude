@@ -1,4 +1,5 @@
 import { initializeApp } from 'firebase/app';
+import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, connectAuthEmulator, signInWithCredential } from 'firebase/auth';
 import { getFirestore, doc, getDocFromServer, connectFirestoreEmulator } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
@@ -15,6 +16,15 @@ const emulator = (import.meta as any).env?.VITE_FIRESTORE_EMULATOR as string | u
 if (emulator) {
   const [host, port] = emulator.split(':');
   connectFirestoreEmulator(db, host, Number(port) || 8085);
+}
+
+/**
+ * App Check: Firestore then accepts writes (newsletter, contact, tips, view counts) only from this website.
+ * Turns on when the owner adds a reCAPTCHA v3 site key as `recaptchaSiteKey` in firebase-applet-config.json;
+ * enforcement is switched on in the Firebase console (App Check -> Firestore). Never in emulator runs.
+ */
+if (firebaseConfig.recaptchaSiteKey && !emulator) {
+  initializeAppCheck(app, { provider: new ReCaptchaV3Provider(firebaseConfig.recaptchaSiteKey), isTokenAutoRefreshEnabled: true });
 }
 
 /**

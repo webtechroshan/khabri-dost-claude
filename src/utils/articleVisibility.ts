@@ -1,9 +1,5 @@
 import type { NewsArticle } from '../types/news';
 
-/** Sample content is only allowed in demo builds (`VITE_DEMO_CONTENT=true`). */
-export const DEMO_CONTENT: boolean =
-  typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_DEMO_CONTENT === 'true';
-
 /** The time readers see as "published": when it went live, else when it was created. */
 export const publishedTime = (a: Pick<NewsArticle, 'publishedAt' | 'createdAt'>): string => a.publishedAt || a.createdAt;
 
