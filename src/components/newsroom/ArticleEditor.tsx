@@ -1,3 +1,6 @@
+import { discoverChecks } from '../../utils/discover';
+import { profileGaps } from './ProfileScreen';
+import { fetchAuthorProfile } from '../../services/newsService';
 import type { MediaAsset } from '../../types/news';
 import { uploadImage } from '../../utils/imageUpload';
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
@@ -133,6 +136,28 @@ export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg
   const metaTitle = (d.seoTitle || d.title).trim();
   const metaDesc = (d.seoDescription || d.summary).trim();
 
+  // Lead image width (uploaded images say it in their srcset; others are measured in the browser).
+  const [imageWidth, setImageWidth] = useState<number | null>(null);
+  useEffect(() => {
+    const fromSet = Math.max(0, ...(d.imageSrcset || '').split(',').map((s) => Number(/(\d+)w\s*$/.exec(s.trim())?.[1] || 0)));
+    if (fromSet) return setImageWidth(fromSet);
+    if (!d.imageUrl) return setImageWidth(null);
+    const img = new Image();
+    img.onload = () => setImageWidth(img.naturalWidth);
+    img.onerror = () => setImageWidth(null);
+    img.src = d.imageUrl;
+  }, [d.imageUrl, d.imageSrcset]);
+  // Does the byline have a complete public profile?
+  const [profileComplete, setProfileComplete] = useState<boolean | null>(null);
+  const bylineUid = existing?.authorUid || me.uid;
+  useEffect(() => {
+    let live = true;
+    fetchAuthorProfile(bylineUid).then((p) => live && setProfileComplete(!!p && p.name === (d.authorName || me.name) && profileGaps(p).length === 0));
+    return () => {
+      live = false;
+    };
+  }, [bylineUid, d.authorName, me.name]);
+
   const checks = [
     { ok: d.title.trim().length >= 20 && d.title.trim().length <= 110, text: 'Headline is 20–110 characters' },
     { ok: d.summary.trim().length >= 60, text: 'Summary (deck) of at least 60 characters' },
@@ -143,6 +168,7 @@ export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg
     { ok: (d.tags || []).length > 0, text: 'At least one tag' },
     { ok: metaDesc.length >= 70 && metaDesc.length <= 160, text: 'Search description 70–160 characters' },
     { ok: !!d.authorName?.trim(), text: 'Byline set' },
+    ...discoverChecks({ title: d.title, imageWidth, profileComplete }),
   ];
   const ready = checks.filter((c) => c.ok).length;
 
@@ -197,6 +223,12 @@ export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg
       if (status !== 'scheduled') payload.scheduledFor = undefined;
       // First time live: record when (later updates keep the original publish time).
       if (status === 'published' && !existing?.publishedAt && !d.publishedAt) payload.publishedAt = new Date().toISOString();
+      const profile = await fetchAuthorProfile(existing?.authorUid || me.uid);
+      if (profile && profile.name === (payload.authorName || d.authorName || me.name)) {
+        payload.authorRole = profile.role || '';
+        payload.authorBio = profile.bio || '';
+        payload.authorPhotoUrl = profile.photoUrl || '';
+      }
       const newId = await saveArticle(payload);
       setId(newId);
       setD((p) => ({ ...p, status, ...extra }));

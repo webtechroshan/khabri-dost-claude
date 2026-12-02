@@ -105,8 +105,8 @@ const contactSubject = `परीक्षण संपर्क ${stamp}`;
 for (const width of [1366, 390]) {
   const { p, errors } = await open('admin@example.test', width);
   await p.waitForSelector('.kd-nr', { timeout: 15000 });
-  const screens = ['Dashboard', 'News', 'Write article', 'Live coverage', 'Inbox', 'Media', 'Advertisements', 'SEO & sitemaps', 'Settings', 'Audience', 'Users & roles'];
-  expect((await nav(p)).length === 11, `admin@${width}: expected 11 screens`);
+  const screens = ['Dashboard', 'News', 'Write article', 'Live coverage', 'Inbox', 'Media', 'Advertisements', 'SEO & sitemaps', 'Settings', 'Audience', 'My profile', 'Users & roles'];
+  expect((await nav(p)).length === 12, `admin@${width}: expected 12 screens`);
   for (const s of screens) {
     await go(p, s);
     expect((await p.$$('.kd-nr__main h1')).length === 1, `admin@${width} ${s}: one h1`);
@@ -158,7 +158,33 @@ for (const width of [1366, 390]) {
       await p.waitForFunction((w) => document.body.textContent.includes(w), who, { timeout: 8000 }).then(() => true).catch(() => false),
       'admin: add a newsroom member'
     );
+    // Public profile: fill it in, then the author page shows it and the server adds ProfilePage JSON-LD.
+    await go(p, 'My profile');
+    await p.waitForFunction(() => !!document.getElementById('pf-name')?.value, null, { timeout: 8000 }).catch(() => {});
+    const byline = await p.$eval('#pf-name', (el) => el.value);
+    const bio = 'परीक्षण परिचय: यह संवाददाता दस वर्षों से राजनीति और प्रशासन से जुड़ी ख़बरें लिखते हैं और ज़मीनी रिपोर्टिंग करते हैं।';
+    await p.fill('#pf-role', 'परीक्षण संपादक');
+    await p.fill('#pf-bio', bio);
+    await p.fill('#pf-exp', 'राजनीति');
+    await p.fill('#pf-links', 'https://example.test/profile');
+    await p.click('.kd-savebar button:has-text("Save profile")');
+    expect(await noticeMatches(p, /Profile saved/), 'admin: save public profile');
+    {
+      const r = await browser.newPage();
+      await r.goto(BASE + '/author/' + encodeURIComponent(byline));
+      expect(
+        await r.waitForFunction((b) => (document.querySelector('.kd-author--full')?.textContent || '').includes(b.slice(0, 30)), bio, { timeout: 10000 }).then(() => true).catch(() => false),
+        `reader: author page shows the profile of ${byline}`
+      );
+      const html = await (await r.request.get(BASE + '/author/' + encodeURIComponent(byline))).text();
+      expect(html.includes('"@type":"ProfilePage"') && html.includes('परीक्षण संपादक'), 'server: author page has ProfilePage JSON-LD');
+      await r.goto(BASE + '/team');
+      expect(await r.waitForSelector('.kd-team li', { timeout: 8000 }).then(() => true).catch(() => false), 'reader: team page lists the profile');
+      await r.close();
+    }
+
     // Staff search by name.
+    await go(p, 'Users & roles');
     await p.fill('#u-find', 'New Member');
     const rows = await p.$$eval('.kd-table tbody tr', (r) => r.length);
     expect(rows === 1, `admin: staff search shows ${rows} rows`);

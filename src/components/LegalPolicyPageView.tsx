@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import type { ContactInquiry, PortalSettings } from '../types/news';
-import { DEFAULT_HEADER_FOOTER_SETTINGS } from '../data/portalDefaults';
+import { POLICIES, ownerPolicyText } from '../utils/policies';
 import { POLICY_PATHS } from '../utils/routes';
 
 export type LegalPolicyType =
@@ -15,32 +15,10 @@ export type LegalPolicyType =
   | 'grievance'
   | 'complaint'
   | 'contact'
-  | 'about';
+  | 'about'
+  | 'ownership';
 
-type PolicyTextKey = keyof NonNullable<typeof DEFAULT_HEADER_FOOTER_SETTINGS.legalPolicies>;
-
-/** Policy pages: title and the settings field that holds the text the owner wrote. */
-export const POLICIES: Array<{ id: keyof typeof POLICY_PATHS; title: string; key: PolicyTextKey }> = [
-  { id: 'ethics', title: 'संपादकीय नीति', key: 'editorialEthics' },
-  { id: 'corrections', title: 'सुधार नीति', key: 'correctionPolicy' },
-  { id: 'factCheck', title: 'तथ्य-जांच नीति', key: 'factCheckPolicy' },
-  { id: 'privacy', title: 'गोपनीयता नीति', key: 'privacyPolicy' },
-  { id: 'terms', title: 'उपयोग की शर्तें', key: 'termsOfService' },
-  { id: 'cookies', title: 'कुकी नीति', key: 'cookiePolicy' },
-  { id: 'grievance', title: 'शिकायत निवारण', key: 'grievanceRedressal' },
-  { id: 'disclaimer', title: 'अस्वीकरण', key: 'disclaimer' },
-  { id: 'dmca', title: 'कॉपीराइट / DMCA', key: 'dmcaNotice' },
-];
-
-/**
- * The text the owner published for a policy, or '' when none was written. The drafts that shipped with the
- * app (and may have been saved into settings unchanged) were never reviewed, so they are not shown as policy.
- */
-export function ownerPolicyText(settings: PortalSettings, key: PolicyTextKey): string {
-  const saved = ((settings.headerFooter?.legalPolicies || {}) as Record<string, string>)[key] || '';
-  const draft = ((DEFAULT_HEADER_FOOTER_SETTINGS.legalPolicies || {}) as Record<string, string>)[key] || '';
-  return saved.trim() && saved.trim() !== draft.trim() ? saved.trim() : '';
-}
+export { POLICIES, ownerPolicyText } from '../utils/policies';
 
 interface Props {
   initialPolicyType?: LegalPolicyType;

@@ -13,6 +13,7 @@ import { NotFoundView } from './components/NotFoundView';
 import { useDocumentHead } from './hooks/useDocumentHead';
 import { SiteHeader } from './components/site/SiteHeader';
 import { SiteFooter } from './components/site/SiteFooter';
+const TeamPage = lazy(() => import('./components/site/TeamPage').then((m) => ({ default: m.TeamPage })));
 import { HomeView } from './components/site/HomeView';
 import { ArticleView } from './components/site/ArticleView';
 import { categoryLabel } from './components/site/format';
@@ -71,6 +72,7 @@ function NewsPortalMain() {
     | 'author'
     | 'tag'
     | 'videos'
+    | 'team'
     | 'not-found'
   >('home');
   const [activeArticle, setActiveArticle] = useState<NewsArticle | null>(null);
@@ -480,6 +482,8 @@ function NewsPortalMain() {
           onSelectArticle={handleSelectArticle}
           onBackToHome={handleBackToHome}
         />
+      ) : currentView === 'team' ? (
+        <TeamPage />
       ) : currentView === 'not-found' ? (
         <NotFoundView
           latest={articles}

@@ -20,6 +20,7 @@ export interface PublicArticle {
   isBreaking: boolean;
   videoUrl: string;
   authorRole: string;
+  authorUid: string;
 }
 
 type FsValue = {
@@ -60,6 +61,7 @@ export function toArticle(doc: { name?: string; fields?: Record<string, FsValue>
     isBreaking: f.isBreaking?.booleanValue === true,
     videoUrl: str(f.videoUrl),
     authorRole: str(f.authorRole),
+    authorUid: str(f.authorUid),
   };
 }
 
@@ -145,6 +147,7 @@ export async function getPublishedArticle(id: string): Promise<Lookup> {
 export function clearContentCache() {
   listCache.clear();
   liveCache = null;
+  slowCache.clear();
   oneCache.clear();
 }
 
@@ -211,4 +214,75 @@ export async function listLiveBlogs(): Promise<PublicLiveBlog[]> {
   } catch {
     return liveCache?.items || [];
   }
+}
+
+/** Firestore REST value → plain JS value (maps, arrays, strings, numbers, booleans). */
+export function fromFs(v?: FsValue & { doubleValue?: number; nullValue?: null }): unknown {
+  if (!v) return undefined;
+  if (v.mapValue) return Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, fromFs(x)]));
+  if (v.arrayValue) return (v.arrayValue.values || []).map((x) => fromFs(x));
+  if (v.integerValue !== undefined) return Number(v.integerValue);
+  if (v.doubleValue !== undefined) return v.doubleValue;
+  if (v.booleanValue !== undefined) return v.booleanValue;
+  return v.stringValue ?? v.timestampValue ?? null;
+}
+
+const slowCache = new Map<string, { at: number; value: unknown }>();
+/** Small public documents that change rarely (settings, author profiles): cached 10 minutes. */
+async function cachedGet<T>(key: string, load: () => Promise<T>, fallback: T): Promise<T> {
+  const hit = slowCache.get(key);
+  if (hit && Date.now() - hit.at < 10 * 60_000) return hit.value as T;
+  if (!firebaseProjectId()) return fallback;
+  try {
+    const value = await load();
+    slowCache.set(key, { at: Date.now(), value });
+    return value;
+  } catch {
+    return (hit?.value as T) ?? fallback;
+  }
+}
+
+export interface PublicAuthor {
+  uid: string;
+  name: string;
+  role: string;
+  bio: string;
+  photoUrl: string;
+  expertise: string[];
+  links: string[];
+}
+
+/** Public author profiles (`authors`), for author pages, the team page and article bylines. */
+export function listAuthors(): Promise<PublicAuthor[]> {
+  return cachedGet('authors', async () => {
+    const res = await fetch(`${base()}/authors?pageSize=200`, { signal: AbortSignal.timeout(3000) });
+    if (!res.ok) throw new Error(String(res.status));
+    const j = (await res.json()) as { documents?: Array<{ name?: string; fields?: Record<string, FsValue> }> };
+    return (j.documents || [])
+      .map((d) => {
+        const f = (fromFs({ mapValue: { fields: d.fields } }) || {}) as Record<string, unknown>;
+        const list = (x: unknown) => (Array.isArray(x) ? x.filter((s): s is string => typeof s === 'string') : []);
+        return {
+          uid: (d.name || '').split('/').pop() || '',
+          name: String(f.name || '').trim(),
+          role: String(f.role || ''),
+          bio: String(f.bio || ''),
+          photoUrl: String(f.photoUrl || ''),
+          expertise: list(f.expertise),
+          links: list(f.links).filter((l) => /^https?:\/\//.test(l)),
+        };
+      })
+      .filter((a) => a.uid && a.name);
+  }, [] as PublicAuthor[]);
+}
+
+/** The public site settings document (only what the head tags need is read from it). */
+export function getPublicSettings(): Promise<Record<string, any> | null> {
+  return cachedGet('settings', async () => {
+    const res = await fetch(`${base()}/settings/portal_config`, { signal: AbortSignal.timeout(3000) });
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(String(res.status));
+    const j = (await res.json()) as { fields?: Record<string, FsValue> };
+    return fromFs({ mapValue: { fields: j.fields } }) as Record<string, any>;
+  }, null);
 }

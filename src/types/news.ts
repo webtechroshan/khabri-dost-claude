@@ -870,6 +870,7 @@ export interface HeaderFooterSettings {
     correctionPolicy?: string;
     dmcaNotice?: string;
     cookiePolicy?: string;
+    ownershipFunding?: string;
   };
 }
 
@@ -1120,4 +1121,29 @@ export interface LiveBlogEvent {
   coverImage: string;
   keyHighlights: string[];
   updates: LiveNewsUpdate[];
+}
+
+/**
+ * Public profile of a writer or editor (`authors/{uid}`): shown on author pages, the team page and in
+ * article structured data. Written by the person (or an editor); only real details, nothing invented.
+ */
+export interface AuthorProfile {
+  uid: string;
+  /** Byline exactly as it appears on articles. */
+  name: string;
+  /** Job title, e.g. "वरिष्ठ संवाददाता". */
+  role?: string;
+  bio?: string;
+  photoUrl?: string;
+  /** Beats or subjects the person covers. */
+  expertise?: string[];
+  /** City or region the person reports from. */
+  location?: string;
+  /** Public profile links (http/https), e.g. X, LinkedIn, Facebook, personal site. */
+  links?: string[];
+  /** Public contact email, only if the person wants it shown. */
+  publicEmail?: string;
+  /** Lower order = listed first on the team page. */
+  order?: number;
+  updatedAt?: string;
 }

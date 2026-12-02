@@ -1,4 +1,7 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import type { AuthorProfile } from '../types/news';
+import { fetchAuthorProfile } from '../services/newsService';
+import { AuthorCard } from './site/AuthorCard';
 import { NewsArticle } from '../types/news';
 import { getAuthorPhoto } from '../data/seedNews';
 import { StoryCard } from './site/StoryCard';
@@ -50,6 +53,18 @@ export const ListingPageView: React.FC<Props> = ({ kind, value, articles, pageNu
     return { name: withBio.authorName, role: withBio.authorRole?.trim(), bio: withBio.authorBio?.trim(), photo };
   }, [kind, local, list]);
 
+  // The author's own public profile (one read), found through the uid on their articles.
+  const authorUid = kind === 'author' ? (local[0]?.authorUid || (list[0] as { authorUid?: string } | undefined)?.authorUid || '') : '';
+  const [profile, setProfile] = useState<AuthorProfile | null>(null);
+  useEffect(() => {
+    let live = true;
+    setProfile(null);
+    if (authorUid) fetchAuthorProfile(authorUid).then((p) => live && setProfile(p && key(p.name) === k ? p : null));
+    return () => {
+      live = false;
+    };
+  }, [authorUid, k]);
+
   const heading = kind === 'author' ? author?.name || value : kind === 'tag' ? `#${value.replace(/^#/, '')}` : 'वीडियो';
   const label = kind === 'author' ? 'लेखक' : kind === 'tag' ? 'टैग' : 'वीडियो ख़बरें';
   const hrefFor = (page: number) => (kind === 'videos' ? `/videos${page > 1 ? `?page=${page}` : ''}` : buildPath({ page: kind, value, pageNumber: page }));
@@ -70,6 +85,11 @@ export const ListingPageView: React.FC<Props> = ({ kind, value, articles, pageNu
         <span aria-current="page">{label}</span>
       </nav>
 
+      {profile ? (
+        <header className="kd-listing-head">
+          <AuthorCard profile={profile} full headingLevel={1} />
+        </header>
+      ) : (
       <header className="kd-listing-head">
         {kind === 'author' && <img src={author?.photo || getAuthorPhoto(value)} alt="" width={80} height={80} className="kd-avatar kd-avatar--lg" />}
         <div>
@@ -83,6 +103,8 @@ export const ListingPageView: React.FC<Props> = ({ kind, value, articles, pageNu
           <p className="kd-meta">{total} प्रकाशित ख़बरें</p>
         </div>
       </header>
+      )}
+      {profile && <p className="kd-meta">{total} प्रकाशित ख़बरें</p>}
 
       {list.length === 0 && remote.loading ? (
         <div className="kd-skel" style={{ height: 320 }} aria-busy="true" />
