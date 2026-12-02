@@ -20,7 +20,7 @@ interface Props {
   searchQuery: string;
   onSearch: (q: string) => void;
   /** Ticker headlines; `breaking` = the first ones are real breaking stories (last 24 h). */
-  ticker: { breaking: boolean; items: NewsArticle[] };
+  ticker: { breaking: boolean; items: NewsArticle[]; trending: NewsArticle[] };
   hasLive: boolean;
   isStaff: boolean;
   onOpenNewsroom: () => void;
@@ -179,7 +179,8 @@ export const SiteHeader: React.FC<Props> = ({
         </div>
       </nav>
 
-      {ticker.items.length > 0 && !isArticle && <Ticker label={ticker.breaking ? 'ब्रेकिंग' : 'ताज़ा'} items={ticker.items} />}
+      {ticker.items.length > 0 && !isArticle && <Ticker label={ticker.breaking ? 'ब्रेकिंग' : 'ताज़ा'} items={ticker.items} secondsPerItem={7} />}
+      {ticker.trending.length > 0 && !isArticle && <Ticker label="ट्रेंडिंग" items={ticker.trending} secondsPerItem={12} variant="trending" />}
 
       {menuOpen && (
         <MenuDrawer
@@ -355,7 +356,7 @@ const MenuDrawer: React.FC<{
  * Headline ticker: scrolls by itself, pauses on hover or keyboard focus, and stands still for readers who
  * ask for reduced motion (then it scrolls sideways by hand). The copy for the loop is hidden from screen readers.
  */
-const Ticker: React.FC<{ label: string; items: NewsArticle[] }> = ({ label, items }) => {
+const Ticker: React.FC<{ label: string; items: NewsArticle[]; secondsPerItem: number; variant?: 'trending' }> = ({ label, items, secondsPerItem, variant }) => {
   const list = (hidden?: boolean) => (
     <ul className="kd-ticker__list" aria-hidden={hidden || undefined}>
       {items.map((a) => (
@@ -368,11 +369,11 @@ const Ticker: React.FC<{ label: string; items: NewsArticle[] }> = ({ label, item
     </ul>
   );
   return (
-    <div className={`kd-ticker${label === 'ब्रेकिंग' ? ' kd-ticker--breaking' : ''}`} role="region" aria-label={`${label} ख़बरें`}>
+    <div className={`kd-ticker${label === 'ब्रेकिंग' ? ' kd-ticker--breaking' : ''}${variant ? ` kd-ticker--${variant}` : ''}`} role="region" aria-label={`${label} ख़बरें`}>
       <div className="kd-container kd-ticker__row">
         <strong className="kd-ticker__label">{label}</strong>
         <div className="kd-ticker__viewport">
-          <div className="kd-ticker__track" style={{ animationDuration: `${Math.max(20, items.length * 9)}s` }}>
+          <div className="kd-ticker__track" style={{ animationDuration: `${Math.max(20, items.length * secondsPerItem)}s` }}>
             {list()}
             {list(true)}
           </div>

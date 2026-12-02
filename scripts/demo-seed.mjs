@@ -110,7 +110,7 @@ const articles = STORIES.map(([cat, title, sub], i) => {
     isBreaking: i === 0,
     isTopStory: i === 1 || i === 3,
     videoUrl: '',
-    viewsCount: STORIES.length - i,
+    viewsCount: ((i * 7) % STORIES.length) + 1, // mixed, so "trending" differs from "latest" in the preview
     likesCount: 0,
     createdAt: at,
     publishedAt: at,

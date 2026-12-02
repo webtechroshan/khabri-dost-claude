@@ -433,7 +433,13 @@ function NewsPortalMain() {
     const recent = (a: NewsArticle) => Date.now() - (Date.parse(publishedTime(a)) || 0) < 86400_000;
     const breaking = articles.filter((a) => a.isBreaking && recent(a));
     const rest = articles.filter((a) => !breaking.includes(a));
-    return { breaking: breaking.length > 0, items: [...breaking, ...rest].slice(0, 6) };
+    // Trending: most read in the last 7 days (real view counts only).
+    const weekAgo = Date.now() - 7 * 86400_000;
+    const trending = articles
+      .filter((a) => (a.viewsCount || 0) > 0 && (Date.parse(publishedTime(a)) || 0) >= weekAgo)
+      .sort((a, b) => (b.viewsCount || 0) - (a.viewsCount || 0))
+      .slice(0, 6);
+    return { breaking: breaking.length > 0, items: [...breaking, ...rest].slice(0, 6), trending };
   }, [articles]);
 
   return (

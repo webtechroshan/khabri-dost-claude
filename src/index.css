@@ -1088,6 +1088,19 @@ a.kd-kicker:hover {
 .kd-ticker--breaking {
   background: var(--kd-brand-deep);
 }
+/* Trending: light row under the breaking one, scrolls slower (see secondsPerItem). */
+.kd-ticker--trending {
+  background: var(--kd-surface-2);
+  color: var(--kd-ink);
+  border-bottom: 1px solid var(--kd-line);
+}
+.kd-ticker--trending .kd-ticker__label {
+  background: var(--kd-ink);
+  color: #fff;
+}
+.kd-ticker.kd-ticker--trending a {
+  color: var(--kd-ink);
+}
 .kd-ticker__row {
   display: flex;
   align-items: center;
