@@ -153,6 +153,7 @@ describe('sub-category routes', () => {
     expect(parseR('/category/state/up', '?page=2')).toMatchObject({ page: 'category', value: 'state', sub: 'up', pageNumber: 2 });
     expect(buildP({ page: 'category', value: 'state', sub: 'up', pageNumber: 2 })).toBe('/category/state/up?page=2');
     expect(parseR('/category/state/goa', '').page).toBe('not-found');
+    expect(parseR('/category/state/west-bengal', '')).toMatchObject({ page: 'category', sub: 'west-bengal' });
     expect(parseR('/category/sports/up', '').page).toBe('not-found');
   });
 });
