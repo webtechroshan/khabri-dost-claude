@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNewsroom, PageHead, Denied } from './context';
 import { LiveNewsManagerTab } from '../admin/LiveNewsManagerTab';
-import { MediaLibraryTab } from '../admin/MediaLibraryTab';
+import { MediaLibrary } from './MediaLibrary';
 import { EPaperSettingsTab } from '../admin/EPaperSettingsTab';
 import type { PortalSettings } from '../../types/news';
 
@@ -28,7 +28,7 @@ export const LiveScreen: React.FC = () => {
 
 /** Media: image library and the e-paper edition. */
 export const MediaScreen: React.FC = () => {
-  const { media, addMedia, updateMedia, deleteMedia, articles, settings, saveSettings, me, notify } = useNewsroom();
+  const { settings, saveSettings, me, notify } = useNewsroom();
   const [tab, setTab] = useState<'library' | 'epaper'>('library');
   return (
     <div className="kd-nr__page">
@@ -42,7 +42,7 @@ export const MediaScreen: React.FC = () => {
         </button>
       </div>
       <div className="kd-embed">
-        {tab === 'library' && <MediaLibraryTab mediaAssets={media} onAddMedia={addMedia} onUpdateMedia={updateMedia} onDeleteMedia={deleteMedia} articles={articles} />}
+        {tab === 'library' && <MediaLibrary />}
         {tab === 'epaper' &&
           (me.isEditor ? (
             <EPaperSettingsTab

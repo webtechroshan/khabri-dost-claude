@@ -88,3 +88,24 @@ describe('client error log', () => {
     expect(JSON.stringify(rec)).not.toContain('a@b.co');
   });
 });
+
+import { imageKind, groupId } from '../../server/media';
+import { widthsFor } from '../../src/utils/imageUpload';
+
+describe('image uploads', () => {
+  it('detects the type from the bytes, not the name', () => {
+    expect(imageKind(Buffer.from('RIFF0000WEBPVP8 '))).toBe('webp');
+    expect(imageKind(Buffer.from([0xff, 0xd8, 0xff, 0xe0]))).toBe('jpg');
+    expect(imageKind(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0]))).toBe('png');
+    expect(imageKind(Buffer.from('<svg onload=alert(1)>'))).toBeNull();
+  });
+  it('accepts only a safe group id', () => {
+    expect(groupId('abcd1234ef')).toBe('abcd1234ef');
+    expect(groupId('../../etc')).toMatch(/^[0-9a-f]{16}$/);
+  });
+  it('never upscales and keeps small images at their own width', () => {
+    expect(widthsFor(4000)).toEqual([480, 960, 1600]);
+    expect(widthsFor(1000)).toEqual([480, 960]);
+    expect(widthsFor(300)).toEqual([300]);
+  });
+});

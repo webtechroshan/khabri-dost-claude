@@ -12,6 +12,7 @@ import { registerAiRoutes } from './server/ai';
 import { registerEpaperRoutes } from './server/epaper';
 import { registerListingRoutes } from './server/listing';
 import { registerMonitoring } from './server/monitoring';
+import { registerMediaRoutes } from './server/media';
 
 dotenv.config();
 
@@ -29,6 +30,9 @@ const HOST = argValue('host') || process.env.HOST || '0.0.0.0';
 const DEV = process.argv.includes('--dev') || process.env.NODE_ENV === 'development';
 const DIST = path.resolve(__dirname, process.env.KD_DIST_DIR || 'dist');
 
+if (process.env.FIREBASE_AUTH_EMULATOR_HOST && !DEV && !process.env.FIRESTORE_EMULATOR_HOST) {
+  console.warn('WARNING: FIREBASE_AUTH_EMULATOR_HOST is set: unsigned emulator sign-in tokens are accepted. Remove it in production.');
+}
 const app = express();
 configureProxy(app);
 app.use(securityHeaders(!DEV));
@@ -38,6 +42,7 @@ app.use(express.json({ limit: '1mb' }));
 
 registerAiRoutes(app);
 registerEpaperRoutes(app);
+registerMediaRoutes(app);
 registerListingRoutes(app);
 registerSeoRoutes(app);
 

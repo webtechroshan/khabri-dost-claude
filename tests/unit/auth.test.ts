@@ -62,6 +62,20 @@ describe('verifyIdToken', () => {
   it('rejects malformed tokens', async () => {
     await expect(verifyIdToken('abc')).rejects.toThrow();
   });
+  it('accepts unsigned emulator tokens only while FIREBASE_AUTH_EMULATOR_HOST is set', async () => {
+    const enc = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
+    const unsigned = `${enc({ alg: 'none', typ: 'JWT' })}.${enc(claims())}.`;
+    await expect(verifyIdToken(unsigned)).rejects.toThrow();
+    process.env.FIREBASE_AUTH_EMULATOR_HOST = '127.0.0.1:9099';
+    try {
+      await expect(verifyIdToken(unsigned)).resolves.toMatchObject({ uid: 'uid-1' });
+      // Audience, issuer and expiry are still checked.
+      const expired = `${enc({ alg: 'none' })}.${enc(claims({ exp: now() - 3600 }))}.`;
+      await expect(verifyIdToken(expired)).rejects.toThrow('token expired');
+    } finally {
+      delete process.env.FIREBASE_AUTH_EMULATOR_HOST;
+    }
+  });
 });
 
 describe('requireRole middleware', () => {

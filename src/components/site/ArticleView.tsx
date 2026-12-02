@@ -157,6 +157,8 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
             <figure className="kd-figure">
               <img
                 src={a.imageUrl}
+                srcSet={a.imageSrcset || undefined}
+                sizes={a.imageSrcset ? '(min-width: 1024px) 812px, 100vw' : undefined}
                 alt={a.imageAltText || ''}
                 width={1200}
                 height={675}
