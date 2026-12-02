@@ -119,6 +119,8 @@ PROJECT_ID=$(node -p "require('./firebase-applet-config.json').projectId")
 npx firebase emulators:exec --only firestore,auth --project "$PROJECT_ID" "bash scripts/e2e-local.sh"
 ```
 
+Owner preview with sample ("नमूना") content: `npm run preview:local` (emulators + production build on a free port; `scripts/demo-seed.mjs`). Ctrl+C stops it; on Windows check that ports 8085/9099 are free afterwards.
+
 To browse a local copy with test data:
 1. Start the emulators (firestore and auth).
 2. Run `node tests/e2e/seed-emulator.mjs` with `FIRESTORE_EMULATOR_HOST` set.
