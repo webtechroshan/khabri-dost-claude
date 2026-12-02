@@ -4,7 +4,7 @@ import type { PublicArticle } from '../../server/content';
 
 const art = (over: Partial<PublicArticle>): PublicArticle => ({
   id: 'x', title: '', summary: '', category: 'national', imageUrl: '', imageAltText: '', authorName: '', tags: [],
-  seoTitle: '', seoDescription: '', createdAt: '2026-11-30T20:00:00Z', updatedAt: '', isBreaking: false, videoUrl: '', authorRole: '', ...over,
+  seoTitle: '', seoDescription: '', createdAt: '2026-11-30T20:00:00Z', updatedAt: '', isBreaking: false, videoUrl: '', authorRole: '', authorUid: '', ...over,
 });
 
 describe('filterArticles', () => {

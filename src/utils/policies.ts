@@ -1,0 +1,43 @@
+import type { PortalSettings } from '../types/news';
+import { DEFAULT_HEADER_FOOTER_SETTINGS } from '../data/portalDefaults';
+import { POLICY_PATHS } from './routes';
+
+export type PolicyTextKey = keyof NonNullable<NonNullable<PortalSettings['headerFooter']>['legalPolicies']>;
+
+/** Policy pages: title and the settings field that holds the text the owner wrote. */
+export const POLICIES: Array<{ id: keyof typeof POLICY_PATHS; title: string; key: PolicyTextKey }> = [
+  { id: 'ethics', title: 'संपादकीय नीति', key: 'editorialEthics' },
+  { id: 'corrections', title: 'सुधार नीति', key: 'correctionPolicy' },
+  { id: 'factCheck', title: 'तथ्य-जांच नीति', key: 'factCheckPolicy' },
+  { id: 'ownership', title: 'स्वामित्व और फ़ंडिंग', key: 'ownershipFunding' },
+  { id: 'privacy', title: 'गोपनीयता नीति', key: 'privacyPolicy' },
+  { id: 'terms', title: 'उपयोग की शर्तें', key: 'termsOfService' },
+  { id: 'cookies', title: 'कुकी नीति', key: 'cookiePolicy' },
+  { id: 'grievance', title: 'शिकायत निवारण', key: 'grievanceRedressal' },
+  { id: 'disclaimer', title: 'अस्वीकरण', key: 'disclaimer' },
+  { id: 'dmca', title: 'कॉपीराइट / DMCA', key: 'dmcaNotice' },
+];
+
+/**
+ * The text the owner published for a policy, or '' when none was written. The drafts that shipped with the
+ * app (and may have been saved into settings unchanged) were never reviewed, so they are not shown as policy.
+ */
+export function ownerPolicyText(settings: Pick<PortalSettings, 'headerFooter'> | null | undefined, key: PolicyTextKey): string {
+  const saved = ((settings?.headerFooter?.legalPolicies || {}) as Record<string, string>)[key] || '';
+  const draft = ((DEFAULT_HEADER_FOOTER_SETTINGS.legalPolicies || {}) as Record<string, string>)[key] || '';
+  return saved.trim() && saved.trim() !== draft.trim() ? saved.trim() : '';
+}
+
+/** schema.org NewsMediaOrganization policy properties, only for policies the owner has published. */
+export function organizationPolicyLinks(settings: Pick<PortalSettings, 'headerFooter'> | null | undefined, base: string, hasTeam: boolean) {
+  const has = (key: PolicyTextKey) => !!ownerPolicyText(settings, key);
+  const url = (id: keyof typeof POLICY_PATHS) => `${base}${POLICY_PATHS[id]}`;
+  return {
+    ...(has('editorialEthics') ? { publishingPrinciples: url('ethics'), ethicsPolicy: url('ethics') } : {}),
+    ...(has('correctionPolicy') ? { correctionsPolicy: url('corrections') } : {}),
+    ...(has('factCheckPolicy') ? { verificationFactCheckingPolicy: url('factCheck') } : {}),
+    ...(has('ownershipFunding') ? { ownershipFundingInfo: url('ownership') } : {}),
+    ...(hasTeam ? { masthead: `${base}/team` } : {}),
+    actionableFeedbackPolicy: `${base}/contact`,
+  };
+}

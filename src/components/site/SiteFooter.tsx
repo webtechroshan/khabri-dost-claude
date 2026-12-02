@@ -54,6 +54,9 @@ export const SiteFooter: React.FC<Props> = ({ settings, categories }) => {
               <a href="/about">हमारे बारे में</a>
             </li>
             <li>
+              <a href="/team">हमारी टीम</a>
+            </li>
+            <li>
               <a href="/contact">संपर्क</a>
             </li>
             <li>
@@ -86,6 +89,9 @@ export const SiteFooter: React.FC<Props> = ({ settings, categories }) => {
             </li>
             <li>
               <a href={POLICY_PATHS.factCheck}>तथ्य-जांच नीति</a>
+            </li>
+            <li>
+              <a href={POLICY_PATHS.ownership}>स्वामित्व और फ़ंडिंग</a>
             </li>
             <li>
               <a href={POLICY_PATHS.privacy}>गोपनीयता नीति</a>

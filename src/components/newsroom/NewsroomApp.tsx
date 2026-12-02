@@ -11,9 +11,10 @@ import { SettingsScreen } from './SettingsScreen';
 import { SeoScreen } from './SeoScreen';
 import { Audience } from './Audience';
 import { LiveScreen, MediaScreen } from './Embedded';
+import { ProfileScreen } from './ProfileScreen';
 import { ROLE_LABELS } from '../../utils/roles';
 
-export type ScreenId = 'dashboard' | 'news' | 'editor' | 'live' | 'media' | 'inbox' | 'ads' | 'audience' | 'seo' | 'users' | 'settings';
+export type ScreenId = 'dashboard' | 'news' | 'editor' | 'live' | 'media' | 'inbox' | 'ads' | 'audience' | 'seo' | 'users' | 'settings' | 'profile';
 
 type NavItem = { id: ScreenId; label: string; badge?: number; need?: 'editor' | 'admin' };
 
@@ -53,7 +54,7 @@ const LEGACY_TABS: Record<string, ScreenId> = {
 export const NewsroomApp: React.FC<Props> = ({ initialScreen, onClose, onSignOut, ...data }) => {
   const [startName, startArg] = (initialScreen || '').split(':');
   const start = (LEGACY_TABS[startName] || (startName as ScreenId)) as ScreenId;
-  const [screen, setScreen] = useState<ScreenId>(['dashboard', 'news', 'editor', 'live', 'media', 'inbox', 'ads', 'audience', 'seo', 'users', 'settings'].includes(start) ? start : 'dashboard');
+  const [screen, setScreen] = useState<ScreenId>(['dashboard', 'news', 'editor', 'live', 'media', 'inbox', 'ads', 'audience', 'seo', 'users', 'settings', 'profile'].includes(start) ? start : 'dashboard');
   const [arg, setArg] = useState<string | undefined>(startArg || undefined);
   const [navOpen, setNavOpen] = useState(false);
   const [notice, setNotice] = useState<{ text: string; tone: 'ok' | 'error' } | null>(null);
@@ -123,6 +124,7 @@ export const NewsroomApp: React.FC<Props> = ({ initialScreen, onClose, onSignOut
       {
         title: 'People',
         items: [
+          { id: 'profile', label: 'My profile' },
           { id: 'audience', label: 'Audience', need: 'admin' },
           { id: 'users', label: 'Users & roles', need: 'admin' },
         ],
@@ -185,6 +187,7 @@ export const NewsroomApp: React.FC<Props> = ({ initialScreen, onClose, onSignOut
           {screen === 'news' && <NewsList key={arg || 'all'} initialTab={arg} go={go} />}
           {screen === 'editor' && <ArticleEditor key={`${editorKey}-${arg || 'new'}`} articleId={arg} go={go} />}
           {screen === 'live' && <LiveScreen />}
+          {screen === 'profile' && <ProfileScreen />}
           {screen === 'media' && <MediaScreen />}
           {screen === 'inbox' && <Inbox initialTab={arg} />}
           {screen === 'ads' && <Ads />}

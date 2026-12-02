@@ -2,7 +2,7 @@
  * Page <head> data for every route. Shared by the server (first page load, crawlers) and the
  * browser (in-app navigation), so both always agree. No Node or browser APIs here.
  */
-import { buildPath, isNoIndex, POLICY_PATHS, type Route } from './routes';
+import { buildPath, isNoIndex, type Route } from './routes';
 
 /** The fields of a published article that head tags need. */
 export interface HeadArticle {
@@ -47,6 +47,7 @@ const POLICY_TITLES: Record<string, string> = {
   ethics: 'संपादकीय नीति',
   corrections: 'सुधार नीति',
   dmca: 'DMCA नोटिस',
+  ownership: 'स्वामित्व और फ़ंडिंग',
 };
 
 const STATIC_TITLES: Record<string, string> = {
@@ -57,6 +58,7 @@ const STATIC_TITLES: Record<string, string> = {
   contact: 'संपर्क करें',
   'submit-news': 'ख़बर भेजें',
   videos: 'वीडियो',
+  team: 'हमारी टीम',
 };
 
 export const clip = (s: string, n: number) => {
@@ -89,8 +91,7 @@ const organizationFor = (base: string) => ({
   name: SITE_NAME,
   alternateName: SITE_NAME_EN,
   url: `${base}/`,
-  publishingPrinciples: `${base}${POLICY_PATHS.ethics}`,
-  correctionsPolicy: `${base}${POLICY_PATHS.corrections}`,
+  // Policy links, logo and masthead are added by the server only for pages the owner has published.
 });
 
 const breadcrumbFor = (absolute: (u: string) => string) => (items: Array<{ name: string; path: string }>) => ({

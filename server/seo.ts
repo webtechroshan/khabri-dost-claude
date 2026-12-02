@@ -3,10 +3,11 @@
  * Only published articles (read through Firestore rules) are ever listed.
  */
 import type { Express, Request, Response } from 'express';
-import { parseRoute, legacyRedirect, POLICY_PATHS, CATEGORY_IDS, type Route } from '../src/utils/routes';
+import { parseRoute, legacyRedirect, buildPath, POLICY_PATHS, CATEGORY_IDS, type Route } from '../src/utils/routes';
 import { headFor as sharedHeadFor, SITE_NAME, SITE_NAME_EN, CATEGORY_LABELS, DEFAULT_DESCRIPTION, clip, type HeadData } from '../src/utils/head';
 import { siteUrl } from './config';
-import { listPublishedArticles, getPublishedArticle, listLiveBlogs, type PublicArticle, type PublicLiveBlog } from './content';
+import { listPublishedArticles, getPublishedArticle, listLiveBlogs, listAuthors, getPublicSettings, type PublicArticle, type PublicLiveBlog, type PublicAuthor } from './content';
+import { organizationPolicyLinks } from '../src/utils/policies';
 
 export const escapeHtml = (s: string) =>
   String(s ?? '')
@@ -62,8 +63,78 @@ export interface PageResult {
   head: HeadData;
 }
 
+const normName = (s: string) => s.normalize('NFC').trim().toLocaleLowerCase('hi');
+
+/** schema.org Person for a public author profile. */
+export function personJsonLd(a: PublicAuthor, base = siteUrl()) {
+  return {
+    '@type': 'Person',
+    name: a.name,
+    url: `${base}${buildPath({ page: 'author', value: a.name })}`,
+    ...(a.role ? { jobTitle: a.role } : {}),
+    ...(a.bio ? { description: clip(a.bio, 300) } : {}),
+    ...(a.photoUrl ? { image: a.photoUrl.startsWith('/') ? `${base}${a.photoUrl}` : a.photoUrl } : {}),
+    ...(a.expertise.length ? { knowsAbout: a.expertise } : {}),
+    ...(a.links.length ? { sameAs: a.links } : {}),
+    worksFor: { '@id': `${base}/#organization` },
+  };
+}
+
+/**
+ * Add what only the live data knows to a page's structured data: the publisher's published policies, logo,
+ * social profiles and masthead; full Person data for bylines that have a public profile.
+ */
+export function enrichStructured(structured: HeadData['structured'], settings: Record<string, any> | null, authors: PublicAuthor[], base = siteUrl()) {
+  const hf = settings?.headerFooter || {};
+  const social = Object.values((hf.socialLinks || {}) as Record<string, unknown>).filter((u): u is string => typeof u === 'string' && /^https?:\/\//.test(u));
+  const logo = typeof hf.logoUrl === 'string' && hf.logoUrl ? (hf.logoUrl.startsWith('/') ? `${base}${hf.logoUrl}` : hf.logoUrl) : '';
+  const org = (o: Record<string, unknown>) => ({
+    ...o,
+    ...organizationPolicyLinks(settings as any, base, authors.length > 0),
+    ...(logo ? { logo: { '@type': 'ImageObject', url: logo } } : {}),
+    ...(social.length ? { sameAs: social } : {}),
+  });
+  const byName = new Map(authors.map((a) => [normName(a.name), a]));
+  return structured.map((item) => {
+    const it = item as Record<string, any>;
+    if (it['@type'] === 'NewsMediaOrganization') return org(it);
+    if (it['@type'] !== 'NewsArticle') return it;
+    return {
+      ...it,
+      publisher: it.publisher ? org(it.publisher) : it.publisher,
+      author: Array.isArray(it.author)
+        ? it.author.map((p: Record<string, any>) => {
+            const a = byName.get(normName(String(p.name || '')));
+            return a ? personJsonLd(a, base) : p;
+          })
+        : it.author,
+    };
+  });
+}
+
 /** Decide status code, redirect and head tags for a page request. */
 export async function resolvePage(pathname: string, search: string): Promise<PageResult> {
+  const page = await resolveBasePage(pathname, search);
+  if (page.redirect || page.status !== 200) return page;
+  const [settings, authors] = await Promise.all([getPublicSettings(), listAuthors()]);
+  const route = parseRoute(pathname, search);
+  let head = { ...page.head, structured: enrichStructured(page.head.structured, settings, authors) };
+  if (route.page === 'author') {
+    const a = authors.find((x) => normName(x.name) === normName(route.value || ''));
+    if (a) {
+      head = {
+        ...head,
+        description: clip(a.bio || `${a.name}${a.role ? `, ${a.role}` : ''} — ${SITE_NAME}`, 160),
+        image: a.photoUrl ? (a.photoUrl.startsWith('/') ? `${siteUrl()}${a.photoUrl}` : a.photoUrl) : head.image,
+        structured: [...head.structured, { '@context': 'https://schema.org', '@type': 'ProfilePage', mainEntity: personJsonLd(a) }],
+      };
+    }
+  }
+  if (route.page === 'team') head = { ...head, description: `${SITE_NAME} की संपादकीय टीम: रिपोर्टर और संपादक।` };
+  return { ...page, head };
+}
+
+async function resolveBasePage(pathname: string, search: string): Promise<PageResult> {
   const redirect = legacyRedirect(pathname, search);
   if (redirect && redirect !== pathname) return { status: 301, redirect, head: headFor({ page: 'home' }) };
   const route = parseRoute(pathname, search);
@@ -127,7 +198,7 @@ export function buildSitemap(articles: PublicArticle[]): string {
   const urls: Array<{ loc: string; lastmod: string }> = [
     { loc: `${siteUrl()}/`, lastmod: articles[0]?.updatedAt ? day(articles[0].updatedAt) : now },
     ...CATEGORY_IDS.filter((c) => c !== 'trending').map((c) => ({ loc: `${siteUrl()}/category/${c}`, lastmod: now })),
-    ...['/live', '/epaper', '/archive', '/about', '/contact', '/submit-news', ...Object.values(POLICY_PATHS)].map((p) => ({
+    ...['/live', '/epaper', '/archive', '/about', '/team', '/contact', '/submit-news', ...Object.values(POLICY_PATHS)].map((p) => ({
       loc: `${siteUrl()}${p}`,
       lastmod: now,
     })),

@@ -68,6 +68,7 @@ const sample: PublicArticle = {
   isBreaking: false,
   videoUrl: '',
   authorRole: '',
+  authorUid: '',
 };
 
 describe('head tags', () => {

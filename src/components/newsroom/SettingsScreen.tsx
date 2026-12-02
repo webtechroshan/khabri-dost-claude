@@ -24,6 +24,7 @@ const POLICY_FIELDS: Array<{ key: string; label: string }> = [
   { key: 'grievanceRedressal', label: 'Grievance redressal' },
   { key: 'disclaimer', label: 'Disclaimer' },
   { key: 'dmcaNotice', label: 'DMCA / copyright' },
+  { key: 'ownershipFunding', label: 'Ownership and funding' },
 ];
 
 const SOCIAL_FIELDS: Array<{ key: string; label: string }> = [

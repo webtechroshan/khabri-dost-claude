@@ -171,6 +171,16 @@ describe('settings, submissions, inquiries, subscribers', () => {
     await assertFails(setDoc(doc(EDITOR(), 'live_blogs', 'l2'), { ...blog, id: 'l2', script: 'x' }));
     await assertSucceeds(getDoc(doc(anon(), 'live_blogs', 'l1')));
   });
+  it('author profiles: public read, own profile for members, any for editors', async () => {
+    const prof = (uid: string, over: Record<string, unknown> = {}) => ({ uid, name: 'राम कुमार', role: 'संवाददाता', bio: 'परिचय', expertise: ['राजनीति'], links: ['https://x.com/r'], ...over });
+    await assertSucceeds(setDoc(doc(REPORTER(), 'authors', 'rep1'), prof('rep1')));
+    await assertFails(setDoc(doc(REPORTER(), 'authors', 'ed1'), prof('ed1')));
+    await assertFails(setDoc(doc(READER(), 'authors', 'reader1'), prof('reader1')));
+    await assertSucceeds(setDoc(doc(EDITOR(), 'authors', 'rep1'), prof('rep1', { role: 'वरिष्ठ संवाददाता' })));
+    await assertFails(setDoc(doc(REPORTER(), 'authors', 'rep1'), prof('rep1', { email: 'private@example.com' })));
+    await assertFails(setDoc(doc(REPORTER(), 'authors', 'rep1'), prof('other')));
+    await assertSucceeds(getDoc(doc(anon(), 'authors', 'rep1')));
+  });
   it('readers cannot change likes or reactions', async () => {
     await assertFails(updateDoc(doc(READER(), 'articles', 'pub'), { likesCount: increment(1) }));
     await assertFails(updateDoc(doc(READER(), 'articles', 'pub'), { reactions: { like: 99999 } }));

@@ -130,6 +130,25 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // ---------- Public author profiles (writers and editors), id = Auth uid ----------
+    function validAuthor(d, uid) {
+      return d.uid == uid && d.name is string && d.name.size() >= 2 && d.name.size() <= 120 &&
+             shortString(d.get('role', ''), 120) && shortString(d.get('bio', ''), 2000) &&
+             shortString(d.get('photoUrl', ''), 500) && shortString(d.get('location', ''), 120) &&
+             shortString(d.get('publicEmail', ''), 254) &&
+             d.get('expertise', []) is list && d.get('expertise', []).size() <= 12 &&
+             d.get('links', []) is list && d.get('links', []).size() <= 8 &&
+             d.keys().hasOnly(['uid', 'name', 'role', 'bio', 'photoUrl', 'expertise', 'location', 'links',
+                               'publicEmail', 'order', 'updatedAt']);
+    }
+    match /authors/{uid} {
+      allow read: if true;
+      // Members edit their own profile; editors may correct anyone's.
+      allow create, update: if validId(uid) && validAuthor(incoming(), uid) &&
+                               (isEditor() || (isStaff() && request.auth.uid == uid));
+      allow delete: if isAdmin();
+    }
+
     // ---------- Site settings (public; never store secrets here) ----------
     match /settings/{settingId} {
       allow read: if true;

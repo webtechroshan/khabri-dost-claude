@@ -31,6 +31,7 @@ export type PageName =
   | 'author'
   | 'tag'
   | 'videos'
+  | 'team'
   | 'not-found';
 
 /** Policy page key → clean path. Keys match the `LegalPolicyPageView` policy names. */
@@ -44,6 +45,7 @@ export const POLICY_PATHS = {
   ethics: '/editorial-policy',
   corrections: '/corrections-policy',
   dmca: '/dmca',
+  ownership: '/ownership-funding',
 } as const;
 
 export type PolicyKey = keyof typeof POLICY_PATHS;
@@ -153,6 +155,8 @@ export function parseRoute(pathname: string, search = ''): Route {
     }
     case '/about':
       return { page: 'about' };
+    case '/team':
+      return { page: 'team' };
     case '/contact':
     case '/advertise':
       return { page: 'contact' };

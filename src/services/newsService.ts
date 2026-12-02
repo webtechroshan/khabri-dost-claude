@@ -24,6 +24,7 @@ import {
   CitizenNewsSubmission,
   EditorialUser,
   SubscriberItem,
+  AuthorProfile,
 } from '../types/news';
 import { staffDocId } from '../utils/roles';
 import { INITIAL_NEWS } from '../data/seedNews';
@@ -879,4 +880,33 @@ export async function addSubscriber(email: string, source: SubscriberItem['sourc
     }
     throw e;
   }
+}
+
+/* Public author profiles (`authors/{uid}`). */
+export async function fetchAuthorProfile(uid: string): Promise<AuthorProfile | null> {
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid || '')) return null;
+  try {
+    const snap = await getDoc(doc(db, 'authors', uid));
+    return snap.exists() ? ({ ...(snap.data() as AuthorProfile), uid: snap.id }) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** All public profiles for the team page (small collection; one read per profile). */
+export async function fetchAuthorProfiles(): Promise<AuthorProfile[]> {
+  const snap = await getDocs(query(collection(db, 'authors'), limit(200)));
+  return snap.docs
+    .map((d) => ({ ...(d.data() as AuthorProfile), uid: d.id }))
+    .sort((a, b) => (a.order ?? 999) - (b.order ?? 999) || a.name.localeCompare(b.name, 'hi'));
+}
+
+/** Save a profile; empty optional fields are dropped (the rules accept only known fields). */
+export async function saveAuthorProfile(p: AuthorProfile): Promise<void> {
+  const clean: Record<string, unknown> = { ...p, updatedAt: new Date().toISOString() };
+  for (const k of Object.keys(clean)) {
+    const v = clean[k];
+    if (v === undefined || v === '' || (Array.isArray(v) && v.length === 0)) delete clean[k];
+  }
+  await setDoc(doc(db, 'authors', p.uid), clean);
 }
