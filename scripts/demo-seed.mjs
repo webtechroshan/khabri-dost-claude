@@ -145,4 +145,11 @@ await put('live_blogs/demo_live', {
   ],
 });
 
-console.log(`demo seed: ${articles.length} sample articles, ${authors.length} author profiles, 1 live blog (emulator only)`);
+// Sample newsroom members (reserved .test domain) so the newsroom can be opened in the preview:
+// in the browser console run window.__kdTestSignIn('admin@example.test'), then open /admin.
+for (const m of [
+  { email: 'admin@example.test', name: 'नमूना एडमिन', role: 'super_admin' },
+  { email: 'editor@example.test', name: 'नमूना संपादक', role: 'editor' },
+]) await put(`staff/${encodeURIComponent(m.email)}`, { ...m, status: 'active', joinedAt: new Date(now).toISOString(), articlesCount: 0 });
+
+console.log(`demo seed: ${articles.length} sample articles, ${authors.length} author profiles, 1 live blog, 2 staff (emulator only)`);
