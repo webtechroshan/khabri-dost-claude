@@ -62,7 +62,11 @@ export async function verifyIdToken(token: string, projectId = firebaseProjectId
   const payload = b64urlJson(parts[1]);
   // Auth emulator tokens are unsigned. Like the Firebase Admin SDK, accept them only while the server itself
   // is pointed at the Auth emulator (FIREBASE_AUTH_EMULATOR_HOST, set by local tests and never in production).
-  const emulator = !!process.env.FIREBASE_AUTH_EMULATOR_HOST && header.alg === 'none';
+  const emulator =
+    header.alg === 'none' &&
+    !!process.env.FIREBASE_AUTH_EMULATOR_HOST &&
+    !!process.env.FIRESTORE_EMULATOR_HOST &&
+    process.env.NODE_ENV !== 'production';
   if (!emulator) {
     if (header.alg !== 'RS256' || typeof header.kid !== 'string') throw new Error('unexpected token header');
     const certs = await getCerts();

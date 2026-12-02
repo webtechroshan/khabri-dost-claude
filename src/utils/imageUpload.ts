@@ -19,13 +19,20 @@ export function widthsFor(natural: number): number[] {
   return fit.length ? fit : [Math.max(1, Math.min(natural, 479))];
 }
 
-const toWebp = (bitmap: ImageBitmap, width: number) => {
+const encode = (canvas: HTMLCanvasElement, type: string, quality: number) =>
+  new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
+
+/** WebP where the browser can encode it; otherwise JPEG (Safari returns PNG for WebP, which is far larger). */
+const toImage = async (bitmap: ImageBitmap, width: number) => {
   const height = Math.round((bitmap.height * width) / bitmap.width);
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   canvas.getContext('2d')!.drawImage(bitmap, 0, 0, width, height);
-  return new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not encode the image.'))), 'image/webp', 0.82));
+  const webp = await encode(canvas, 'image/webp', 0.82);
+  const blob = webp?.type === 'image/webp' ? webp : await encode(canvas, 'image/jpeg', 0.85);
+  if (!blob) throw new Error('Could not encode the image.');
+  return blob;
 };
 
 /**
@@ -39,8 +46,8 @@ export async function uploadImage(file: File): Promise<UploadedImage> {
   const id = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('');
   const parts: Array<{ url: string; width: number }> = [];
   for (const width of widthsFor(bitmap.width)) {
-    const blob = await toWebp(bitmap, width);
-    const res = await authFetch(`/api/media/upload?id=${id}&w=${width}`, { method: 'POST', headers: { 'Content-Type': 'image/webp' }, body: blob });
+    const blob = await toImage(bitmap, width);
+    const res = await authFetch(`/api/media/upload?id=${id}&w=${width}`, { method: 'POST', headers: { 'Content-Type': blob.type }, body: blob });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(json.error || `Upload failed (${res.status}).`);
     parts.push({ url: json.url, width });

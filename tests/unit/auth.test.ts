@@ -67,13 +67,20 @@ describe('verifyIdToken', () => {
     const unsigned = `${enc({ alg: 'none', typ: 'JWT' })}.${enc(claims())}.`;
     await expect(verifyIdToken(unsigned)).rejects.toThrow();
     process.env.FIREBASE_AUTH_EMULATOR_HOST = '127.0.0.1:9099';
+    // The Auth emulator alone is not enough: the server must also use the Firestore emulator.
+    await expect(verifyIdToken(unsigned)).rejects.toThrow();
+    process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:8085';
     try {
       await expect(verifyIdToken(unsigned)).resolves.toMatchObject({ uid: 'uid-1' });
       // Audience, issuer and expiry are still checked.
       const expired = `${enc({ alg: 'none' })}.${enc(claims({ exp: now() - 3600 }))}.`;
       await expect(verifyIdToken(expired)).rejects.toThrow('token expired');
+      process.env.NODE_ENV = 'production';
+      await expect(verifyIdToken(unsigned)).rejects.toThrow();
     } finally {
       delete process.env.FIREBASE_AUTH_EMULATOR_HOST;
+      delete process.env.FIRESTORE_EMULATOR_HOST;
+      process.env.NODE_ENV = 'test';
     }
   });
 });

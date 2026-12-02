@@ -161,7 +161,8 @@ function pollPublicArticles(onArticles: (a: NewsArticle[]) => void, onError?: (e
     }
   };
   const onVisible = () => {
-    if (document.visibilityState === 'visible' && Date.now() - last >= PUBLIC_REFRESH_MS) load();
+    // A few seconds of slack: timers do not fire exactly on time.
+    if (document.visibilityState === 'visible' && Date.now() - last >= PUBLIC_REFRESH_MS - 5000) load();
   };
   load();
   const timer = setInterval(onVisible, PUBLIC_REFRESH_MS);

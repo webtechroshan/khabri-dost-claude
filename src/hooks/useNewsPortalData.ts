@@ -310,6 +310,7 @@ export function useNewsPortalData({ user, isAdmin, isStaff, isEditor = false, cu
       const result = await checkAndPublishScheduledArticles(articles);
       if (result.publishedCount > 0) {
         setArticles(result.updatedArticles);
+        publicContentChanged();
       }
     };
     runScheduledCheck();
