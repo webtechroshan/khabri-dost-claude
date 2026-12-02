@@ -88,7 +88,6 @@ function NewsPortalMain() {
     staffArticles,
     loading,
     portalSettings,
-    handleUpdateSettings,
     saveSettingsPatch,
     mediaAssets,
     handleAddMedia,
@@ -422,13 +421,6 @@ function NewsPortalMain() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleOpenAboutUsPage = () => {
-    setActiveLegalPolicyType('about');
-    setCurrentView('legal');
-    setActiveArticle(null);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
   // Categories shown in navigation: owner's order, minus disabled ones, with custom labels.
   const navCategories = useMemo(() => {
     const hf = portalSettings.headerFooter;
@@ -538,16 +530,8 @@ function NewsPortalMain() {
           initialPolicyType={
             currentView === 'contact' ? 'contact' : currentView === 'about' ? 'about' : activeLegalPolicyType
           }
-          onBackToHome={handleBackToHome}
           portalSettings={portalSettings}
-          isAdmin={isAdmin}
-          onUpdateSettings={handleUpdateSettings}
-          onOpenContactPage={handleOpenContactPage}
-          onOpenAboutUsPage={handleOpenAboutUsPage}
           onAddInquiry={handleAddContactInquiry}
-          onOpenAdminSettings={() => {
-            openAdminStudio('footer');
-          }}
         />
       ) : currentView === 'submit-news' ? (
         <SubmitNewsPageView

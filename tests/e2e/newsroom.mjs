@@ -68,15 +68,27 @@ const contactSubject = `परीक्षण संपर्क ${stamp}`;
     'reader: newsletter sign-up confirmed'
   );
   await p.goto(BASE + '/contact');
-  await p.fill('input[placeholder="उदा. राहुल वर्मा"]', 'परीक्षण पाठक');
-  await p.fill('input[placeholder="name@example.com"]', 'contact@example.test');
-  await p.fill('input[placeholder="संदेश का मुख्य विषय लिखें..."]', contactSubject);
-  await p.fill('textarea', 'यह एक परीक्षण संदेश है।');
-  await p.click('button[type="submit"]:has-text("संदेश भेजें")');
+  await p.fill('#ct-name', 'परीक्षण पाठक');
+  await p.fill('#ct-email', 'contact@example.test');
+  await p.fill('#ct-subject', contactSubject);
+  await p.fill('#ct-message', 'यह एक परीक्षण संदेश है।');
+  await p.click('.kd-form-grid button[type="submit"]');
   expect(
     await p.waitForFunction(() => /inq_/.test(document.body.textContent || ''), null, { timeout: 8000 }).then(() => true).catch(() => false),
     'reader: contact form shows the saved reference id'
   );
+  // News tip from the submit-news page.
+  await p.goto(BASE + '/submit-news');
+  await p.fill('#sn-title', 'परीक्षण: पाठक की भेजी ख़बर');
+  await p.fill('#sn-place', 'परीक्षण शहर');
+  await p.fill('#sn-desc', 'यह पाठक द्वारा भेजी गई परीक्षण जानकारी है।');
+  await p.check('.kd-fieldset .kd-check input');
+  await p.click('.kd-form-grid button[type="submit"]');
+  expect(
+    await p.waitForFunction(() => /NEWS-/.test(document.body.textContent || ''), null, { timeout: 8000 }).then(() => true).catch(() => false),
+    'reader: news tip saved with a reference'
+  );
+
   // A card on a later listing page opens the full article (body included).
   await p.goto(BASE + '/category/politics?page=2');
   await p.waitForSelector('.kd-pager', { timeout: 10000 });

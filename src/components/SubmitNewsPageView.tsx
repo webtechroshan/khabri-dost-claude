@@ -1,27 +1,6 @@
 import React, { useState } from 'react';
-import {
-  ArrowLeft,
-  Camera,
-  Video,
-  Upload,
-  Send,
-  CheckCircle2,
-  ShieldCheck,
-  AlertCircle,
-  FileText,
-  MapPin,
-  Calendar,
-  Clock,
-  ChevronRight,
-  X,
-  Image as ImageIcon,
-  Lock,
-  Phone,
-  Mail,
-  Building2,
-  Sparkles,
-  Link2,
-} from 'lucide-react';
+import { CATEGORY_IDS } from '../utils/routes';
+import { categoryLabel } from './site/format';
 import { PortalSettings, NewsCategory } from '../types/news';
 import { submitCitizenNews } from '../services/newsService';
 import { compressImage } from '../utils/imageCompressor';
@@ -181,408 +160,134 @@ export const SubmitNewsPageView: React.FC<SubmitNewsPageViewProps> = ({
     setSubmittedTicket(null);
   };
 
-  return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 pb-20 animate-fadeIn font-kd-body">
-      {/* 1. TOP BREADCRUMB STRIP */}
-      <div className="bg-slate-950 text-white border-b border-slate-800 sticky top-0 z-30 shadow-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center justify-between gap-3 text-xs">
-          <div className="flex items-center space-x-3">
-            <button
-              onClick={onBackToHome}
-              className="bg-white/10 hover:bg-red-600 text-white px-3 py-1.5 rounded-xl font-bold flex items-center space-x-1.5 transition cursor-pointer border border-white/15"
-              title="मुख्य पृष्ठ पर वापस जाएं"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back to Home</span>
-            </button>
-
-            <div className="hidden sm:flex items-center space-x-2 text-slate-400 font-kd-meta">
-              <span className="cursor-pointer hover:text-white" onClick={onBackToHome}>
-                Home
-              </span>
-              <ChevronRight className="w-3.5 h-3.5" />
-              <span className="text-red-400 font-bold">अपनी खबर भेजें (Citizen Reporter)</span>
-            </div>
-          </div>
-
-          <div className="flex items-center space-x-2 text-slate-300 font-mono text-[11px]">
-            <span className="flex items-center space-x-1.5 bg-emerald-950/70 border border-emerald-700/60 text-emerald-300 px-2.5 py-0.5 rounded-full">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-              <span>Direct Newsroom Tip Line</span>
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* 2. HERO HEADER - CITIZEN REPORTER BRANDING */}
-      <div className="bg-gradient-to-br from-slate-950 via-slate-900 to-red-950 text-white py-10 sm:py-14 border-b border-red-900/40 relative overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 space-y-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center space-x-1.5 bg-red-600 text-white px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider shadow-sm">
-              <Camera className="w-3.5 h-3.5" />
-              <span>नागरिक पत्रकार डेस्क (Citizen Reporter)</span>
-            </span>
-            <span className="inline-flex items-center space-x-1.5 bg-amber-500/20 text-amber-300 border border-amber-500/40 px-3 py-1 rounded-full text-xs font-semibold">
-              <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
-              <span>100% स्रोत गोपनीयता सुरक्षा</span>
-            </span>
-          </div>
-
-          <div className="space-y-1">
-            <h1 className="kd-static-title text-white">
-              क्या आपके पास कोई बड़ी खबर या जनसमस्या है?
-            </h1>
-            <p className="text-sm sm:text-base text-amber-400 font-kd-headline font-bold">
-              सीधे खबरी दोस्त न्यूज़ रूम को भेजें • सच सामने लाएं
-            </p>
-          </div>
-
-          <p className="text-slate-300 text-xs sm:text-sm max-w-3xl leading-relaxed font-kd-body">
-            अपने इलाके की घटना, भ्रष्टाचार, टूटी सड़कें, अस्पताल या स्कूल की बदहाली, या कोई सकारात्मक पहल की खबर हमें भेजें। हमारी संपादकीय टीम तथ्यों की जांच कर उसे प्रमुखता से प्रकाशित करेगी।
+  if (submittedTicket) {
+    return (
+      <div className="kd-container kd-page">
+        <h1 className="kd-page-title kd-page-title--rule">ख़बर भेजें</h1>
+        <div className="kd-notice-box" role="status">
+          <p className="kd-empty__title">आपकी जानकारी संपादकीय टीम को मिल गई है।</p>
+          <p>
+            संदर्भ संख्या: <strong className="kd-mono">{submittedTicket}</strong>
           </p>
+          <p>टीम इसकी जांच करेगी। हर जानकारी प्रकाशित नहीं होती; प्रकाशन से पहले तथ्य जांचे जाते हैं।</p>
+          <div className="kd-toolbar">
+            <button type="button" className="kd-btn kd-btn--secondary" onClick={handleReset}>
+              एक और ख़बर भेजें
+            </button>
+            <button type="button" className="kd-btn kd-btn--ghost" onClick={onBackToHome}>
+              होमपेज
+            </button>
+          </div>
         </div>
       </div>
+    );
+  }
 
-      {/* 3. MAIN FORM & INSTRUCTIONS CONTAINER */}
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 sm:-mt-8 relative z-20 space-y-8">
-        <div className="bg-white rounded-3xl p-6 sm:p-10 border border-slate-200/90 shadow-lg space-y-6">
-          {submittedTicket ? (
-            <div className="p-8 rounded-2xl bg-emerald-50 border border-emerald-200 text-center space-y-4 animate-fadeIn">
-              <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 mx-auto flex items-center justify-center">
-                <CheckCircle2 className="w-9 h-9" />
-              </div>
-              <div className="space-y-1">
-                <h3 className="text-xl font-black text-emerald-950">आपकी खबर सफलतापूर्वक प्राप्त हुई!</h3>
-                <p className="text-xs sm:text-sm text-emerald-800 max-w-md mx-auto">
-                  आपकी खबर संपादकीय डेस्क के पास पहुँच गई है। सत्यापन के बाद इसे खबरी दोस्त पर प्रकाशित किया जाएगा।
-                </p>
-              </div>
+  return (
+    <div className="kd-container kd-page">
+      <nav className="kd-crumbs" aria-label="ब्रेडक्रम्ब">
+        <a href="/">होम</a>
+        <span aria-hidden="true">›</span>
+        <span aria-current="page">ख़बर भेजें</span>
+      </nav>
+      <h1 className="kd-page-title kd-page-title--rule">ख़बर भेजें</h1>
+      <p className="kd-meta" style={{ maxWidth: 720 }}>
+        अपने आसपास की घटना की जानकारी भेजें। संपादकीय टीम जांच के बाद ही कुछ प्रकाशित करती है। निजी जानकारी केवल संपर्क के लिए रखी जाती है
+        {hf?.contactEmail ? (
+          <>
+            ; प्रश्न हों तो <a href={`mailto:${hf.contactEmail}`}>{hf.contactEmail}</a> पर लिखें
+          </>
+        ) : null}
+        ।
+      </p>
 
-              <div className="inline-block p-3.5 rounded-xl bg-white border border-emerald-300 font-mono font-bold text-sm text-slate-900 shadow-xs">
-                ट्रैकिंग टिकट ID: {submittedTicket}
-              </div>
+      <form className="kd-form-grid" onSubmit={handleSubmit} noValidate style={{ marginTop: 20 }}>
+        {/* Hidden from people; bots fill it. */}
+        <input type="text" name="website" tabIndex={-1} autoComplete="off" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} className="sr-only" aria-hidden="true" />
 
-              <div className="pt-3 flex justify-center gap-3">
-                <button
-                  onClick={handleReset}
-                  className="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-5 py-2.5 rounded-xl text-xs transition cursor-pointer"
-                >
-                  एक और खबर भेजें
+        <div className="kd-field kd-field--wide">
+          <label htmlFor="sn-title">शीर्षक *</label>
+          <input id="sn-title" className="kd-input" maxLength={300} value={title} onChange={(e) => setTitle(e.target.value)} />
+        </div>
+        <div className="kd-field">
+          <label htmlFor="sn-cat">श्रेणी</label>
+          <select id="sn-cat" className="kd-select" value={category} onChange={(e) => setCategory(e.target.value)}>
+            {CATEGORY_IDS.filter((c) => c !== 'trending').map((c) => (
+              <option key={c} value={c}>
+                {categoryLabel(c)}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="kd-field">
+          <label htmlFor="sn-place">स्थान *</label>
+          <input id="sn-place" className="kd-input" maxLength={200} value={location} onChange={(e) => setLocation(e.target.value)} />
+        </div>
+        <div className="kd-field">
+          <label htmlFor="sn-date">घटना की तारीख़</label>
+          <input id="sn-date" className="kd-input" type="date" max={new Date().toISOString().slice(0, 10)} value={incidentDate} onChange={(e) => setIncidentDate(e.target.value)} />
+        </div>
+        <div className="kd-field">
+          <label htmlFor="sn-video">वीडियो लिंक (वैकल्पिक)</label>
+          <input id="sn-video" className="kd-input" type="url" maxLength={500} value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} />
+        </div>
+        <div className="kd-field kd-field--wide">
+          <label htmlFor="sn-desc">पूरी जानकारी *</label>
+          <textarea id="sn-desc" className="kd-input kd-textarea" rows={8} maxLength={20000} value={description} onChange={(e) => setDescription(e.target.value)} />
+        </div>
+
+        <div className="kd-field kd-field--wide">
+          <span className="kd-field__label">तस्वीरें (अधिकतम 3, हर एक 5 MB तक)</span>
+          <div className="kd-toolbar">
+            {images.map((src, i) => (
+              <span key={i} className="kd-thumb">
+                <img src={src} alt={`तस्वीर ${i + 1}`} width={96} height={72} />
+                <button type="button" className="kd-btn kd-btn--ghost kd-btn--sm" onClick={() => handleRemoveImage(i)}>
+                  हटाएँ
                 </button>
-                <button
-                  onClick={onBackToHome}
-                  className="bg-white hover:bg-slate-100 text-slate-800 font-bold px-5 py-2.5 rounded-xl text-xs transition cursor-pointer border border-slate-300"
-                >
-                  मुख्य पृष्ठ पर जाएं
-                </button>
-              </div>
+              </span>
+            ))}
+            {images.length < 3 && (
+              <label className="kd-btn kd-btn--secondary">
+                तस्वीर जोड़ें
+                <input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={handleImageFileChange} />
+              </label>
+            )}
+          </div>
+        </div>
+
+        <fieldset className="kd-field--wide kd-fieldset">
+          <legend>आपकी जानकारी</legend>
+          <label className="kd-check">
+            <input type="checkbox" checked={isAnonymous} onChange={(e) => setIsAnonymous(e.target.checked)} /> मेरा नाम प्रकाशित या साझा न करें
+          </label>
+          <div className="kd-form-grid" style={{ marginTop: 10 }}>
+            <div className="kd-field">
+              <label htmlFor="sn-name">नाम</label>
+              <input id="sn-name" className="kd-input" autoComplete="name" maxLength={120} value={senderName} onChange={(e) => setSenderName(e.target.value)} />
             </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-6 text-xs sm:text-sm">
-              {/* Anti-spam bot trap (hidden honeypot) */}
-              <input
-                type="text"
-                name="website_hp"
-                value={honeypot}
-                onChange={(e) => setHoneypot(e.target.value)}
-                style={{ display: 'none', position: 'absolute', left: '-9999px' }}
-                tabIndex={-1}
-                autoComplete="off"
-                aria-hidden="true"
-              />
+            <div className="kd-field">
+              <label htmlFor="sn-phone">मोबाइल</label>
+              <input id="sn-phone" className="kd-input" type="tel" autoComplete="tel" maxLength={20} value={senderPhone} onChange={(e) => setSenderPhone(e.target.value)} />
+            </div>
+            <div className="kd-field">
+              <label htmlFor="sn-email">ईमेल</label>
+              <input id="sn-email" className="kd-input" type="email" autoComplete="email" maxLength={254} value={senderEmail} onChange={(e) => setSenderEmail(e.target.value)} />
+            </div>
+          </div>
+        </fieldset>
 
-              {/* SECTION 1: NEWS DETAILS */}
-              <div className="space-y-4">
-                <div className="flex items-center space-x-2 border-b border-slate-100 pb-2">
-                  <FileText className="w-4 h-4 text-red-600" />
-                  <h3 className="text-sm sm:text-base font-bold text-slate-900 font-kd-headline">
-                    1. खबर का मुख्य विवरण (News Details)
-                  </h3>
-                </div>
-
-                {/* Title */}
-                <div className="space-y-1.5">
-                  <label className="block font-bold text-slate-800">
-                    खबर का मुख्य शीर्षक (Headline) <span className="text-red-600">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    placeholder="उदा. लखनऊ-कानपुर हाईवे पर बड़ा हादसा, प्रशासन ने शुरू किया राहत कार्य..."
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-500 font-kd-body text-xs sm:text-sm"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  {/* Category */}
-                  <div className="space-y-1.5">
-                    <label className="block font-bold text-slate-800">खबर का विषय (Category)</label>
-                    <select
-                      value={category}
-                      onChange={(e) => setCategory(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-500 font-kd-body text-xs sm:text-sm"
-                    >
-                      <option value="national">देश / राष्ट्रीय</option>
-                      <option value="politics">राजनीति</option>
-                      <option value="state">राज्य व शहर समाचार</option>
-                      <option value="sports">खेल</option>
-                      <option value="business">व्यापार व रोजगार</option>
-                      <option value="tech">तकनीक</option>
-                    </select>
-                  </div>
-
-                  {/* Location */}
-                  <div className="space-y-1.5">
-                    <label className="block font-bold text-slate-800">
-                      घटना का स्थान (City / District) <span className="text-red-600">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={location}
-                      onChange={(e) => setLocation(e.target.value)}
-                      placeholder="उदा. वाराणसी, उत्तर प्रदेश"
-                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-500 font-kd-body text-xs sm:text-sm"
-                    />
-                  </div>
-
-                  {/* Incident Date */}
-                  <div className="space-y-1.5">
-                    <label className="block font-bold text-slate-800">घटना की तारीख (Date)</label>
-                    <input
-                      type="date"
-                      value={incidentDate}
-                      onChange={(e) => setIncidentDate(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-500 font-kd-body text-xs sm:text-sm"
-                    />
-                  </div>
-                </div>
-
-                {/* Description */}
-                <div className="space-y-1.5">
-                  <label className="block font-bold text-slate-800">
-                    पूरी खबर का विवरण (Detailed News Report) <span className="text-red-600">*</span>
-                  </label>
-                  <textarea
-                    rows={6}
-                    required
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    placeholder="घटना कब, कहाँ और कैसे हुई? कौन-कौन लोग शामिल हैं? चश्मदीदों या अधिकारियों का क्या कहना है? पूरी बात आसान शब्दों में लिखें..."
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl p-3.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-500 font-kd-body text-xs sm:text-sm leading-relaxed"
-                  />
-                </div>
-              </div>
-
-              {/* SECTION 2: IMAGES UPLOAD (2-3 IMAGES OPTION AS REQUESTED) */}
-              <div className="space-y-4 pt-2 border-t border-slate-100">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                  <div className="flex items-center space-x-2">
-                    <ImageIcon className="w-4 h-4 text-red-600" />
-                    <h3 className="text-sm sm:text-base font-bold text-slate-900 font-kd-headline">
-                      2. घटना से जुड़ी तस्वीरें (Upload 2-3 Images)
-                    </h3>
-                  </div>
-                  <span className="text-[11px] text-slate-500 font-mono">
-                    {images.length} / 3 तस्वीरें चुनी गईं
-                  </span>
-                </div>
-
-                <p className="text-xs text-slate-600 leading-relaxed">
-                  घटनास्थल, ज्ञापन, सरकारी आदेश या समस्या से जुड़ी <strong>अधिकतम 3 तस्वीरें</strong> अपलोड करें (प्रत्येक तस्वीर अधिकतम 5MB तक)।
-                </p>
-
-                {/* Upload Button & Previews */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  {images.map((imgSrc, idx) => (
-                    <div
-                      key={idx}
-                      className="relative rounded-2xl overflow-hidden border-2 border-red-500 shadow-sm aspect-[4/3] bg-slate-100 group"
-                    >
-                      <img src={imgSrc || 'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?w=800&auto=format&fit=crop&q=80'} alt={`Upload ${idx + 1}`} className="w-full h-full object-cover" />
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveImage(idx)}
-                        className="absolute top-2 right-2 p-1.5 rounded-full bg-slate-950/80 hover:bg-red-600 text-white transition cursor-pointer shadow-md"
-                        title="तस्वीर हटाएं"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                      <span className="absolute bottom-2 left-2 text-[10px] bg-slate-950/70 text-white px-2 py-0.5 rounded font-mono">
-                        फोटो {idx + 1}
-                      </span>
-                    </div>
-                  ))}
-
-                  {images.length < 3 && (
-                    <label className="border-2 border-dashed border-slate-300 hover:border-red-500 bg-slate-50 hover:bg-red-50/50 rounded-2xl p-6 flex flex-col items-center justify-center text-center cursor-pointer transition aspect-[4/3] group">
-                      <div className="w-10 h-10 rounded-full bg-red-100 text-red-600 flex items-center justify-center mb-2 group-hover:scale-110 transition">
-                        <Upload className="w-5 h-5" />
-                      </div>
-                      <span className="font-bold text-xs text-slate-800">तस्वीर अपलोड करें</span>
-                      <span className="text-[10px] text-slate-500 mt-1">JPG, PNG या WEBP</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        multiple
-                        onChange={handleImageFileChange}
-                        className="hidden"
-                      />
-                    </label>
-                  )}
-                </div>
-              </div>
-
-              {/* SECTION 3: VIDEO UPLOAD / LINK OPTION (STRICTLY AS REQUESTED) */}
-              <div className="space-y-3 pt-2 border-t border-slate-100">
-                <div className="flex items-center space-x-2 border-b border-slate-100 pb-2">
-                  <Video className="w-4 h-4 text-red-600" />
-                  <h3 className="text-sm sm:text-base font-bold text-slate-900 font-kd-headline">
-                    3. वीडियो फुटेज (Video Link)
-                  </h3>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-amber-50/80 border border-amber-200/90 text-amber-950 text-xs leading-relaxed space-y-1.5">
-                  <div className="flex items-center space-x-1.5 font-bold text-amber-900">
-                    <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-                    <span>वीडियो भेजने का आसान तरीका:</span>
-                  </div>
-                  <p>
-                    यदि आपके पास घटना का कोई वीडियो फुटेज है, तो उसे <strong>YouTube (Unlisted)</strong>, <strong>Google Drive</strong> या <strong>Zip फ़ाइल (WeTransfer/DropBox)</strong> में अपलोड करके उसका शेयर लिंक (URL) नीचे दिए गए बॉक्स में पेस्ट करें।
-                  </p>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="block font-bold text-slate-800">वीडियो शेयर लिंक (YouTube / Drive / Zip Link)</label>
-                  <div className="relative">
-                    <Link2 className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="url"
-                      value={videoUrl}
-                      onChange={(e) => setVideoUrl(e.target.value)}
-                      placeholder="https://youtu.be/... या https://drive.google.com/..."
-                      className="w-full bg-slate-50 border border-slate-300 rounded-xl pl-10 pr-4 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-500 font-kd-body text-xs sm:text-sm font-mono"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* SECTION 4: SENDER DETAILS & CONFIDENTIALITY */}
-              <div className="space-y-4 pt-2 border-t border-slate-100">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                  <div className="flex items-center space-x-2">
-                    <Lock className="w-4 h-4 text-red-600" />
-                    <h3 className="text-sm sm:text-base font-bold text-slate-900 font-kd-headline">
-                      4. प्रेषक की जानकारी एवं गोपनीयता (Reporter Information)
-                    </h3>
-                  </div>
-                  <span className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
-                    <ShieldCheck className="w-3.5 h-3.5" />
-                    <span>पूर्ण सुरक्षा</span>
-                  </span>
-                </div>
-
-                {/* Anonymous Checkbox */}
-                <label className="flex items-start space-x-3 p-3.5 rounded-2xl bg-slate-100/80 border border-slate-200 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={isAnonymous}
-                    onChange={(e) => setIsAnonymous(e.target.checked)}
-                    className="w-4 h-4 text-red-600 rounded border-slate-300 focus:ring-red-500 mt-0.5 cursor-pointer"
-                  />
-                  <div>
-                    <span className="font-bold text-xs sm:text-sm text-slate-900 block">
-                      मेरी पहचान 100% गोपनीय रखें (Keep my identity confidential)
-                    </span>
-                    <span className="text-[11px] text-slate-500 block mt-0.5">
-                      आपका नाम, फोन नंबर या पहचान किसी भी स्थिति में सार्वजनिक या किसी अधिकारी के साथ साझा नहीं की जाएगी।
-                    </span>
-                  </div>
-                </label>
-
-                {!isAnonymous && (
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
-                    {/* Name */}
-                    <div className="space-y-1.5">
-                      <label className="block font-bold text-slate-800">आपका नाम</label>
-                      <input
-                        type="text"
-                        value={senderName}
-                        onChange={(e) => setSenderName(e.target.value)}
-                        placeholder="उदा. राहुल शर्मा"
-                        className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-500 font-kd-body text-xs sm:text-sm"
-                      />
-                    </div>
-
-                    {/* Phone */}
-                    <div className="space-y-1.5">
-                      <label className="block font-bold text-slate-800">मोबाइल / व्हाट्सएप नंबर</label>
-                      <input
-                        type="tel"
-                        value={senderPhone}
-                        onChange={(e) => setSenderPhone(e.target.value)}
-                        placeholder="+91 98765 43210"
-                        className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-500 font-kd-body text-xs sm:text-sm"
-                      />
-                    </div>
-
-                    {/* Email */}
-                    <div className="space-y-1.5">
-                      <label className="block font-bold text-slate-800">ईमेल (ऐच्छिक)</label>
-                      <input
-                        type="email"
-                        value={senderEmail}
-                        onChange={(e) => setSenderEmail(e.target.value)}
-                        placeholder="name@example.com"
-                        className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-500 font-kd-body text-xs sm:text-sm"
-                      />
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {submitError && (
-                <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-                  {submitError}
-                </p>
-              )}
-              {/* SUBMIT BUTTON */}
-              <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row gap-3">
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-3.5 px-6 rounded-2xl transition cursor-pointer flex items-center justify-center space-x-2 shadow-lg disabled:opacity-50 text-xs sm:text-sm"
-                >
-                  {isSubmitting ? (
-                    <span className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full" />
-                  ) : (
-                    <Send className="w-4 h-4" />
-                  )}
-                  <span>{isSubmitting ? 'खबर भेजी जा रही है...' : 'संपादकीय डेस्क को खबर भेजें'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={onBackToHome}
-                  className="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3.5 px-6 rounded-2xl transition cursor-pointer text-xs sm:text-sm"
-                >
-                  रद्द करें
-                </button>
-              </div>
-
-              <div className="text-center text-[11px] text-slate-400 font-kd-meta">
-                आपातकालीन ब्रेकिंग न्यूज़ के लिए आप हमारे सीधे ईमेल{' '}
-                <a href={`mailto:${hf.contactEmail || 'khabridost.com@gmail.com'}`} className="text-red-600 underline font-mono">
-                  {hf.contactEmail || 'khabridost.com@gmail.com'}
-                </a>{' '}
-                पर भी संपर्क कर सकते हैं।
-              </div>
-            </form>
-          )}
+        {submitError && (
+          <p className="kd-field--wide kd-error" role="alert">
+            {submitError}
+          </p>
+        )}
+        <div className="kd-field--wide">
+          <button type="submit" className="kd-btn kd-btn--primary" disabled={isSubmitting}>
+            {isSubmitting ? 'भेज रहे हैं…' : 'ख़बर भेजें'}
+          </button>
         </div>
-      </div>
+      </form>
     </div>
   );
 };

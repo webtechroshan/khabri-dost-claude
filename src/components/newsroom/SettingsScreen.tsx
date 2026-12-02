@@ -1,3 +1,4 @@
+import { DEFAULT_HEADER_FOOTER_SETTINGS } from '../../data/portalDefaults';
 import React, { useState } from 'react';
 import { useNewsroom, PageHead, Field, Denied } from './context';
 import { CATEGORY_IDS } from '../../utils/routes';
@@ -256,6 +257,19 @@ export const SettingsScreen: React.FC<{ initialSection?: string }> = ({ initialS
               ))}
             </select>
           </Field>
+          <p className="kd-help kd-span">
+            Only text written or approved by the newsroom is shown on the site. The built-in drafts were written without legal review and
+            make promises (response times, a fact-check team) the newsroom may not keep: edit every line before saving. Text left identical to the draft is not shown.
+          </p>
+          {!(policies[policy] || '').trim() || policies[policy] === (DEFAULT_HEADER_FOOTER_SETTINGS.legalPolicies as Record<string, string> | undefined)?.[policy] ? (
+            <button
+              type="button"
+              className="kd-btn kd-btn--secondary kd-btn--sm"
+              onClick={() => set({ legalPolicies: { ...policies, [policy]: ((DEFAULT_HEADER_FOOTER_SETTINGS.legalPolicies as Record<string, string> | undefined)?.[policy] || '') } } as any)}
+            >
+              Start from the unreviewed draft
+            </button>
+          ) : null}
           <Field label="Text" id="s-policytext" help={`${(policies[policy] || '').length} characters`}>
             <textarea
               id="s-policytext"
