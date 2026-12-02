@@ -56,9 +56,6 @@ import {
   DEFAULT_HEADLINE_STYLING_CONFIG,
   DEFAULT_LINK_STYLING_CONFIG,
   DEFAULT_TRENDING_CONFIG,
-  INITIAL_MEDIA_ASSETS,
-  INITIAL_LIVE_BLOGS,
-  INITIAL_CONTACT_INQUIRIES,
 } from '../data/portalDefaults';
 
 interface UseNewsPortalDataOptions {
@@ -191,7 +188,7 @@ export function useNewsPortalData({ user, isAdmin, isStaff, isEditor = false, cu
       const saved = localStorage.getItem('kd_media_assets');
       if (saved) return JSON.parse(saved);
     } catch {}
-    return INITIAL_MEDIA_ASSETS;
+    return [];
   });
 
   // Editorial team: Firestore `staff` collection (administrators only).
@@ -212,18 +209,12 @@ export function useNewsPortalData({ user, isAdmin, isStaff, isEditor = false, cu
       const saved = localStorage.getItem('kd_live_blogs');
       if (saved) return JSON.parse(saved);
     } catch {}
-    return INITIAL_LIVE_BLOGS;
+    return [];
   });
   const [activeLiveBlog, setActiveLiveBlog] = useState<LiveBlogEvent | null>(null);
 
-  // Contact Desk Inquiries
-  const [contactInquiries, setContactInquiries] = useState<ContactInquiry[]>(() => {
-    try {
-      const saved = localStorage.getItem('kd_contact_inquiries');
-      if (saved) return JSON.parse(saved);
-    } catch {}
-    return INITIAL_CONTACT_INQUIRIES;
-  });
+  // Contact Desk Inquiries (loaded from Firestore for editors; never cached in the browser)
+  const [contactInquiries, setContactInquiries] = useState<ContactInquiry[]>([]);
 
   // Reader news submissions (Firestore; editors only).
   const [citizenSubmissions, setCitizenSubmissions] = useState<CitizenNewsSubmission[]>([]);
@@ -521,9 +512,6 @@ export function useNewsPortalData({ user, isAdmin, isStaff, isEditor = false, cu
       const updated = prev.map((i) =>
         i.id === id ? { ...i, status, adminNotes: adminNotes !== undefined ? adminNotes : i.adminNotes } : i
       );
-      try {
-        localStorage.setItem('kd_contact_inquiries', JSON.stringify(updated));
-      } catch {}
       return updated;
     });
     updateContactInquiryStatus(id, status, adminNotes).catch(() => {});
@@ -533,9 +521,6 @@ export function useNewsPortalData({ user, isAdmin, isStaff, isEditor = false, cu
     deleteContactInquiry(id).catch(() => {});
     setContactInquiries((prev) => {
       const updated = prev.filter((i) => i.id !== id);
-      try {
-        localStorage.setItem('kd_contact_inquiries', JSON.stringify(updated));
-      } catch {}
       return updated;
     });
   };

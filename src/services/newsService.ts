@@ -27,12 +27,9 @@ import {
   AuthorProfile,
 } from '../types/news';
 import { staffDocId } from '../utils/roles';
-import { INITIAL_NEWS } from '../data/seedNews';
-import { DEMO_CONTENT, mergeNewest } from '../utils/articleVisibility';
+import { mergeNewest } from '../utils/articleVisibility';
 import {
   DEFAULT_PORTAL_SETTINGS,
-  INITIAL_MEDIA_ASSETS,
-  INITIAL_LIVE_BLOGS,
 } from '../data/portalDefaults';
 
 const ARTICLES_COLLECTION = 'articles';
@@ -77,9 +74,10 @@ export function subscribeToArticles(
   // Staff: live listener (editors see changes from colleagues at once).
   const ordered =
     scope === 'all'
-      ? query(colRef, orderBy('createdAt', 'desc'), limit(1000))
-      : query(colRef, where('authorUid', '==', scope.authorUid), limit(500));
-  const fallback = scope === 'all' ? query(colRef, limit(1000)) : null;
+      ? // Each document is a billed read every time the newsroom opens; older articles are found through search.
+        query(colRef, orderBy('createdAt', 'desc'), limit(200))
+      : query(colRef, where('authorUid', '==', scope.authorUid), limit(200));
+  const fallback = scope === 'all' ? query(colRef, limit(200)) : null;
 
   let unsub = () => {};
   const listen = (q: ReturnType<typeof query>, isFallback: boolean) => {
@@ -153,10 +151,10 @@ function pollPublicArticles(onArticles: (a: NewsArticle[]) => void, onError?: (e
     last = Date.now();
     try {
       const items = await fetchPublicArticles();
-      if (!stopped) onArticles(items.length === 0 && DEMO_CONTENT ? INITIAL_NEWS : items);
+      if (!stopped) onArticles(items);
     } catch (e: any) {
       if (stopped) return;
-      onArticles(DEMO_CONTENT ? INITIAL_NEWS : []);
+      onArticles([]);
       onError?.(e);
       console.warn('Articles could not be loaded:', e?.code || e);
     }
@@ -378,12 +376,7 @@ export function subscribeToContactInquiries(
       snapshot.forEach((docSnap) => {
         items.push(docSnap.data() as ContactInquiry);
       });
-      if (items.length > 0) {
-        try {
-          localStorage.setItem('kd_contact_inquiries', JSON.stringify(items));
-        } catch {}
-        onInquiries(items);
-      }
+      onInquiries(items);
     },
     (err) => {
       console.warn('Inquiries subscription error (falling back to local):', err);
@@ -419,15 +412,6 @@ export async function updateContactInquiryStatus(
     updatePayload.adminNotes = adminNotes;
   }
 
-  // Update local storage cache immediately
-  try {
-    const saved = localStorage.getItem('kd_contact_inquiries');
-    if (saved) {
-      const list: ContactInquiry[] = JSON.parse(saved);
-      const updated = list.map((i) => (i.id === inquiryId ? { ...i, ...updatePayload } : i));
-      localStorage.setItem('kd_contact_inquiries', JSON.stringify(updated));
-    }
-  } catch {}
 
   try {
     const docRef = doc(db, INQUIRIES_COLLECTION, inquiryId);
@@ -441,14 +425,6 @@ export async function updateContactInquiryStatus(
  * Delete contact inquiry from Firestore and local cache.
  */
 export async function deleteContactInquiry(inquiryId: string): Promise<void> {
-  try {
-    const saved = localStorage.getItem('kd_contact_inquiries');
-    if (saved) {
-      const list: ContactInquiry[] = JSON.parse(saved);
-      const updated = list.filter((i) => i.id !== inquiryId);
-      localStorage.setItem('kd_contact_inquiries', JSON.stringify(updated));
-    }
-  } catch {}
 
   try {
     const docRef = doc(db, INQUIRIES_COLLECTION, inquiryId);
@@ -497,7 +473,7 @@ export function subscribeMediaAssets(
             return;
           }
         } catch {}
-        callback(INITIAL_MEDIA_ASSETS);
+        callback([]);
       }
     },
     (err) => {
@@ -509,7 +485,7 @@ export function subscribeMediaAssets(
           return;
         }
       } catch {}
-      callback(INITIAL_MEDIA_ASSETS);
+      callback([]);
     }
   );
 }
@@ -520,7 +496,7 @@ export function subscribeMediaAssets(
 export async function saveMediaAsset(media: MediaAsset): Promise<void> {
   try {
     const saved = localStorage.getItem('kd_media_assets');
-    const list: MediaAsset[] = saved ? JSON.parse(saved) : INITIAL_MEDIA_ASSETS;
+    const list: MediaAsset[] = saved ? JSON.parse(saved) : [];
     const updated = [media, ...list.filter((m) => m.id !== media.id)];
     localStorage.setItem('kd_media_assets', JSON.stringify(updated));
   } catch {}
@@ -625,7 +601,7 @@ export function subscribeLiveBlogs(
             return;
           }
         } catch {}
-        callback(INITIAL_LIVE_BLOGS);
+        callback([]);
       }
     },
     (err) => {
@@ -637,7 +613,7 @@ export function subscribeLiveBlogs(
           return;
         }
       } catch {}
-      callback(INITIAL_LIVE_BLOGS);
+      callback([]);
     }
   );
 }

@@ -32,3 +32,24 @@ describe('filterArticles', () => {
     expect(filterArticles(items, { date: '2026-11-29' }).map((a) => a.id)).toEqual(['b']);
   });
 });
+
+import { mergeFresh } from '../../server/content';
+import { buildSitemap } from '../../server/seo';
+
+describe('cache refresh after an edit', () => {
+  it('keeps older articles, replaces the newest part, drops one that was unpublished', () => {
+    const old = [art({ id: 'a', createdAt: '2026-12-03T10:00:00Z' }), art({ id: 'gone', createdAt: '2026-12-03T09:00:00Z' }), art({ id: 'b', createdAt: '2026-12-01T00:00:00Z' })];
+    const fresh = [art({ id: 'new', createdAt: '2026-12-03T11:00:00Z' }), art({ id: 'a', title: 'सुधरा', createdAt: '2026-12-03T10:00:00Z' }), art({ id: 'c', createdAt: '2026-12-02T00:00:00Z' })];
+    const out = mergeFresh(fresh, old);
+    expect(out.map((x) => x.id)).toEqual(['new', 'a', 'c', 'b']);
+    expect(out[1].title).toBe('सुधरा');
+  });
+});
+
+describe('sitemap sub-categories', () => {
+  it('lists only state pages that have articles', () => {
+    const xml = buildSitemap([art({ id: 'x', category: 'state', subcategory: 'bihar' })]);
+    expect(xml).toContain('/category/state/bihar<');
+    expect(xml).not.toContain('/category/state/up<');
+  });
+});

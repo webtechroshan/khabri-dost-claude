@@ -131,6 +131,10 @@ export async function resolvePage(pathname: string, search: string): Promise<Pag
       };
     }
   }
+  if (route.page === 'category' && route.sub) {
+    const any = (await listPublishedArticles()).some((a) => a.category === route.value && a.subcategory === route.sub);
+    if (!any) head = { ...head, robots: 'noindex, follow' };
+  }
   if (route.page === 'team') head = { ...head, description: `${SITE_NAME} की संपादकीय टीम: रिपोर्टर और संपादक।` };
   return { ...page, head };
 }
@@ -199,7 +203,10 @@ export function buildSitemap(articles: PublicArticle[]): string {
   const urls: Array<{ loc: string; lastmod: string }> = [
     { loc: `${siteUrl()}/`, lastmod: articles[0]?.updatedAt ? day(articles[0].updatedAt) : now },
     ...CATEGORY_IDS.filter((c) => c !== 'trending').map((c) => ({ loc: `${siteUrl()}/category/${c}`, lastmod: now })),
-    ...Object.entries(SUBCATEGORIES).flatMap(([c, subs]) => subs.map((s) => ({ loc: `${siteUrl()}/category/${c}/${s.id}`, lastmod: now }))),
+    // Only sub-category pages that have articles (empty ones would look thin to search engines).
+    ...Object.entries(SUBCATEGORIES).flatMap(([c, subs]) =>
+      subs.filter((s) => articles.some((a) => a.category === c && a.subcategory === s.id)).map((s) => ({ loc: `${siteUrl()}/category/${c}/${s.id}`, lastmod: now }))
+    ),
     ...['/live', '/epaper', '/archive', '/about', '/team', '/contact', '/submit-news', ...Object.values(POLICY_PATHS)].map((p) => ({
       loc: `${siteUrl()}${p}`,
       lastmod: now,

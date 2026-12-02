@@ -33,7 +33,7 @@ Design blueprint and reports: `docs/design-blueprint/` (start with `00_START_HER
   Ad code goes through `AdCode` / `AdPlacement`.
 - Public views receive only `isArticlePubliclyVisible()` articles; public Firestore queries filter `status == "published"`.
 - No fabricated content in defaults: no sample articles, people, numbers, credentials, ad IDs or registration
-  details. Sample data only behind `VITE_DEMO_CONTENT=true`.
+  details. The app ships no sample data; local preview articles live only in the emulator seed scripts.
 - Never store secrets in the `settings` collection (public-read).
 - Styling: tokens and components in `src/index.css`; light theme only; Noto Sans Devanagari + Noto Sans;
   Devanagari line-height ≥ 1.3 headings / ≥ 1.6 body; no text under 12px; one H1 per page.

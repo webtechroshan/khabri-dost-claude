@@ -69,7 +69,7 @@ export function registerListingRoutes(app: Express) {
   });
 
   // The newsroom calls this after publishing, unpublishing or deleting so listings, sitemaps and RSS update.
-  app.post('/api/content/changed', requireRole('staff'), rateLimiter(30, 60_000), (_req: Request, res: Response) => {
+  app.post('/api/content/changed', requireRole('editor'), rateLimiter(30, 60_000), (_req: Request, res: Response) => {
     clearContentCache();
     res.json({ ok: true });
   });
