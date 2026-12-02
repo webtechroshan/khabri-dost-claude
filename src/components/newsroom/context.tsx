@@ -21,9 +21,9 @@ export interface NewsroomData {
   updateMedia: (m: Partial<MediaAsset> & { id: string }) => void;
   deleteMedia: (id: string) => void;
   liveBlogs: LiveBlogEvent[];
-  addLiveBlog: (b: LiveBlogEvent) => void;
-  updateLiveBlog: (b: LiveBlogEvent) => void;
-  deleteLiveBlog: (id: string) => void;
+  addLiveBlog: (b: LiveBlogEvent) => Promise<void>;
+  updateLiveBlog: (b: LiveBlogEvent) => Promise<void>;
+  deleteLiveBlog: (id: string) => Promise<void>;
   staff: EditorialUser[];
   addStaff: (u: Omit<EditorialUser, 'id' | 'joinedAt'>) => void;
   updateStaff: (u: Partial<EditorialUser> & { id: string }) => void;

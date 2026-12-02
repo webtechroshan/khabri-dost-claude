@@ -492,19 +492,20 @@ export function useNewsPortalData({ user, isAdmin, isStaff, isEditor = false, cu
   };
 
   // Live Blogs
-  const handleAddLiveBlog = (newBlog: LiveBlogEvent) => {
-    setLiveBlogs((prev) => [newBlog, ...prev]);
-    saveLiveBlogRecord(newBlog).catch(() => {});
+  // Live blogs: the promise rejects when Firestore refused the write (the newsroom shows the error).
+  const handleAddLiveBlog = async (newBlog: LiveBlogEvent) => {
+    await saveLiveBlogRecord(newBlog);
+    setLiveBlogs((prev) => [newBlog, ...prev.filter((b) => b.id !== newBlog.id)]);
   };
 
-  const handleUpdateLiveBlog = (updatedBlog: LiveBlogEvent) => {
+  const handleUpdateLiveBlog = async (updatedBlog: LiveBlogEvent) => {
+    await updateLiveBlogRecord(updatedBlog);
     setLiveBlogs((prev) => prev.map((b) => (b.id === updatedBlog.id ? updatedBlog : b)));
-    updateLiveBlogRecord(updatedBlog).catch(() => {});
   };
 
-  const handleDeleteLiveBlog = (id: string) => {
+  const handleDeleteLiveBlog = async (id: string) => {
+    await deleteLiveBlogRecord(id);
     setLiveBlogs((prev) => prev.filter((b) => b.id !== id));
-    deleteLiveBlogRecord(id).catch(() => {});
   };
 
   // Inquiries

@@ -183,6 +183,48 @@ for (const width of [1366, 390]) {
       await r.close();
     }
 
+    // Live coverage: start one, post an update, and readers see it on /live.
+    await go(p, 'Live coverage');
+    const liveTitle = `परीक्षण लाइव ${Date.now() % 100000}`;
+    if (!(await p.isVisible('#lv-title'))) await p.click('.kd-live-admin__new summary');
+    await p.fill('#lv-title', liveTitle);
+    await p.click('button:has-text("Start live coverage")');
+    expect(await noticeMatches(p, /Live coverage started/), 'admin: start live coverage');
+    await p.fill('#up-content', 'परीक्षण लाइव अपडेट का पाठ।');
+    await p.click('button:has-text("Post update")');
+    expect(await noticeMatches(p, /Update posted/), 'admin: post a live update');
+    {
+      const r = await browser.newPage();
+      await r.goto(BASE + '/live');
+      expect(
+        await r.waitForFunction((t) => document.body.textContent.includes('परीक्षण लाइव अपडेट का पाठ।') || document.body.textContent.includes(t), liveTitle, { timeout: 10000 }).then(() => true).catch(() => false),
+        'reader: /live shows the new coverage'
+      );
+      await r.close();
+    }
+
+    // E-paper: upload a small PDF as a draft, publish it, and readers can open it on /epaper.
+    await go(p, 'Media');
+    await p.click('.kd-tabs [role="tab"]:has-text("E-paper")');
+    await p.fill('#ep-name', 'परीक्षण संस्करण');
+    const pdf = '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Count 0/Kids[]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n';
+    await p.setInputFiles('#ep-file', { name: 'test-edition.pdf', mimeType: 'application/pdf', buffer: Buffer.from(pdf) });
+    await p.click('button:has-text("Upload PDF")');
+    expect(await noticeMatches(p, /uploaded as a draft/), 'admin: upload an e-paper PDF');
+    await p.click('.kd-table__actions button:has-text("Publish")');
+    expect(await noticeMatches(p, /Edition published/), 'admin: publish the e-paper edition');
+    {
+      const r = await browser.newPage();
+      await r.goto(BASE + '/epaper');
+      const href = await r.waitForSelector('a:has-text("PDF पढ़ें")', { timeout: 10000 }).then((el) => el.getAttribute('href')).catch(() => '');
+      expect(/^\/uploads\/epaper\/.+\.pdf$/.test(href || ''), `reader: /epaper links the uploaded PDF (${href})`);
+      if (href) {
+        const pr = await r.request.get(BASE + href);
+        expect(pr.ok() && (pr.headers()['content-type'] || '').includes('pdf'), 'reader: the PDF is served');
+      }
+      await r.close();
+    }
+
     // Staff search by name.
     await go(p, 'Users & roles');
     await p.fill('#u-find', 'New Member');

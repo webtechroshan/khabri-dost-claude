@@ -1,34 +1,14 @@
 import React, { useState } from 'react';
-import { useNewsroom, PageHead, Denied } from './context';
-import { LiveNewsManagerTab } from '../admin/LiveNewsManagerTab';
+import { PageHead } from './context';
 import { MediaLibrary } from './MediaLibrary';
-import { EPaperSettingsTab } from '../admin/EPaperSettingsTab';
-import type { PortalSettings } from '../../types/news';
+import { EPaperManager } from './EPaperManager';
+import { LiveManager } from './LiveManager';
 
-/** Live coverage: the existing live-blog manager inside the new shell. */
-export const LiveScreen: React.FC = () => {
-  const { liveBlogs, addLiveBlog, updateLiveBlog, deleteLiveBlog, settings, me } = useNewsroom();
-  // Live updates are public as soon as they are saved, so only editors manage them.
-  if (!me.isEditor) return <Denied what="managing live coverage" />;
-  return (
-    <div className="kd-nr__page">
-      <PageHead title="Live coverage" sub="Live blogs appear at /live while they are marked live." />
-      <div className="kd-embed">
-        <LiveNewsManagerTab
-          liveBlogs={liveBlogs}
-          onAddLiveBlog={addLiveBlog}
-          onUpdateLiveBlog={updateLiveBlog}
-          onDeleteLiveBlog={deleteLiveBlog}
-          portalSettings={settings}
-        />
-      </div>
-    </div>
-  );
-};
+/** Live coverage (editors). */
+export const LiveScreen: React.FC = () => <LiveManager />;
 
-/** Media: image library and the e-paper edition. */
+/** Media: image library and the e-paper editions. */
 export const MediaScreen: React.FC = () => {
-  const { settings, saveSettings, me, notify } = useNewsroom();
   const [tab, setTab] = useState<'library' | 'epaper'>('library');
   return (
     <div className="kd-nr__page">
@@ -41,23 +21,7 @@ export const MediaScreen: React.FC = () => {
           E-paper
         </button>
       </div>
-      <div className="kd-embed">
-        {tab === 'library' && <MediaLibrary />}
-        {tab === 'epaper' &&
-          (me.isEditor ? (
-            <EPaperSettingsTab
-              settings={settings}
-              onChange={(updated: PortalSettings) =>
-                saveSettings({ epaperSettings: updated.epaperSettings }).then(
-                  () => notify('E-paper saved.'),
-                  () => notify('Could not save the e-paper settings.', 'error')
-                )
-              }
-            />
-          ) : (
-            <Denied what="changing the e-paper" />
-          ))}
-      </div>
+      {tab === 'library' ? <MediaLibrary /> : <EPaperManager />}
     </div>
   );
 };

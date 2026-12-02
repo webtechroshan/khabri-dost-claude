@@ -646,65 +646,16 @@ export function subscribeLiveBlogs(
  * Save new live blog event to Firestore.
  */
 export async function saveLiveBlogRecord(blog: LiveBlogEvent): Promise<void> {
-  try {
-    const saved = localStorage.getItem('kd_live_blogs');
-    const list: LiveBlogEvent[] = saved ? JSON.parse(saved) : INITIAL_LIVE_BLOGS;
-    const updated = [blog, ...list.filter((b) => b.id !== blog.id)];
-    localStorage.setItem('kd_live_blogs', JSON.stringify(updated));
-  } catch {}
-
-  try {
-    const docRef = doc(db, LIVE_BLOGS_COLLECTION, blog.id);
-    await setDoc(docRef, blog);
-  } catch (err) {
-    console.warn('Saved live blog locally, Firestore sync pending:', err);
-  }
+  // Firestore rejects undefined fields; the error reaches the newsroom so nothing looks saved when it is not.
+  await setDoc(doc(db, LIVE_BLOGS_COLLECTION, blog.id), JSON.parse(JSON.stringify(blog)));
 }
 
-/**
- * Update live blog event (e.g. append updates, toggle isLive).
- */
-export async function updateLiveBlogRecord(
-  blogUpdate: Partial<LiveBlogEvent> & { id: string }
-): Promise<void> {
-  try {
-    const saved = localStorage.getItem('kd_live_blogs');
-    if (saved) {
-      const list: LiveBlogEvent[] = JSON.parse(saved);
-      const updated = list.map((b) =>
-        b.id === blogUpdate.id ? { ...b, ...blogUpdate } : b
-      );
-      localStorage.setItem('kd_live_blogs', JSON.stringify(updated));
-    }
-  } catch {}
-
-  try {
-    const docRef = doc(db, LIVE_BLOGS_COLLECTION, blogUpdate.id);
-    await updateDoc(docRef, blogUpdate as any);
-  } catch (err) {
-    console.warn('Updated live blog locally, Firestore sync pending:', err);
-  }
+export async function updateLiveBlogRecord(blog: LiveBlogEvent): Promise<void> {
+  await setDoc(doc(db, LIVE_BLOGS_COLLECTION, blog.id), JSON.parse(JSON.stringify(blog)));
 }
 
-/**
- * Delete live blog event from Firestore and local cache.
- */
 export async function deleteLiveBlogRecord(blogId: string): Promise<void> {
-  try {
-    const saved = localStorage.getItem('kd_live_blogs');
-    if (saved) {
-      const list: LiveBlogEvent[] = JSON.parse(saved);
-      const updated = list.filter((b) => b.id !== blogId);
-      localStorage.setItem('kd_live_blogs', JSON.stringify(updated));
-    }
-  } catch {}
-
-  try {
-    const docRef = doc(db, LIVE_BLOGS_COLLECTION, blogId);
-    await deleteDoc(docRef);
-  } catch (err) {
-    console.warn('Deleted live blog locally, Firestore sync pending:', err);
-  }
+  await deleteDoc(doc(db, LIVE_BLOGS_COLLECTION, blogId));
 }
 
 /**
