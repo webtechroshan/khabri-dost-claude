@@ -65,6 +65,8 @@ for (const path of PAGES) {
         pager: !!document.querySelector('.kd-pager'),
         timeline: document.querySelectorAll('.kd-timeline__item').length,
         tickerAnim: getComputedStyle(document.querySelector('.kd-ticker__track') || document.body).animationName,
+        tickerSecs: [...document.querySelectorAll('.kd-ticker__track')].map((t) => parseFloat(t.style.animationDuration) / Math.max(1, t.querySelectorAll('.kd-ticker__list:not([aria-hidden]) li').length)),
+        trending: !!document.querySelector('.kd-ticker--trending'),
         subOn: document.querySelector('.kd-subnav a[aria-current="page"]')?.textContent || '',
         cards: document.querySelectorAll('.kd-main-col li').length,
         bg: getComputedStyle(document.body).backgroundColor,
@@ -87,6 +89,8 @@ for (const path of PAGES) {
     expect(!path.startsWith('/article/') || m.articleTitle, 'article page did not render the article');
     if (path === '/live') expect(m.timeline === 2, `live: ${m.timeline} timeline updates (expected 2)`);
     if (path === '/') expect(m.tickerAnim === 'kd-ticker', `home: ticker is not scrolling (${m.tickerAnim})`);
+    // Two tickers on the home page; trending scrolls slower per headline than breaking/latest.
+    if (path === '/') expect(m.trending && m.tickerSecs.length === 2 && m.tickerSecs[1] > m.tickerSecs[0], `home: breaking + slower trending ticker expected (${m.tickerSecs})`);
     if (path === '/category/state/up') expect(m.subOn === 'उत्तर प्रदेश', `state/up: selected sub-category chip "${m.subOn}"`);
     expect(!path.includes('page=2') || (m.pager && m.cards > 0), `page 2: pager ${m.pager}, ${m.cards} stories`);
     expect(m.bg === 'rgb(255, 255, 255)', `body background ${m.bg} (light theme expected)`);
