@@ -46,3 +46,14 @@ describe('Discover checks', () => {
     expect(c.map((x) => x.ok)).toEqual([false, true, true]);
   });
 });
+
+import { legacyToHtml } from '../../src/components/newsroom/BodyEditor';
+
+describe('legacy article text', () => {
+  it('turns old Markdown into HTML and leaves HTML alone', () => {
+    expect(legacyToHtml('## शीर्षक\n\n**ज़रूरी** बात <b>\n\n- एक\n- दो')).toBe(
+      '<h2>शीर्षक</h2><p><strong>ज़रूरी</strong> बात &lt;b&gt;</p><ul><li>एक</li><li>दो</li></ul>'
+    );
+    expect(legacyToHtml('<p>पहले से HTML</p>')).toBe('<p>पहले से HTML</p>');
+  });
+});

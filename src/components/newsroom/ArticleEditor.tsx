@@ -3,7 +3,7 @@ import { profileGaps } from './ProfileScreen';
 import { fetchAuthorProfile } from '../../services/newsService';
 import type { MediaAsset } from '../../types/news';
 import { uploadImage } from '../../utils/imageUpload';
-import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNewsroom, PageHead, Field, StatusPill, fmtDate, STATUS_LABELS } from './context';
 import { categoryLabel } from '../site/format';
 import { CATEGORY_IDS } from '../../utils/routes';
@@ -12,7 +12,7 @@ import type { NewsArticle, NewsCategory } from '../../types/news';
 import type { ScreenId } from './NewsroomApp';
 import { authFetch } from '../../utils/authFetch';
 
-const VisualEditor = lazy(() => import('../admin/WordPressVisualEditor').then((m) => ({ default: m.WordPressVisualEditor })));
+import { BodyEditor } from './BodyEditor';
 
 type Draft = Partial<NewsArticle> & { title: string; content: string; summary: string; category: NewsCategory };
 
@@ -325,9 +325,7 @@ export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg
               <span className="kd-field__label" id="ed-body-label">
                 Body
               </span>
-              <Suspense fallback={<div className="kd-skel" style={{ height: 320 }} />}>
-                <VisualEditor value={d.content} onChange={(v) => set('content', v)} mediaLibrary={media} minHeightPx={360} />
-              </Suspense>
+              <BodyEditor value={d.content} onChange={(v) => set('content', v)} labelledBy="ed-body-label" notify={notify} />
               {errors.content && (
                 <span className="kd-field__err" role="alert">
                   {errors.content}

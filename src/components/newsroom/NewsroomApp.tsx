@@ -155,9 +155,9 @@ export const NewsroomApp: React.FC<Props> = ({ initialScreen, onClose, onSignOut
           <span className="kd-nr__who">
             {me.name} · {ROLE_LABELS[me.role as keyof typeof ROLE_LABELS] || me.role}
           </span>
-          <button type="button" className="kd-btn kd-btn--ghost kd-btn--sm" onClick={() => mayLeave() && onClose()} title="Back to the website">
+          <button type="button" className="kd-btn kd-btn--ghost kd-btn--sm" onClick={() => mayLeave() && onClose()} title="Back to the website" aria-label="Back to the website">
             <ExternalLink size={16} aria-hidden="true" />
-            <span>Site</span>
+            <span className="kd-nr__site-label">Site</span>
           </button>
           <button type="button" className="kd-iconbtn" onClick={() => mayLeave() && onSignOut()} aria-label="Sign out" title="Sign out">
             <LogOut size={18} />
