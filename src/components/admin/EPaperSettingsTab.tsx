@@ -24,7 +24,6 @@ import { PortalSettings, EPaperSettings } from '../../types/news';
 import { EPaperEditionRecord } from '../../types/epaper';
 import { DEFAULT_EPAPER_SETTINGS } from '../../data/portalDefaults';
 import { getKolkataDateString, formatHindiNewspaperDate } from '../../utils/epaperEngine';
-import { EPaperReader } from '../EPaperReader';
 import { authFetch } from '../../utils/authFetch';
 
 interface EPaperSettingsTabProps {
@@ -652,7 +651,7 @@ export const EPaperSettingsTab: React.FC<EPaperSettingsTabProps> = ({
                     type="button"
                     onClick={() => setPreviewEdition(ed)}
                     className="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition cursor-pointer"
-                    title="Preview in EPaperReader"
+                    title="Preview the PDF"
                   >
                     <Eye className="w-4 h-4" />
                   </button>
@@ -921,7 +920,7 @@ export const EPaperSettingsTab: React.FC<EPaperSettingsTabProps> = ({
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-400">
-                    Publication Date: {previewEdition.date} • {previewEdition.pageCount || 15} Pages
+                    Publication Date: {previewEdition.date} • {previewEdition.pageCount ? `${previewEdition.pageCount} pages` : 'pages unknown'}
                   </p>
                 </div>
               </div>
@@ -949,13 +948,10 @@ export const EPaperSettingsTab: React.FC<EPaperSettingsTabProps> = ({
 
             {/* Live Interactive EPaperReader */}
             <div className="flex-1 overflow-hidden">
-              <EPaperReader
-                pdfUrl={previewEdition.pdfUrl || epaperConfig.customPdfUrl || ''}
-                totalPages={previewEdition.pageCount || 15}
-                editionTitle={previewEdition.editionName}
-                dateString={previewEdition.date}
-                allowDownload={epaperConfig.allowDownload !== false}
-                allowPrint={epaperConfig.allowPrint !== false}
+              <iframe
+                src={previewEdition.pdfUrl || epaperConfig.customPdfUrl || ''}
+                title={`PDF preview: ${previewEdition.editionName}`}
+                style={{ width: '100%', height: '100%', border: 0, background: '#fff' }}
               />
             </div>
           </div>

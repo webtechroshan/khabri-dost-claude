@@ -119,15 +119,6 @@ function NewsPortalMain() {
   } = useNewsPortalData({ user, isAdmin, isStaff, isEditor, currentCategory, liveRealtime: isStaff || currentView === 'live-feed' });
 
   // Open Admin Backend helper
-  const openAdminStudio = (tab: string = 'dashboard') => {
-    let targetTab = tab;
-    if (tab === 'header' || tab === 'footer') targetTab = 'header_footer';
-    else if (tab === 'ads') targetTab = 'monetization';
-    else if (tab === 'mobile') targetTab = 'mobile_sidebar';
-    setAdminInitialTab(targetTab);
-    setShowAdminBackend(true);
-  };
-
   // Typography is fixed by the design system (src/index.css): Noto Sans Devanagari + Noto Sans.
   // Older saved font choices in settings are intentionally ignored.
 
@@ -563,14 +554,7 @@ function NewsPortalMain() {
           }}
         />
       ) : currentView === 'epaper' ? (
-        <EPaperPageView
-          onBackToHome={handleBackToHome}
-          portalSettings={portalSettings}
-          articles={articles}
-          onSelectArticle={handleSelectArticle}
-          onOpenAdminSettings={isAdmin ? () => openAdminStudio('epaper') : undefined}
-          isAdmin={isAdmin}
-        />
+        <EPaperPageView portalSettings={portalSettings} />
       ) : (
         <HomeView
           articles={articles}

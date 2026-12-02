@@ -1467,6 +1467,26 @@ a.kd-kicker:hover {
   border: 1px solid var(--kd-line);
 }
 
+.kd-epaper__frame {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .kd-epaper__frame {
+    display: block;
+    margin-top: 16px;
+    border: 1px solid var(--kd-line);
+    border-radius: var(--kd-r3);
+    overflow: hidden;
+  }
+  .kd-epaper__frame iframe {
+    display: block;
+    width: 100%;
+    height: 80vh;
+    border: 0;
+    background: #fff;
+  }
+}
+
 /* ---------- Footer ---------- */
 .kd-foot {
   margin-top: 48px;
