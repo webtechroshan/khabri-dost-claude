@@ -23,9 +23,9 @@ Hosting target: a VPS (Hostinger was planned). **Nothing has been deployed by Cl
 
 ---
 
-## 2. Current state (verified 1 December 2026)
+## 2. Current state (verified 2 December 2026)
 
-Nine pull requests are open as a **stack** (each one is based on the one before; merge them in order).
+Fourteen pull requests are open as a **stack** (each one is based on the one before; merge them in order).
 GitHub retargets each to `main` when the one below it is merged. CI was green on each PR it had finished at the time of writing.
 
 | PR | Branch | What |
@@ -39,8 +39,13 @@ GitHub retargets each to `main` when the one below it is merged. CI was green on
 | #8 | `claude/deploy-monitoring` | `docs/DEPLOYMENT.md`; browser and server errors logged as JSON lines |
 | #9 | `claude/newsroom-tools` | Unsaved-changes guard, only-my-articles, bulk publish/unpublish/delete, staff search |
 | #10 | `claude/live-archive-redesign` | Live timeline + `LiveBlogPosting` JSON-LD; archive by date |
+| #11 | `claude/handoff-update` | Docs: handoff after #3–#10 |
+| #12 | `claude/media-uploads` | Image uploads (WebP 480/960/1600, `srcset`) to `UPLOAD_DIR`; new media library (old one had stock photos); server staff routes now testable on emulators; the role lookup no longer calls production Firestore during tests |
+| #13 | `claude/pages-redesign` | Policy, About, Contact, Grievance and Submit-news pages redesigned; unreviewed policy drafts no longer shown |
+| #14 | `claude/epaper-redesign` | E-paper page redesigned; old reader and clipping tool removed |
+| #15 | `claude/handoff-final` | This handoff |
 
-Latest local results (top of the stack): typecheck ✓ · **98 unit** ✓ · build ✓ · **19 rules** ✓ · browser matrix **3,038/3,038** on the production build with CSP enforced ✓ · newsroom + reader-forms test ✓ · scheduler end-to-end ✓.
+Latest local results (top of the stack): typecheck ✓ · **105 unit** ✓ · build ✓ · **19 rules** ✓ · browser matrix **3,374/3,374** (20 pages × 14 widths) on the production build with CSP enforced ✓ · newsroom test (incl. image upload, bulk actions, unsaved guard) ✓ · reader forms (newsletter, contact, news tip) ✓ · scheduler end-to-end ✓.
 
 Production: **not deployed**. Rules and indexes in these PRs are **not deployed**.
 
@@ -54,26 +59,26 @@ Done items from the earlier list (newsletter, unreachable modals, legacy ads, li
 archive, server split/CSP/HSTS/proxy/uploads/customApiKey, deploy guide, monitoring, most newsroom gaps, old docs) are in the PRs above.
 
 ### Still to do
-1. **Images to Firebase Storage** (with size limits, generated sizes / `srcset`, `storage.rules`, upload inside the editor).
-   The media library still stores base64 in Firestore and also offers a built-in list of **stock photos**
-   (`src/components/admin/MediaLibraryTab.tsx:68-140`); remove that list when the library is rebuilt.
-   E-paper PDFs are on the server disk (`UPLOAD_DIR`) until then. Reader tips still carry small compressed images.
-2. **Old-design pages**: submit news (`SubmitNewsPageView.tsx`), policy/contact pages (`LegalPolicyPageView.tsx`, ~1,500 lines,
-   still has sub-12px text), e-paper (`EPaperPageView.tsx`, `EPaperReader.tsx`, clipping modal). The newsroom's embedded
-   live manager, media library and e-paper settings are also old components.
-3. **Article locking** when two editors edit at once (needs a design: presence or a lease field).
-4. **Comments / reader accounts**: removed (no UI). Build only if wanted, with moderation.
-5. **CI uses the production project id with emulators** (safe while env vars are right); switching to a `demo-` id needs
-   the browser config to accept an override.
-6. **Not verifiable here**: real Google sign-in, AdSense/Analytics/sign-in popups under the new CSP (check the console once
-   after deploy), real Gemini key and model id, scheduler with a real service account, physical phones, Lighthouse on the
-   deployed site, a manual screen-reader pass.
+1. **Policy texts**: every policy page says "not yet published" until the owner writes or approves the text in
+   Settings → Policies (the built-in drafts are hidden on purpose; see #13). Needed before applying for AdSense.
+2. **Images**: uploads go to the server disk (`UPLOAD_DIR`), not Firebase Storage, because Storage rules could not be
+   confirmed to read staff roles from this project's named Firestore database. Reader tips still attach small
+   compressed images inside Firestore. Old library images stored as base64 are hidden and need re-uploading.
+3. **Old newsroom internals**: the embedded live-blog manager and e-paper settings are still old components
+   (`src/components/admin/`), and the article editor's visual editor is the old `WordPressVisualEditor`.
+4. **Article locking** when two editors edit at once (needs a design: presence or a lease field).
+5. **Comments / reader accounts**: removed (no UI). Build only if wanted, with moderation.
+6. **CI uses the production project id with emulators** (safe while env vars are right); a `demo-` id needs the
+   browser config to accept an override.
+7. **Not verifiable here**: real Google sign-in, AdSense/Analytics/sign-in popups under the new CSP (check the console
+   once after deploy), real Gemini key and model id, scheduler with a real service account, the on-page PDF view
+   with a real edition, physical phones, Lighthouse on the deployed site, a manual screen-reader pass.
 
 ---
 
 ## 4. Owner actions
 
-1. Review and merge PRs #2 → #10 in order (or say "merge" and which ones).
+1. Review and merge PRs #2 → #15 in order (or say "merge" and which ones).
 2. Deploy rules and indexes after merging: `firebase deploy --only firestore:rules,firestore:indexes`.
 3. Deploy the server by following `docs/DEPLOYMENT.md` (systemd/PM2, nginx with `client_max_body_size 45m`, `.env`).
 4. Turn on billing (Blaze) or watch the Firestore quota; set up the daily backups in `DEPLOYMENT.md` §7.
@@ -84,6 +89,8 @@ archive, server split/CSP/HSTS/proxy/uploads/customApiKey, deploy guide, monitor
 8. Clean old data: live blogs with the English placeholder update / stock cover; e-paper links starting with `blob:` or
    `/assets/aistudio/`. Contact messages sent before PR #4 were never saved and cannot be recovered.
 9. After deploying, open the site with DevTools → Console once and report any "Content Security Policy" errors.
+10. Write or approve the policy texts (privacy, terms, grievance with the officer's details, etc.) and the About text.
+11. Upload the newsroom's own e-paper PDF and mark the edition published; re-upload library images still in use.
 
 ---
 
