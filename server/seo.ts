@@ -1,3 +1,4 @@
+import { SUBCATEGORIES } from '../src/utils/subcategories';
 /**
  * Search and sharing: per-URL <head> tags, HTTP status codes, sitemaps, RSS and robots.txt.
  * Only published articles (read through Firestore rules) are ever listed.
@@ -198,6 +199,7 @@ export function buildSitemap(articles: PublicArticle[]): string {
   const urls: Array<{ loc: string; lastmod: string }> = [
     { loc: `${siteUrl()}/`, lastmod: articles[0]?.updatedAt ? day(articles[0].updatedAt) : now },
     ...CATEGORY_IDS.filter((c) => c !== 'trending').map((c) => ({ loc: `${siteUrl()}/category/${c}`, lastmod: now })),
+    ...Object.entries(SUBCATEGORIES).flatMap(([c, subs]) => subs.map((s) => ({ loc: `${siteUrl()}/category/${c}/${s.id}`, lastmod: now }))),
     ...['/live', '/epaper', '/archive', '/about', '/team', '/contact', '/submit-news', ...Object.values(POLICY_PATHS)].map((p) => ({
       loc: `${siteUrl()}${p}`,
       lastmod: now,

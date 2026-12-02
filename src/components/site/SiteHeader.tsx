@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Menu, Search, X, Home, LayoutGrid, PlaySquare, Newspaper, Radio, User } from 'lucide-react';
+import { Menu, Search, X, Home, PlaySquare, Newspaper, Radio, User } from 'lucide-react';
 import type { NewsArticle, PortalSettings } from '../../types/news';
 import { articleHref, categoryHref, categoryLabel } from './format';
 import { POLICY_PATHS } from '../../utils/routes';
+import { subcategoriesOf } from '../../utils/subcategories';
 
 export interface NavCategory {
   id: string;
@@ -18,7 +19,8 @@ interface Props {
   isArticle: boolean;
   searchQuery: string;
   onSearch: (q: string) => void;
-  breaking: NewsArticle | null;
+  /** Ticker headlines; `breaking` = the first ones are real breaking stories (last 24 h). */
+  ticker: { breaking: boolean; items: NewsArticle[] };
   hasLive: boolean;
   isStaff: boolean;
   onOpenNewsroom: () => void;
@@ -70,7 +72,7 @@ export const SiteHeader: React.FC<Props> = ({
   isArticle,
   searchQuery,
   onSearch,
-  breaking,
+  ticker,
   hasLive,
   isStaff,
   onOpenNewsroom,
@@ -177,14 +179,7 @@ export const SiteHeader: React.FC<Props> = ({
         </div>
       </nav>
 
-      {breaking && !isArticle && (
-        <div className="kd-breaking" role="region" aria-label="ब्रेकिंग न्यूज़">
-          <div className="kd-container kd-breaking__row">
-            <strong>ब्रेकिंग</strong>
-            <a href={articleHref(breaking)}>{breaking.title}</a>
-          </div>
-        </div>
-      )}
+      {ticker.items.length > 0 && !isArticle && <Ticker label={ticker.breaking ? 'ब्रेकिंग' : 'ताज़ा'} items={ticker.items} />}
 
       {menuOpen && (
         <MenuDrawer
@@ -201,7 +196,17 @@ export const SiteHeader: React.FC<Props> = ({
         />
       )}
 
-      {!isArticle && <BottomNav isHome={isHome && !activeCategory} onOpenMenu={() => setMenuOpen(true)} showEPaper={showEPaper} />}
+      {!isArticle && (
+        <BottomNav
+          isHome={isHome && !activeCategory}
+          onOpenMenu={() => setMenuOpen(true)}
+          onSearch={() => {
+            setSearchOpen(true);
+            window.scrollTo({ top: 0 });
+          }}
+          showEPaper={showEPaper}
+        />
+      )}
     </>
   );
 };
@@ -263,12 +268,18 @@ const MenuDrawer: React.FC<{
         <nav aria-label="श्रेणियाँ">
           <h2 className="kd-drawer__title">श्रेणियाँ</h2>
           <ul className="kd-drawer__list">
-            <li>
-              <a href="/">होम</a>
-            </li>
             {categories.map((c) => (
               <li key={c.id}>
                 <a href={categoryHref(c.id)}>{c.label}</a>
+                {subcategoriesOf(c.id).length > 0 && (
+                  <ul className="kd-drawer__sub">
+                    {subcategoriesOf(c.id).map((s) => (
+                      <li key={s.id}>
+                        <a href={`${categoryHref(c.id)}/${s.id}`}>{s.label}</a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </li>
             ))}
           </ul>
@@ -337,16 +348,47 @@ const MenuDrawer: React.FC<{
   );
 };
 
+/**
+ * Headline ticker: scrolls by itself, pauses on hover or keyboard focus, and stands still for readers who
+ * ask for reduced motion (then it scrolls sideways by hand). The copy for the loop is hidden from screen readers.
+ */
+const Ticker: React.FC<{ label: string; items: NewsArticle[] }> = ({ label, items }) => {
+  const list = (hidden?: boolean) => (
+    <ul className="kd-ticker__list" aria-hidden={hidden || undefined}>
+      {items.map((a) => (
+        <li key={a.id}>
+          <a href={articleHref(a)} tabIndex={hidden ? -1 : undefined}>
+            {a.title}
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <div className={`kd-ticker${label === 'ब्रेकिंग' ? ' kd-ticker--breaking' : ''}`} role="region" aria-label={`${label} ख़बरें`}>
+      <div className="kd-container kd-ticker__row">
+        <strong className="kd-ticker__label">{label}</strong>
+        <div className="kd-ticker__viewport">
+          <div className="kd-ticker__track" style={{ animationDuration: `${Math.max(20, items.length * 9)}s` }}>
+            {list()}
+            {list(true)}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 /** Phone bottom navigation (one bar; article pages show a share bar instead). */
-const BottomNav: React.FC<{ isHome: boolean; showEPaper: boolean; onOpenMenu: () => void }> = ({ isHome, showEPaper, onOpenMenu }) => (
+const BottomNav: React.FC<{ isHome: boolean; showEPaper: boolean; onOpenMenu: () => void; onSearch: () => void }> = ({ isHome, showEPaper, onOpenMenu, onSearch }) => (
   <nav className="kd-bnav" aria-label="मुख्य नेविगेशन">
     <a href="/" aria-current={isHome ? 'page' : undefined}>
       <Home size={20} aria-hidden="true" />
       <span>होम</span>
     </a>
-    <button type="button" onClick={onOpenMenu}>
-      <LayoutGrid size={20} aria-hidden="true" />
-      <span>श्रेणियाँ</span>
+    <button type="button" onClick={onSearch}>
+      <Search size={20} aria-hidden="true" />
+      <span>खोज</span>
     </button>
     <a href="/videos">
       <PlaySquare size={20} aria-hidden="true" />

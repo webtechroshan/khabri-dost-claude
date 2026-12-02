@@ -1,3 +1,4 @@
+import { subLabel } from './subcategories';
 /**
  * Page <head> data for every route. Shared by the server (first page load, crawlers) and the
  * browser (in-app navigation), so both always agree. No Node or browser APIs here.
@@ -137,7 +138,7 @@ export function headFor(route: Route, article?: HeadArticle | null, siteBase = D
         ],
       };
     case 'category': {
-      const label = CATEGORY_LABELS[route.value || ''] || route.value || '';
+      const label = subLabel(route.value || '', route.sub) || CATEGORY_LABELS[route.value || ''] || route.value || '';
       return {
         ...base,
         title: `${label} की ताज़ा ख़बरें${route.pageNumber && route.pageNumber > 1 ? ` — पेज ${route.pageNumber}` : ''} | ${SITE_NAME}`,

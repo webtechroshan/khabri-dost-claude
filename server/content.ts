@@ -21,6 +21,7 @@ export interface PublicArticle {
   videoUrl: string;
   authorRole: string;
   authorUid: string;
+  subcategory: string;
 }
 
 type FsValue = {
@@ -62,6 +63,7 @@ export function toArticle(doc: { name?: string; fields?: Record<string, FsValue>
     videoUrl: str(f.videoUrl),
     authorRole: str(f.authorRole),
     authorUid: str(f.authorUid),
+    subcategory: str(f.subcategory),
   };
 }
 

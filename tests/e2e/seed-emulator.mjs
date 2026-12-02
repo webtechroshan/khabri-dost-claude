@@ -42,6 +42,7 @@ for (let i = 0; i < 24; i++) {
       Array.from({ length: 6 }, (_, k) => `<p>अनुच्छेद ${k + 2}: देवनागरी पाठ की पठनीयता, मात्राओं की ऊंचाई और पंक्ति-अंतर जांचने के लिए यह वाक्य दोहराया गया है। पाठ लंबा है ताकि कई पंक्तियाँ बनें।</p>`).join('') +
       '<blockquote>यह परीक्षण उद्धरण है।</blockquote>',
     category: c,
+    ...(c === 'state' ? { subcategory: ['up', 'bihar', 'mp'][Math.floor(i / 9) % 3] } : {}),
     status: i === 20 ? 'draft' : 'published',
     authorName: i % 3 === 0 ? 'परीक्षण लेखक' : 'टेस्ट रिपोर्टर',
     authorUid: 'test-author',
