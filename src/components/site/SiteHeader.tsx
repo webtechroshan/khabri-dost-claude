@@ -272,13 +272,16 @@ const MenuDrawer: React.FC<{
               <li key={c.id}>
                 <a href={categoryHref(c.id)}>{c.label}</a>
                 {subcategoriesOf(c.id).length > 0 && (
-                  <ul className="kd-drawer__sub">
-                    {subcategoriesOf(c.id).map((s) => (
-                      <li key={s.id}>
-                        <a href={`${categoryHref(c.id)}/${s.id}`}>{s.label}</a>
-                      </li>
-                    ))}
-                  </ul>
+                  <details className="kd-drawer__more">
+                    <summary>{c.label} — सभी विकल्प</summary>
+                    <ul className="kd-drawer__sub">
+                      {subcategoriesOf(c.id).map((s) => (
+                        <li key={s.id}>
+                          <a href={`${categoryHref(c.id)}/${s.id}`}>{s.label}</a>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
                 )}
               </li>
             ))}

@@ -8,6 +8,16 @@ export const SUBCATEGORIES: Record<string, Array<{ id: string; label: string }>>
     { id: 'bihar', label: 'बिहार' },
     { id: 'mp', label: 'मध्य प्रदेश' },
     { id: 'rajasthan', label: 'राजस्थान' },
+    { id: 'delhi', label: 'दिल्ली' },
+    { id: 'haryana', label: 'हरियाणा' },
+    { id: 'jharkhand', label: 'झारखंड' },
+    { id: 'uttarakhand', label: 'उत्तराखंड' },
+    { id: 'chhattisgarh', label: 'छत्तीसगढ़' },
+    { id: 'himachal', label: 'हिमाचल प्रदेश' },
+    { id: 'punjab', label: 'पंजाब' },
+    { id: 'maharashtra', label: 'महाराष्ट्र' },
+    { id: 'gujarat', label: 'गुजरात' },
+    { id: 'west-bengal', label: 'पश्चिम बंगाल' },
   ],
 };
 
