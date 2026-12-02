@@ -27,7 +27,7 @@ export function buildCsp(nonce: string, emulatorHosts: string[] = []): string {
     "img-src 'self' data: blob: https:",
     "media-src 'self' blob: https:",
     `connect-src 'self' https: wss:${local ? ` ${local}` : ''}`,
-    "frame-src https:",
+    "frame-src 'self' https:",
     "worker-src 'self' blob:",
     "object-src 'none'",
     "base-uri 'self'",
