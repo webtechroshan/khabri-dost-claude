@@ -171,6 +171,7 @@ function NewsPortalMain() {
   const [pendingArticleId, setPendingArticleId] = useState<string | null>(null);
   const [listingValue, setListingValue] = useState<string>('');
   const [pageNumber, setPageNumber] = useState(1);
+  const [subCategory, setSubCategory] = useState('');
   const applyingUrl = useRef(false);
 
   const applyLocation = useCallback(() => {
@@ -180,6 +181,7 @@ function NewsPortalMain() {
     const route = parseRoute(window.location.pathname, window.location.search);
     applyingUrl.current = true;
     setPageNumber(route.pageNumber || 1);
+    setSubCategory(route.page === 'category' ? route.sub || '' : '');
     setSearchQuery(route.page === 'search' ? route.value || '' : '');
     setPendingArticleId(route.page === 'article' ? route.value || null : null);
     if (route.page !== 'article') setActiveArticle(null);
@@ -298,7 +300,7 @@ function NewsPortalMain() {
         return activeArticle ? buildPath({ page: 'article', value: activeArticle.id }) : null;
       case 'home':
         if (searchQuery.trim()) return buildPath({ page: 'search', value: searchQuery.trim(), pageNumber });
-        return currentCategory === 'all' ? '/' : buildPath({ page: 'category', value: currentCategory, pageNumber });
+        return currentCategory === 'all' ? '/' : buildPath({ page: 'category', value: currentCategory, sub: subCategory || undefined, pageNumber });
       case 'live-feed':
         return '/live';
       case 'legal':
@@ -318,7 +320,7 @@ function NewsPortalMain() {
       default:
         return `/${currentView}`;
     }
-  }, [currentView, activeArticle, searchQuery, currentCategory, activeLegalPolicyType, listingValue, pageNumber]);
+  }, [currentView, activeArticle, searchQuery, currentCategory, subCategory, activeLegalPolicyType, listingValue, pageNumber]);
 
   useEffect(() => {
     if (applyingUrl.current) {
@@ -370,7 +372,7 @@ function NewsPortalMain() {
       });
       result = [...pinned, ...unpinned];
     } else if (currentCategory !== 'all') {
-      result = result.filter((a) => a.category === currentCategory);
+      result = result.filter((a) => a.category === currentCategory && (!subCategory || a.subcategory === subCategory));
     }
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
@@ -385,7 +387,7 @@ function NewsPortalMain() {
       );
     }
     return result;
-  }, [articles, currentCategory, searchQuery, portalSettings.pinnedTrendingArticleIds]);
+  }, [articles, currentCategory, subCategory, searchQuery, portalSettings.pinnedTrendingArticleIds]);
 
   // Navigation handlers
   const handleSelectArticle = (article: NewsArticle) => {
@@ -426,11 +428,13 @@ function NewsPortalMain() {
       .map((id) => ({ id, label: categoryLabel(id, hf?.customCategoryLabels as Record<string, string> | undefined) }));
   }, [portalSettings.headerFooter]);
 
-  // A breaking band only for a real breaking story from the last 24 hours.
-  const breakingArticle = useMemo(
-    () => articles.find((a) => a.isBreaking && Date.now() - (Date.parse(publishedTime(a)) || 0) < 86400_000) || null,
-    [articles]
-  );
+  // Ticker: real breaking stories from the last 24 hours first, then the latest headlines.
+  const ticker = useMemo(() => {
+    const recent = (a: NewsArticle) => Date.now() - (Date.parse(publishedTime(a)) || 0) < 86400_000;
+    const breaking = articles.filter((a) => a.isBreaking && recent(a));
+    const rest = articles.filter((a) => !breaking.includes(a));
+    return { breaking: breaking.length > 0, items: [...breaking, ...rest].slice(0, 6) };
+  }, [articles]);
 
   return (
     <div className="kd-app">
@@ -448,7 +452,7 @@ function NewsPortalMain() {
           setSearchQuery(q);
           setCurrentView('home');
         }}
-        breaking={breakingArticle}
+        ticker={ticker}
         hasLive={liveBlogs.some((b) => b.isLive)}
         isStaff={isStaff}
         onOpenNewsroom={() => setShowAdminBackend(true)}
@@ -569,6 +573,7 @@ function NewsPortalMain() {
           settings={portalSettings}
           loading={loading}
           pageNumber={pageNumber}
+          subCategory={subCategory}
           onOpen={handleSelectArticle}
         />
       )}

@@ -1,3 +1,4 @@
+import { subcategoriesOf } from '../../utils/subcategories';
 import { discoverChecks } from '../../utils/discover';
 import { profileGaps } from './ProfileScreen';
 import { fetchAuthorProfile } from '../../services/newsService';
@@ -525,7 +526,7 @@ export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg
               <StatusPill status={d.status} />
             </div>
             <Field label="Category" id="ed-cat">
-              <select id="ed-cat" className="kd-select" value={d.category} onChange={(e) => set('category', e.target.value as NewsCategory)}>
+              <select id="ed-cat" className="kd-select" value={d.category} onChange={(e) => (set('category', e.target.value as NewsCategory), set('subcategory', ''))}>
                 {CATEGORY_IDS.filter((c) => c !== 'trending').map((c) => (
                   <option key={c} value={c}>
                     {categoryLabel(c)} ({c})
@@ -533,6 +534,18 @@ export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg
                 ))}
               </select>
             </Field>
+            {subcategoriesOf(d.category).length > 0 && (
+              <Field label="Sub-category" id="ed-sub" help="Shown on the category page filter, e.g. one state.">
+                <select id="ed-sub" className="kd-select" value={d.subcategory || ''} onChange={(e) => set('subcategory', e.target.value)}>
+                  <option value="">None</option>
+                  {subcategoriesOf(d.category).map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.label}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            )}
             <Field label="Tags (comma separated)" id="ed-tags">
               <input id="ed-tags" className="kd-input kd-input--hi" value={tagText} onChange={(e) => (setTagText(e.target.value), setDirty(true))} lang="hi" />
             </Field>

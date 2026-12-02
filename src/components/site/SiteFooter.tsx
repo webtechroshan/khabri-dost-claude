@@ -1,6 +1,7 @@
 import React from 'react';
 import type { PortalSettings } from '../../types/news';
 import { POLICY_PATHS } from '../../utils/routes';
+import { POLICIES } from '../../utils/policies';
 import { categoryHref } from './format';
 import { socialLinksOf, type NavCategory } from './SiteHeader';
 import { NewsletterSignup } from './NewsletterSignup';
@@ -10,124 +11,110 @@ interface Props {
   categories: NavCategory[];
 }
 
-/** Site footer: about text, sections, newsroom pages, policies, and only the details the owner entered. */
+/**
+ * Site footer: newsletter, who we are (only details the owner entered), sections (large screens; phones
+ * already have them in the top row), newsroom pages and policies. Each link appears once.
+ */
 export const SiteFooter: React.FC<Props> = ({ settings, categories }) => {
   const hf = settings.headerFooter;
   const socials = socialLinksOf(settings);
   const year = new Date().getFullYear();
+  const name = hf?.siteTitleHindi || 'खबरी दोस्त';
   const about = (hf?.footerAboutText || '').trim();
+  const pages: Array<[string, string]> = [
+    ['/about', 'हमारे बारे में'],
+    ['/team', 'हमारी टीम'],
+    ['/contact', 'संपर्क और विज्ञापन'],
+    ['/submit-news', 'ख़बर भेजें'],
+    ['/epaper', 'ई-पेपर'],
+    ['/live', 'लाइव'],
+    ['/archive', 'संग्रह'],
+    ['/rss.xml', 'RSS'],
+  ];
+
   return (
     <footer className="kd-foot">
+      <div className="kd-foot__news">
+        <div className="kd-container">
+          <NewsletterSignup source="footer" />
+        </div>
+      </div>
+
       <div className="kd-container kd-foot__grid">
-        <section aria-labelledby="ft-about">
-          <h2 id="ft-about" className="kd-foot__title">
-            {hf?.siteTitleHindi || 'खबरी दोस्त'}
+        <section className="kd-foot__brand" aria-labelledby="ft-about">
+          <h2 id="ft-about" className="kd-foot__name">
+            <i aria-hidden="true" />
+            {name}
           </h2>
           {about && <p className="kd-foot__about">{about}</p>}
-          {hf?.contactEmail && (
-            <p className="kd-foot__about">
-              ईमेल: <a href={`mailto:${hf.contactEmail}`}>{hf.contactEmail}</a>
-            </p>
+          <ul className="kd-foot__contact">
+            {hf?.contactEmail && (
+              <li>
+                <a href={`mailto:${hf.contactEmail}`}>{hf.contactEmail}</a>
+              </li>
+            )}
+            {hf?.contactPhone && <li>{hf.contactPhone}</li>}
+            {hf?.contactAddress && <li>{hf.contactAddress}</li>}
+            {hf?.showRniNumber && hf?.rniNumber && <li>RNI: {hf.rniNumber}</li>}
+          </ul>
+          {socials.length > 0 && (
+            <ul className="kd-foot__social" aria-label="हमें फ़ॉलो करें">
+              {socials.map((s) => (
+                <li key={s.key}>
+                  <a href={s.url} target="_blank" rel="noopener noreferrer">
+                    {s.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
           )}
-          {hf?.contactPhone && <p className="kd-foot__about">फ़ोन: {hf.contactPhone}</p>}
-          {hf?.contactAddress && <p className="kd-foot__about">{hf.contactAddress}</p>}
-          {hf?.showRniNumber && hf?.rniNumber && <p className="kd-foot__about">RNI: {hf.rniNumber}</p>}
         </section>
-        <nav aria-labelledby="ft-sections">
+
+        <nav className="kd-foot__col kd-foot__col--sections" aria-labelledby="ft-sections">
           <h2 id="ft-sections" className="kd-foot__title">
             श्रेणियाँ
           </h2>
           <ul>
-            {categories.slice(0, 9).map((c) => (
+            {categories.map((c) => (
               <li key={c.id}>
                 <a href={categoryHref(c.id)}>{c.label}</a>
               </li>
             ))}
           </ul>
         </nav>
-        <nav aria-labelledby="ft-more">
+
+        <nav className="kd-foot__col" aria-labelledby="ft-more">
           <h2 id="ft-more" className="kd-foot__title">
-            खबरी दोस्त
+            {name}
           </h2>
           <ul>
-            <li>
-              <a href="/about">हमारे बारे में</a>
-            </li>
-            <li>
-              <a href="/team">हमारी टीम</a>
-            </li>
-            <li>
-              <a href="/contact">संपर्क</a>
-            </li>
-            <li>
-              <a href="/contact">विज्ञापन</a>
-            </li>
-            <li>
-              <a href="/submit-news">ख़बर भेजें</a>
-            </li>
-            <li>
-              <a href="/epaper">ई-पेपर</a>
-            </li>
-            <li>
-              <a href="/archive">संग्रह</a>
-            </li>
-            <li>
-              <a href="/rss.xml">RSS</a>
-            </li>
+            {pages.map(([href, label]) => (
+              <li key={href}>
+                <a href={href}>{label}</a>
+              </li>
+            ))}
           </ul>
         </nav>
-        <nav aria-labelledby="ft-policy">
+
+        <nav className="kd-foot__col" aria-labelledby="ft-policy">
           <h2 id="ft-policy" className="kd-foot__title">
             नीतियाँ
           </h2>
           <ul>
-            <li>
-              <a href={POLICY_PATHS.ethics}>संपादकीय नीति</a>
-            </li>
-            <li>
-              <a href={POLICY_PATHS.corrections}>सुधार नीति</a>
-            </li>
-            <li>
-              <a href={POLICY_PATHS.factCheck}>तथ्य-जांच नीति</a>
-            </li>
-            <li>
-              <a href={POLICY_PATHS.ownership}>स्वामित्व और फ़ंडिंग</a>
-            </li>
-            <li>
-              <a href={POLICY_PATHS.privacy}>गोपनीयता नीति</a>
-            </li>
-            <li>
-              <a href={POLICY_PATHS.terms}>उपयोग की शर्तें</a>
-            </li>
-            <li>
-              <a href={POLICY_PATHS.cookies}>कुकी नीति</a>
-            </li>
-            <li>
-              <a href={POLICY_PATHS.grievance}>शिकायत निवारण</a>
-            </li>
-            <li>
-              <a href={POLICY_PATHS.disclaimer}>अस्वीकरण</a>
-            </li>
+            {POLICIES.map((p) => (
+              <li key={p.id}>
+                <a href={POLICY_PATHS[p.id]}>{p.title}</a>
+              </li>
+            ))}
           </ul>
         </nav>
       </div>
-      <div className="kd-container kd-foot__news">
-        <NewsletterSignup source="footer" />
-      </div>
+
       <div className="kd-foot__bar">
         <div className="kd-container kd-foot__barrow">
           <span>
-            © {year} {hf?.footerBottomName || 'खबरी दोस्त'}
+            © {year} {hf?.footerBottomName || name}
           </span>
-          {socials.length > 0 && (
-            <span className="kd-foot__social">
-              {socials.map((s) => (
-                <a key={s.key} href={s.url} target="_blank" rel="noopener noreferrer">
-                  {s.label}
-                </a>
-              ))}
-            </span>
-          )}
           {hf?.footerBrandingPartnerName && hf?.footerBrandingPartnerUrl && (
             <span>
               तकनीकी सहयोग:{' '}

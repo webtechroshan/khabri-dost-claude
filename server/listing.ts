@@ -14,6 +14,7 @@ export const LISTING_LIMIT = 1000;
 
 export interface ListingQuery {
   category?: string;
+  sub?: string;
   tag?: string;
   author?: string;
   q?: string;
@@ -34,6 +35,7 @@ export function filterArticles(items: PublicArticle[], f: ListingQuery): PublicA
   const words = f.q ? norm(f.q).split(/\s+/).filter(Boolean).slice(0, 8) : [];
   return items.filter((a) => {
     if (f.category && a.category !== f.category) return false;
+    if (f.sub && a.subcategory !== f.sub) return false;
     if (f.video && !a.videoUrl) return false;
     if (tag && !a.tags.some((t) => norm(t) === tag)) return false;
     if (author && norm(a.authorName) !== author) return false;
@@ -53,6 +55,7 @@ export function registerListingRoutes(app: Express) {
     const date = param(req.query.date, 10);
     const query: ListingQuery = {
       category: param(req.query.category, 50) || undefined,
+      sub: param(req.query.sub, 40) || undefined,
       tag: param(req.query.tag, 80) || undefined,
       author: param(req.query.author, 120) || undefined,
       q: param(req.query.q, 120) || undefined,

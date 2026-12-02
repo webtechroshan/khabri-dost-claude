@@ -4,7 +4,7 @@ import type { PublicArticle } from '../../server/content';
 
 const art = (over: Partial<PublicArticle>): PublicArticle => ({
   id: 'x', title: '', summary: '', category: 'national', imageUrl: '', imageAltText: '', authorName: '', tags: [],
-  seoTitle: '', seoDescription: '', createdAt: '2026-11-30T20:00:00Z', updatedAt: '', isBreaking: false, videoUrl: '', authorRole: '', authorUid: '', ...over,
+  seoTitle: '', seoDescription: '', createdAt: '2026-11-30T20:00:00Z', updatedAt: '', isBreaking: false, videoUrl: '', authorRole: '', authorUid: '', subcategory: '', ...over,
 });
 
 describe('filterArticles', () => {
@@ -12,6 +12,10 @@ describe('filterArticles', () => {
     art({ id: 'a', title: 'चुनाव परिणाम घोषित', category: 'politics', tags: ['चुनाव'], authorName: 'राम कुमार' }),
     art({ id: 'b', title: 'क्रिकेट मैच', category: 'sports', videoUrl: 'https://youtu.be/x', createdAt: '2026-11-29T10:00:00Z' }),
   ];
+  it('filters by sub-category', () => {
+    const list = [art({ id: 's1', category: 'state', subcategory: 'up' }), art({ id: 's2', category: 'state', subcategory: 'bihar' })];
+    expect(filterArticles(list, { category: 'state', sub: 'up' }).map((a) => a.id)).toEqual(['s1']);
+  });
   it('filters by category, tag, author and video', () => {
     expect(filterArticles(items, { category: 'sports' }).map((a) => a.id)).toEqual(['b']);
     expect(filterArticles(items, { tag: '#चुनाव' }).map((a) => a.id)).toEqual(['a']);

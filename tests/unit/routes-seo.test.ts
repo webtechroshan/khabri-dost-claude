@@ -69,6 +69,7 @@ const sample: PublicArticle = {
   videoUrl: '',
   authorRole: '',
   authorUid: '',
+  subcategory: '',
 };
 
 describe('head tags', () => {
@@ -142,5 +143,16 @@ describe('content mapping and visibility', () => {
     expect(isArticlePubliclyVisible({ status: 'draft' })).toBe(false);
     expect(isArticlePubliclyVisible({ status: undefined })).toBe(false);
     expect(isArticlePubliclyVisible({ status: 'published', scheduledFor: new Date(Date.now() + 3600_000).toISOString() })).toBe(false);
+  });
+});
+
+import { parseRoute as parseR, buildPath as buildP } from '../../src/utils/routes';
+
+describe('sub-category routes', () => {
+  it('parses and builds /category/state/up, and rejects unknown subs', () => {
+    expect(parseR('/category/state/up', '?page=2')).toMatchObject({ page: 'category', value: 'state', sub: 'up', pageNumber: 2 });
+    expect(buildP({ page: 'category', value: 'state', sub: 'up', pageNumber: 2 })).toBe('/category/state/up?page=2');
+    expect(parseR('/category/state/goa', '').page).toBe('not-found');
+    expect(parseR('/category/sports/up', '').page).toBe('not-found');
   });
 });

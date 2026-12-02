@@ -1,3 +1,4 @@
+import { isSubcategory } from './subcategories';
 /**
  * The single URL map for Khabri Dost. Used by the browser app (to read and write the address bar)
  * and by the server (for <head> tags, HTTP status codes and redirects).
@@ -62,6 +63,8 @@ export interface Route {
   page: PageName;
   /** Article id, category id, author name, tag, policy key, or search query depending on page. */
   value?: string;
+  /** Sub-category id inside a category page (/category/state/up). */
+  sub?: string;
   /** 1-based page number for listings. */
   pageNumber?: number;
   /** Overlay to open on top of the page. */
@@ -134,9 +137,11 @@ export function parseRoute(pathname: string, search = ''): Route {
   if (lower === '/') return { page: 'home', pageNumber };
   if (lower === '/search') return { page: 'search', value: (params.get('q') || '').trim(), pageNumber };
   if (segs[0]?.toLowerCase() === 'article' && segs.length === 2) return { page: 'article', value: safeDecode(segs[1]) };
-  if (segs[0]?.toLowerCase() === 'category' && segs.length === 2) {
+  if (segs[0]?.toLowerCase() === 'category' && (segs.length === 2 || segs.length === 3)) {
     const id = safeDecode(segs[1]).toLowerCase();
-    return (CATEGORY_IDS as readonly string[]).includes(id) ? { page: 'category', value: id, pageNumber } : { page: 'not-found' };
+    const sub = segs[2] ? safeDecode(segs[2]).toLowerCase() : undefined;
+    if (!(CATEGORY_IDS as readonly string[]).includes(id) || (sub && !isSubcategory(id, sub))) return { page: 'not-found' };
+    return { page: 'category', value: id, ...(sub ? { sub } : {}), pageNumber };
   }
   if ((segs[0]?.toLowerCase() === 'author' || segs[0]?.toLowerCase() === 'tag') && segs.length === 2) {
     const value = safeDecode(segs[1]).trim();
@@ -186,7 +191,7 @@ export function buildPath(route: Route): string {
     case 'article':
       return `/article/${encodeURIComponent(route.value || '')}`;
     case 'category':
-      return withPage(`/category/${route.value}`);
+      return withPage(`/category/${route.value}${route.sub ? `/${route.sub}` : ''}`);
     case 'author':
     case 'tag':
       return withPage(`/${route.page}/${encodeURIComponent(route.value || '')}`);

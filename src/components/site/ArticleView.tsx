@@ -1,3 +1,4 @@
+import { subLabel } from '../../utils/subcategories';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Share2, Link2, Check } from 'lucide-react';
 import type { NewsArticle, PortalSettings } from '../../types/news';
@@ -112,10 +113,16 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
             <a href="/">होम</a>
             <span aria-hidden="true">›</span>
             <a href={categoryHref(a.category)}>{label}</a>
+            {subLabel(a.category, a.subcategory) && (
+              <>
+                <span aria-hidden="true">›</span>
+                <a href={`${categoryHref(a.category)}/${a.subcategory}`}>{subLabel(a.category, a.subcategory)}</a>
+              </>
+            )}
           </nav>
-          <a href={categoryHref(a.category)} className="kd-kicker">
+          <a href={subLabel(a.category, a.subcategory) ? `${categoryHref(a.category)}/${a.subcategory}` : categoryHref(a.category)} className="kd-kicker">
             {a.isBreaking ? 'ब्रेकिंग · ' : ''}
-            {label}
+            {subLabel(a.category, a.subcategory) || label}
           </a>
           <h1 id="article-title" className="kd-article__title">
             {a.title}

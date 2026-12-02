@@ -8,6 +8,7 @@ import type { NavCategory } from './SiteHeader';
 import { Pagination } from './Pagination';
 import { usePublicList } from '../../hooks/usePublicList';
 import { buildPath } from '../../utils/routes';
+import { subcategoriesOf, subLabel } from '../../utils/subcategories';
 
 interface Props {
   /** All published articles (newest first). */
@@ -22,6 +23,8 @@ interface Props {
   loading: boolean;
   /** 1-based page for category and search listings (?page=N). */
   pageNumber?: number;
+  /** Sub-category id on a category page, or ''. */
+  subCategory?: string;
   onOpen: (a: NewsArticle) => void;
 }
 
@@ -83,18 +86,18 @@ const RankedList: React.FC<{ items: NewsArticle[]; onOpen: (a: NewsArticle) => v
 );
 
 /** Homepage, category pages and search results. */
-export const HomeView: React.FC<Props> = ({ articles, filtered, categories, category, searchQuery, settings, loading, pageNumber = 1, onOpen }) => {
+export const HomeView: React.FC<Props> = ({ articles, filtered, categories, category, searchQuery, settings, loading, pageNumber = 1, subCategory = '', onOpen }) => {
   const ads = settings.sidebarAdsConfig;
   const client = settings.googleServices?.adsenseClientId;
   const isSearch = !!searchQuery.trim();
   const isCategory = !isSearch && category !== 'all';
   // Older articles come from the server listing; the browser's own newest list fills page 1 until it answers.
-  const remote = usePublicList(isSearch ? { q: searchQuery.trim() } : isCategory ? { category } : null, pageNumber);
+  const remote = usePublicList(isSearch ? { q: searchQuery.trim() } : isCategory ? { category, ...(subCategory ? { sub: subCategory } : {}) } : null, pageNumber);
   const localPage = pageNumber === 1 ? [...filtered].sort(byNewest).slice(0, remote.pageSize) : [];
   const pageItems = remote.items ?? localPage;
   const total = remote.items ? remote.total : filtered.length;
   const hrefFor = (page: number) =>
-    isSearch ? buildPath({ page: 'search', value: searchQuery.trim(), pageNumber: page }) : buildPath({ page: 'category', value: category, pageNumber: page });
+    isSearch ? buildPath({ page: 'search', value: searchQuery.trim(), pageNumber: page }) : buildPath({ page: 'category', value: category, sub: subCategory || undefined, pageNumber: page });
 
   const sorted = useMemo(() => [...articles].sort(byNewest), [articles]);
   const latest = sorted.slice(0, 8);
@@ -174,7 +177,9 @@ export const HomeView: React.FC<Props> = ({ articles, filtered, categories, cate
 
   // Category page
   if (isCategory) {
-    const label = categories.find((c) => c.id === category)?.label || category;
+    const catLabel = categories.find((c) => c.id === category)?.label || category;
+    const label = subLabel(category, subCategory) || catLabel;
+    const subs = subcategoriesOf(category);
     const list = pageItems;
     // Page 1 opens with a lead story; later pages are a plain grid.
     const lead = pageNumber === 1 ? list[0] : undefined;
@@ -184,12 +189,30 @@ export const HomeView: React.FC<Props> = ({ articles, filtered, categories, cate
         <nav className="kd-crumbs" aria-label="ब्रेडक्रम्ब">
           <a href="/">होम</a>
           <span aria-hidden="true">›</span>
+          {subCategory ? (
+            <>
+              <a href={categoryHref(category)}>{catLabel}</a>
+              <span aria-hidden="true">›</span>
+            </>
+          ) : null}
           <span aria-current="page">{label}</span>
         </nav>
         <h1 className="kd-page-title kd-page-title--rule">
           {label}
           {pageNumber > 1 && <span className="kd-meta"> — पेज {pageNumber}</span>}
         </h1>
+        {subs.length > 0 && (
+          <nav className="kd-subnav" aria-label={`${catLabel}: उप-श्रेणियाँ`}>
+            <a href={categoryHref(category)} aria-current={!subCategory ? 'page' : undefined}>
+              सभी
+            </a>
+            {subs.map((s) => (
+              <a key={s.id} href={`${categoryHref(category)}/${s.id}`} aria-current={subCategory === s.id ? 'page' : undefined}>
+                {s.label}
+              </a>
+            ))}
+          </nav>
+        )}
         {list.length === 0 && remote.loading ? (
           <div className="kd-skel" style={{ height: 320, marginTop: 20 }} aria-busy="true" />
         ) : list.length === 0 ? (
