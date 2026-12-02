@@ -72,8 +72,8 @@ export async function listPublishedArticles(limit = 1000): Promise<PublicArticle
   const cached = listCache.get(limit);
   if (cached && Date.now() - cached.at < listTtl(limit)) return cached.items;
   if (!firebaseProjectId()) return [];
-  try {
-    const res = await fetch(`${base()}:runQuery`, {
+  const run = (ordered: boolean) =>
+    fetch(`${base()}:runQuery`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -81,12 +81,16 @@ export async function listPublishedArticles(limit = 1000): Promise<PublicArticle
           from: [{ collectionId: 'articles' }],
           where: { fieldFilter: { field: { fieldPath: 'status' }, op: 'EQUAL', value: { stringValue: 'published' } } },
           // Uses the (status, createdAt desc) index in firestore.indexes.json.
-          orderBy: [{ field: { fieldPath: 'createdAt' }, direction: 'DESCENDING' }],
+          ...(ordered ? { orderBy: [{ field: { fieldPath: 'createdAt' }, direction: 'DESCENDING' }] } : {}),
           limit,
         },
       }),
       signal: AbortSignal.timeout(5000),
     });
+  try {
+    let res = await run(true);
+    // Index not deployed yet (FAILED_PRECONDITION): an unordered read keeps sitemaps and listings working.
+    if (res.status === 400) res = await run(false);
     if (!res.ok) throw new Error(String(res.status));
     const rows = (await res.json()) as Array<{ document?: Parameters<typeof toArticle>[0] }>;
     const items = rows

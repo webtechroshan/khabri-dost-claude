@@ -119,7 +119,7 @@ export const SubmitNewsPageView: React.FC<SubmitNewsPageViewProps> = ({
       description: description.trim(),
       images,
       videoUrl: videoUrl.trim() || undefined,
-      senderName: isAnonymous ? 'गोपनीय पाठक (व्हिसलब्लोअर)' : (senderName.trim() || 'नागरिक पत्रकार'),
+      senderName: isAnonymous ? '' : senderName.trim(),
       senderPhone: senderPhone.trim() || undefined,
       senderEmail: senderEmail.trim() || undefined,
       isAnonymous,

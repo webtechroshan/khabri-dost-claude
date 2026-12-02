@@ -36,7 +36,11 @@ if (process.env.FIREBASE_AUTH_EMULATOR_HOST && !DEV && !process.env.FIRESTORE_EM
 const app = express();
 configureProxy(app);
 app.use(securityHeaders(!DEV));
-app.use('/api/', rateLimiter(120, 60_000));
+// Readers' API calls; staff routes (uploads, cache refresh) and the error log have their own limits.
+const publicApiLimit = rateLimiter(120, 60_000);
+app.use('/api/', (req, res, next) =>
+  /^\/(media|epaper)\/upload|^\/content\/changed|^\/client-error/.test(req.path) ? next() : publicApiLimit(req, res, next)
+);
 registerMonitoring(app); // before the 1 MB parser so its own 8 KB limit applies
 app.use(express.json({ limit: '1mb' }));
 
