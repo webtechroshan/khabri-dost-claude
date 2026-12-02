@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Khabri Dost — design sheet</title>
+<style>
+  :root { --ink:#111418; --ink2:#3f4651; --ink3:#5f6875; --line:#e3e6ea; --canvas:#f6f7f9; --brand:#dc2626; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 16px/1.6 "Noto Sans", "Noto Sans Devanagari", system-ui, sans-serif; color:var(--ink); background:#fff; }
+  header.top { padding:32px 24px 20px; border-bottom:4px solid var(--brand); }
+  h1 { margin:0 0 6px; font-size:32px; line-height:1.3; }
+  h2 { font-size:24px; margin:48px 0 12px; padding-top:12px; border-top:1px solid var(--line); }
+  h3 { font-size:17px; margin:0 0 2px; }
+  .wrap { max-width:1500px; margin:0 auto; padding:0 24px 64px; }
+  .lede { color:var(--ink2); max-width:900px; margin:0; }
+  .note { background:#fffaeb; border:1px solid #fedf89; padding:12px 16px; border-radius:6px; margin:20px 0 0; max-width:900px; }
+  nav.toc { display:flex; flex-wrap:wrap; gap:8px; margin:20px 0 0; }
+  nav.toc a { font-size:14px; padding:4px 12px; border:1px solid var(--line); border-radius:999px; color:var(--ink); text-decoration:none; }
+  nav.toc a:hover { border-color:var(--brand); color:var(--brand); }
+  .swatches { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:12px; }
+  .sw { border:1px solid var(--line); border-radius:6px; overflow:hidden; font-size:13px; }
+  .sw i { display:block; height:56px; border-bottom:1px solid var(--line); }
+  .sw div { padding:6px 10px; }
+  code { font: 13px/1.4 ui-monospace, Consolas, monospace; }
+  table { border-collapse:collapse; width:100%; max-width:1000px; font-size:14px; }
+  th, td { text-align:left; padding:6px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--ink3); font-weight:600; }
+  .comp { margin:28px 0; padding:16px; background:var(--canvas); border:1px solid var(--line); border-radius:8px; }
+  .comp p.file { margin:0 0 12px; color:var(--ink3); font-size:13px; }
+  .pair { display:flex; gap:24px; align-items:flex-start; flex-wrap:wrap; }
+  figure { margin:0; }
+  figcaption { font-size:12px; color:var(--ink3); margin-bottom:4px; }
+  figure img { display:block; max-width:100%; height:auto; background:#fff; border:1px solid var(--line); box-shadow:0 1px 3px rgb(17 20 24 / .08); }
+  figure.m img { width:390px; }
+  figure.d { flex:1 1 640px; min-width:0; }
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap" style="padding-bottom:0">
+  <h1>Khabri Dost — design sheet</h1>
+  <p class="lede">Every component as it really renders today, captured from the local preview (emulator, sample "नमूना" content) at
+  390 px (phone) and 1366 px (desktop). Labels in English, samples in Hindi. Regenerate with <code>node scripts/design-sheet.mjs</code>
+  while <code>npm run preview:local</code> is running. Generated 2026-12-02.</p>
+  <p class="note"><strong>Current vs. old:</strong> this sheet is the <strong>current</strong> site. The mock-ups in
+  <code>docs/design-blueprint/visual/</code> are the <strong>older Phase 1 target</strong>; where they differ, this sheet wins.</p>
+  <nav class="toc" aria-label="Sections"><a href="#tokens">Tokens</a><a href="#type">Typography</a><a href="#site-chrome">Site chrome</a><a href="#home-listings">Home &amp; listings</a><a href="#article">Article</a><a href="#other-pages">Other pages</a><a href="#forms">Forms</a><a href="#newsroom-admin-">Newsroom (admin)</a></nav>
+</div></header>
+<main class="wrap">
+<h2 id="tokens">Colour tokens <small style="font-weight:400;color:var(--ink3);font-size:14px">(src/index.css, :root)</small></h2>
+<div class="swatches"><div class="sw"><i style="background:#dc2626"></i><div><code>--kd-brand</code><br>var(--brand-primary, #dc2626)</div></div><div class="sw"><i style="background:#b91c1c"></i><div><code>--kd-brand-ink</code><br>var(--brand-ink, #b91c1c)</div></div><div class="sw"><i style="background:#991b1b"></i><div><code>--kd-brand-deep</code><br>var(--brand-deep, #991b1b)</div></div><div class="sw"><i style="background:#fef2f2"></i><div><code>--kd-brand-tint</code><br>#fef2f2</div></div><div class="sw"><i style="background:#fecaca"></i><div><code>--kd-brand-line</code><br>#fecaca</div></div><div class="sw"><i style="background:#ffffff"></i><div><code>--kd-page</code><br>#ffffff</div></div><div class="sw"><i style="background:#f6f7f9"></i><div><code>--kd-canvas</code><br>#f6f7f9</div></div><div class="sw"><i style="background:#ffffff"></i><div><code>--kd-surface</code><br>#ffffff</div></div><div class="sw"><i style="background:#f8f9fb"></i><div><code>--kd-surface-2</code><br>#f8f9fb</div></div><div class="sw"><i style="background:#111418"></i><div><code>--kd-ink</code><br>#111418</div></div><div class="sw"><i style="background:#3f4651"></i><div><code>--kd-ink-2</code><br>#3f4651</div></div><div class="sw"><i style="background:#5f6875"></i><div><code>--kd-ink-3</code><br>#5f6875</div></div><div class="sw"><i style="background:#e3e6ea"></i><div><code>--kd-line</code><br>#e3e6ea</div></div><div class="sw"><i style="background:#cdd2d9"></i><div><code>--kd-line-2</code><br>#cdd2d9</div></div><div class="sw"><i style="background:#067647"></i><div><code>--kd-success</code><br>#067647</div></div><div class="sw"><i style="background:#ecfdf3"></i><div><code>--kd-success-bg</code><br>#ecfdf3</div></div><div class="sw"><i style="background:#b54708"></i><div><code>--kd-warning</code><br>#b54708</div></div><div class="sw"><i style="background:#fffaeb"></i><div><code>--kd-warning-bg</code><br>#fffaeb</div></div><div class="sw"><i style="background:#b42318"></i><div><code>--kd-danger</code><br>#b42318</div></div><div class="sw"><i style="background:#fef3f2"></i><div><code>--kd-danger-bg</code><br>#fef3f2</div></div><div class="sw"><i style="background:#175cd3"></i><div><code>--kd-info</code><br>#175cd3</div></div><div class="sw"><i style="background:#eff8ff"></i><div><code>--kd-info-bg</code><br>#eff8ff</div></div><div class="sw"><i style="background:#175cd3"></i><div><code>--kd-focus</code><br>#175cd3</div></div></div>
+<p style="font-size:14px;color:var(--ink3)">Brand red follows the owner's brand colour set in Settings (<code>--brand-primary</code>); the default is shown.</p>
+<h3 style="margin-top:24px">Spacing, layout, radius, fonts</h3>
+<table><tr><th>Token</th><th>Value</th></tr><tr><td><code>--kd-font</code></td><td><code>&quot;Noto Sans Devanagari&quot;, &quot;Noto Sans&quot;, system-ui, sans-serif</code></td></tr><tr><td><code>--kd-font-en</code></td><td><code>&quot;Noto Sans&quot;, &quot;Noto Sans Devanagari&quot;, system-ui, sans-serif</code></td></tr><tr><td><code>--kd-container</code></td><td><code>1280px</code></td></tr><tr><td><code>--kd-gutter</code></td><td><code>16px</code></td></tr><tr><td><code>--kd-sidebar</code></td><td><code>372px</code></td></tr><tr><td><code>--kd-gap</code></td><td><code>32px</code></td></tr><tr><td><code>--kd-measure</code></td><td><code>680px</code></td></tr><tr><td><code>--kd-r1</code></td><td><code>2px</code></td></tr><tr><td><code>--kd-r2</code></td><td><code>4px</code></td></tr><tr><td><code>--kd-r3</code></td><td><code>6px</code></td></tr><tr><td><code>--kd-r4</code></td><td><code>8px</code></td></tr><tr><td><code>--kd-pop</code></td><td><code>0 6px 18px rgb(17 20 24 / 0.12)</code></td></tr><tr><td><code>--kd-nav-h</code></td><td><code>48px</code></td></tr><tr><td><code>--kd-bar-h</code></td><td><code>56px</code></td></tr>
+<tr><td><code>--kd-gutter</code> (≥768 / ≥1024 px)</td><td><code>24px / 32px</code></td></tr></table>
+<h2 id="type">Typography <small style="font-weight:400;color:var(--ink3);font-size:14px">(measured on the article page, 1366 px)</small></h2>
+<p style="font-size:14px;color:var(--ink2)">Noto Sans Devanagari for Hindi, Noto Sans for Latin. Rules: Devanagari line-height ≥ 1.3 for headings, ≥ 1.6 for body; no text under 12 px; one H1 per page.</p>
+<table><tr><th>Role</th><th>Selector</th><th>Size</th><th>Weight</th><th>Line height</th><th>Font</th><th>Sample</th></tr>
+<tr><td>Article H1</td><td><code>.kd-article h1</code></td><td>36px</td><td>700</td><td>47.52px</td><td>&quot;Noto Sans Devanagari&quot;</td><td lang="hi" style="font-size:36px;font-weight:700;line-height:1.4">मानसून से पहले शहरों में नालों की सफ़ाई का काम तेज़, नगर निक</td></tr><tr><td>Summary</td><td><code>.kd-article h1 + p</code></td><td>20px</td><td>400</td><td>32px</td><td>&quot;Noto Sans Devanagari&quot;</td><td lang="hi" style="font-size:20px;font-weight:400;line-height:1.4">नमूना: मानसून से पहले शहरों में नालों की सफ़ाई का काम तेज़, </td></tr><tr><td>Body</td><td><code>.kd-prose p</code></td><td>18px</td><td>400</td><td>29.25px</td><td>&quot;Noto Sans Devanagari&quot;</td><td lang="hi" style="font-size:18px;font-weight:400;line-height:1.4">नमूना ख़बर: यह लेख केवल स्थानीय पूर्वावलोकन के लिए है, ताकि </td></tr><tr><td>Body H2</td><td><code>.kd-prose h2</code></td><td>22px</td><td>700</td><td>30.8px</td><td>&quot;Noto Sans Devanagari&quot;</td><td lang="hi" style="font-size:22px;font-weight:700;line-height:1.4">मुख्य बातें</td></tr><tr><td>Kicker</td><td><code>.kd-kicker</code></td><td>13px</td><td>600</td><td>18.2px</td><td>&quot;Noto Sans Devanagari&quot;</td><td lang="hi" style="font-size:13px;font-weight:600;line-height:1.4">ब्रेकिंग · देश</td></tr><tr><td>Meta</td><td><code>.kd-meta</code></td><td>13px</td><td>400</td><td>19.5px</td><td>&quot;Noto Sans Devanagari&quot;</td><td lang="hi" style="font-size:13px;font-weight:400;line-height:1.4">प्रकाशित: 3 दिसंबर 2026 को 3:52 am बजे</td></tr><tr><td>Section title</td><td><code>.kd-section-title</code></td><td>20px</td><td>700</td><td>28px</td><td>&quot;Noto Sans Devanagari&quot;</td><td lang="hi" style="font-size:20px;font-weight:700;line-height:1.4">यह भी पढ़ें</td></tr></table>
+<h2 id="site-chrome">Site chrome</h2>
+<section class="comp"><h3>Header: utility bar, masthead, category nav</h3><p class="file">src/components/site/SiteHeader.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/header-390.png" alt="Header: utility bar, masthead, category nav, phone" loading="lazy"></figure>
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/header-1366.png" alt="Header: utility bar, masthead, category nav, desktop" loading="lazy"></figure>
+</div></section>
+<section class="comp"><h3>Breaking ticker (scrolls; pauses on hover; still with reduced motion)</h3><p class="file">src/components/site/SiteHeader.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/ticker-390.png" alt="Breaking ticker (scrolls; pauses on hover; still with reduced motion), phone" loading="lazy"></figure>
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/ticker-1366.png" alt="Breaking ticker (scrolls; pauses on hover; still with reduced motion), desktop" loading="lazy"></figure>
+</div></section>
+<section class="comp"><h3>Phone bottom bar</h3><p class="file">src/components/site/SiteHeader.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/bnav-390.png" alt="Phone bottom bar, phone" loading="lazy"></figure>
+
+</div></section>
+<section class="comp"><h3>Phone menu drawer (states collapsible)</h3><p class="file">src/components/site/SiteHeader.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/drawer-390.png" alt="Phone menu drawer (states collapsible), phone" loading="lazy"></figure>
+
+</div></section>
+<section class="comp"><h3>Footer with newsletter</h3><p class="file">src/components/site/SiteFooter.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/footer-390.png" alt="Footer with newsletter, phone" loading="lazy"></figure>
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/footer-1366.png" alt="Footer with newsletter, desktop" loading="lazy"></figure>
+</div></section>
+<h2 id="home-listings">Home &amp; listings</h2>
+<section class="comp"><h3>Home hero: lead card + side rows</h3><p class="file">src/components/site/HomeView.tsx, src/components/site/StoryCard.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/hero-390.png" alt="Home hero: lead card + side rows, phone" loading="lazy"></figure>
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/hero-1366.png" alt="Home hero: lead card + side rows, desktop" loading="lazy"></figure>
+</div></section>
+<section class="comp"><h3>Story card — lead</h3><p class="file">src/components/site/StoryCard.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/card-lead-390.png" alt="Story card — lead, phone" loading="lazy"></figure>
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/card-lead-1366.png" alt="Story card — lead, desktop" loading="lazy"></figure>
+</div></section>
+<section class="comp"><h3>Story card — standard</h3><p class="file">src/components/site/StoryCard.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/card-standard-390.png" alt="Story card — standard, phone" loading="lazy"></figure>
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/card-standard-1366.png" alt="Story card — standard, desktop" loading="lazy"></figure>
+</div></section>
+<section class="comp"><h3>Story card — row</h3><p class="file">src/components/site/StoryCard.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/card-row-390.png" alt="Story card — row, phone" loading="lazy"></figure>
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/card-row-1366.png" alt="Story card — row, desktop" loading="lazy"></figure>
+</div></section>
+<section class="comp"><h3>Story card — text only</h3><p class="file">src/components/site/StoryCard.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/card-text-390.png" alt="Story card — text only, phone" loading="lazy"></figure>
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/card-text-1366.png" alt="Story card — text only, desktop" loading="lazy"></figure>
+</div></section>
+<section class="comp"><h3>Category section on the home page</h3><p class="file">src/components/site/HomeView.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/section-390.png" alt="Category section on the home page, phone" loading="lazy"></figure>
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/section-1366.png" alt="Category section on the home page, desktop" loading="lazy"></figure>
+</div></section>
+<section class="comp"><h3>Category page head + sub-category chips</h3><p class="file">src/components/ListingPageView.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/category-head-390.png" alt="Category page head + sub-category chips, phone" loading="lazy"></figure>
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/category-head-1366.png" alt="Category page head + sub-category chips, desktop" loading="lazy"></figure>
+</div></section>
+<section class="comp"><h3>Pagination (search results)</h3><p class="file">src/components/site/Pagination.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/pager-390.png" alt="Pagination (search results), phone" loading="lazy"></figure>
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/pager-1366.png" alt="Pagination (search results), desktop" loading="lazy"></figure>
+</div></section>
+<section class="comp"><h3>Archive date picker</h3><p class="file">src/components/ArchivePageView.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/archive-390.png" alt="Archive date picker, phone" loading="lazy"></figure>
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/archive-1366.png" alt="Archive date picker, desktop" loading="lazy"></figure>
+</div></section>
+<section class="comp"><h3>Sidebar: latest + most read (ranked)</h3><p class="file">src/components/site/HomeView.tsx</p><div class="pair">
+
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/aside-1366.png" alt="Sidebar: latest + most read (ranked), desktop" loading="lazy"></figure>
+</div></section>
+<h2 id="article">Article</h2>
+<section class="comp"><h3>Article top: crumbs, kicker, H1, summary, byline, share</h3><p class="file">src/components/site/ArticleView.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/article-top-390.png" alt="Article top: crumbs, kicker, H1, summary, byline, share, phone" loading="lazy"></figure>
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/article-top-1366.png" alt="Article top: crumbs, kicker, H1, summary, byline, share, desktop" loading="lazy"></figure>
+</div></section>
+<section class="comp"><h3>Byline</h3><p class="file">src/components/site/ArticleView.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/byline-390.png" alt="Byline, phone" loading="lazy"></figure>
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/byline-1366.png" alt="Byline, desktop" loading="lazy"></figure>
+</div></section>
+<section class="comp"><h3>Lead figure with caption</h3><p class="file">src/components/site/ArticleView.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/figure-390.png" alt="Lead figure with caption, phone" loading="lazy"></figure>
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/figure-1366.png" alt="Lead figure with caption, desktop" loading="lazy"></figure>
+</div></section>
+<section class="comp"><h3>Key points</h3><p class="file">src/components/site/ArticleView.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/keyfacts-390.png" alt="Key points, phone" loading="lazy"></figure>
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/keyfacts-1366.png" alt="Key points, desktop" loading="lazy"></figure>
+</div></section>
+<section class="comp"><h3>Body text (prose)</h3><p class="file">src/components/site/ArticleView.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/prose-390.png" alt="Body text (prose), phone" loading="lazy"></figure>
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/prose-1366.png" alt="Body text (prose), desktop" loading="lazy"></figure>
+</div></section>
+<section class="comp"><h3>Tags</h3><p class="file">src/components/site/ArticleView.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/tags-390.png" alt="Tags, phone" loading="lazy"></figure>
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/tags-1366.png" alt="Tags, desktop" loading="lazy"></figure>
+</div></section>
+<section class="comp"><h3>Author box (E-E-A-T)</h3><p class="file">src/components/site/ArticleView.tsx, src/components/site/AuthorCard.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/authorbox-390.png" alt="Author box (E-E-A-T), phone" loading="lazy"></figure>
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/authorbox-1366.png" alt="Author box (E-E-A-T), desktop" loading="lazy"></figure>
+</div></section>
+<section class="comp"><h3>Phone share bar (sticky bottom)</h3><p class="file">src/components/site/ArticleView.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/sharebar-390.png" alt="Phone share bar (sticky bottom), phone" loading="lazy"></figure>
+
+</div></section>
+<section class="comp"><h3>Related stories</h3><p class="file">src/components/site/ArticleView.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/related-390.png" alt="Related stories, phone" loading="lazy"></figure>
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/related-1366.png" alt="Related stories, desktop" loading="lazy"></figure>
+</div></section>
+<section class="comp"><h3>Share buttons</h3><p class="file">src/components/site/ArticleView.tsx</p><div class="pair">
+
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/share-1366.png" alt="Share buttons, desktop" loading="lazy"></figure>
+</div></section>
+<h2 id="other-pages">Other pages</h2>
+<section class="comp"><h3>Live coverage: head + timeline</h3><p class="file">src/components/LiveFeedPageView.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/live-390.png" alt="Live coverage: head + timeline, phone" loading="lazy"></figure>
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/live-1366.png" alt="Live coverage: head + timeline, desktop" loading="lazy"></figure>
+</div></section>
+<section class="comp"><h3>Team page</h3><p class="file">src/components/site/TeamPage.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/team-390.png" alt="Team page, phone" loading="lazy"></figure>
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/team-1366.png" alt="Team page, desktop" loading="lazy"></figure>
+</div></section>
+<section class="comp"><h3>Author card</h3><p class="file">src/components/site/AuthorCard.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/author-card-390.png" alt="Author card, phone" loading="lazy"></figure>
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/author-card-1366.png" alt="Author card, desktop" loading="lazy"></figure>
+</div></section>
+<section class="comp"><h3>Author page head</h3><p class="file">src/components/ListingPageView.tsx, src/components/site/AuthorCard.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/author-page-390.png" alt="Author page head, phone" loading="lazy"></figure>
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/author-page-1366.png" alt="Author page head, desktop" loading="lazy"></figure>
+</div></section>
+<section class="comp"><h3>E-paper page (no edition yet)</h3><p class="file">src/components/EPaperPageView.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/epaper-390.png" alt="E-paper page (no edition yet), phone" loading="lazy"></figure>
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/epaper-1366.png" alt="E-paper page (no edition yet), desktop" loading="lazy"></figure>
+</div></section>
+<section class="comp"><h3>404 page</h3><p class="file">src/components/NotFoundView.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/notfound-390.png" alt="404 page, phone" loading="lazy"></figure>
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/notfound-1366.png" alt="404 page, desktop" loading="lazy"></figure>
+</div></section>
+<h2 id="forms">Forms</h2>
+<section class="comp"><h3>Contact form</h3><p class="file">src/components/LegalPolicyPageView.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/contact-390.png" alt="Contact form, phone" loading="lazy"></figure>
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/contact-1366.png" alt="Contact form, desktop" loading="lazy"></figure>
+</div></section>
+<section class="comp"><h3>Submit news (reader tip)</h3><p class="file">src/components/SubmitNewsPageView.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/submit-390.png" alt="Submit news (reader tip), phone" loading="lazy"></figure>
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/submit-1366.png" alt="Submit news (reader tip), desktop" loading="lazy"></figure>
+</div></section>
+<section class="comp"><h3>Newsletter sign-up</h3><p class="file">src/components/site/NewsletterSignup.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/newsletter-390.png" alt="Newsletter sign-up, phone" loading="lazy"></figure>
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/newsletter-1366.png" alt="Newsletter sign-up, desktop" loading="lazy"></figure>
+</div></section>
+<h2 id="newsroom-admin-">Newsroom (admin)</h2>
+<section class="comp"><h3>Dashboard</h3><p class="file">src/components/newsroom/Dashboard.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/nr-dashboard-390.png" alt="Dashboard, phone" loading="lazy"></figure>
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/nr-dashboard-1366.png" alt="Dashboard, desktop" loading="lazy"></figure>
+</div></section>
+<section class="comp"><h3>News list (table on desktop, cards on phone)</h3><p class="file">src/components/newsroom/NewsList.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/nr-news-390.png" alt="News list (table on desktop, cards on phone), phone" loading="lazy"></figure>
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/nr-news-1366.png" alt="News list (table on desktop, cards on phone), desktop" loading="lazy"></figure>
+</div></section>
+<section class="comp"><h3>Article editor</h3><p class="file">src/components/newsroom/ArticleEditor.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/nr-editor-390.png" alt="Article editor, phone" loading="lazy"></figure>
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/nr-editor-1366.png" alt="Article editor, desktop" loading="lazy"></figure>
+</div></section>
+<section class="comp"><h3>Editor toolbar</h3><p class="file">src/components/newsroom/BodyEditor.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/nr-toolbar-390.png" alt="Editor toolbar, phone" loading="lazy"></figure>
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/nr-toolbar-1366.png" alt="Editor toolbar, desktop" loading="lazy"></figure>
+</div></section>
+<section class="comp"><h3>Editor checklist (before publishing)</h3><p class="file">src/components/newsroom/ArticleEditor.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/nr-checklist-390.png" alt="Editor checklist (before publishing), phone" loading="lazy"></figure>
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/nr-checklist-1366.png" alt="Editor checklist (before publishing), desktop" loading="lazy"></figure>
+</div></section>
+<section class="comp"><h3>My profile (public author profile)</h3><p class="file">src/components/newsroom/ProfileScreen.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/nr-profile-390.png" alt="My profile (public author profile), phone" loading="lazy"></figure>
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/nr-profile-1366.png" alt="My profile (public author profile), desktop" loading="lazy"></figure>
+</div></section>
+<section class="comp"><h3>Live coverage manager</h3><p class="file">src/components/newsroom/LiveManager.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/nr-live-390.png" alt="Live coverage manager, phone" loading="lazy"></figure>
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/nr-live-1366.png" alt="Live coverage manager, desktop" loading="lazy"></figure>
+</div></section>
+<section class="comp"><h3>Media library</h3><p class="file">src/components/newsroom/MediaLibrary.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/nr-media-390.png" alt="Media library, phone" loading="lazy"></figure>
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/nr-media-1366.png" alt="Media library, desktop" loading="lazy"></figure>
+</div></section>
+<section class="comp"><h3>E-paper manager</h3><p class="file">src/components/newsroom/EPaperManager.tsx</p><div class="pair">
+<figure class="m"><figcaption>Phone · 390 px</figcaption><img src="img/nr-epaper-390.png" alt="E-paper manager, phone" loading="lazy"></figure>
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/nr-epaper-1366.png" alt="E-paper manager, desktop" loading="lazy"></figure>
+</div></section>
+<section class="comp"><h3>Advertisements</h3><p class="file">src/components/newsroom/Ads.tsx</p><div class="pair">
+
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/nr-ads-1366.png" alt="Advertisements, desktop" loading="lazy"></figure>
+</div></section>
+<section class="comp"><h3>Settings</h3><p class="file">src/components/newsroom/SettingsScreen.tsx</p><div class="pair">
+
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/nr-settings-1366.png" alt="Settings, desktop" loading="lazy"></figure>
+</div></section>
+<section class="comp"><h3>Settings → Social links</h3><p class="file">src/components/newsroom/SettingsScreen.tsx</p><div class="pair">
+
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/nr-social-1366.png" alt="Settings → Social links, desktop" loading="lazy"></figure>
+</div></section>
+<section class="comp"><h3>SEO &amp; sitemaps</h3><p class="file">src/components/newsroom/SeoScreen.tsx</p><div class="pair">
+
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/nr-seo-1366.png" alt="SEO &amp; sitemaps, desktop" loading="lazy"></figure>
+</div></section>
+<section class="comp"><h3>Users &amp; roles</h3><p class="file">src/components/newsroom/Users.tsx</p><div class="pair">
+
+<figure class="d"><figcaption>Desktop · 1366 px</figcaption><img src="img/nr-users-1366.png" alt="Users &amp; roles, desktop" loading="lazy"></figure>
+</div></section>
+</main>
+</body>
+</html>
