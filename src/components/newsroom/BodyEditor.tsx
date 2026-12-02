@@ -41,12 +41,15 @@ export const BodyEditor: React.FC<{ value: string; onChange: (html: string) => v
   useEffect(() => {
     if (html || !box.current || value === last.current) return;
     const clean = sanitizeArticleHtml(legacyToHtml(value || ''));
-    box.current.innerHTML = clean;
+    // Start with a paragraph so the first line typed is a <p>, not loose text.
+    box.current.innerHTML = clean.trim() ? clean : '<p><br></p>';
     last.current = value;
   }, [value, html]);
 
   const emit = () => {
     if (!box.current) return;
+    // Loose text at the top level (after "select all, delete") goes back into a paragraph.
+    if (box.current.firstChild?.nodeType === Node.TEXT_NODE && box.current.textContent?.trim()) document.execCommand('formatBlock', false, 'p');
     const clean = sanitizeArticleHtml(box.current.innerHTML);
     last.current = clean;
     onChange(clean);
@@ -137,6 +140,7 @@ export const BodyEditor: React.FC<{ value: string; onChange: (html: string) => v
           aria-multiline="true"
           aria-labelledby={labelledBy}
           lang="hi"
+          onFocus={() => document.execCommand('defaultParagraphSeparator', false, 'p')}
           onInput={emit}
           onBlur={emit}
           onPaste={(e) => {

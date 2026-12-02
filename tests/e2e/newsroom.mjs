@@ -118,6 +118,10 @@ for (const width of [1366, 390]) {
     const body = await p.$('[contenteditable="true"]');
     await body.click();
     await p.keyboard.type('परीक्षण अनुच्छेद।');
+    await p.keyboard.press('Enter');
+    await p.keyboard.type('दूसरा अनुच्छेद।');
+    const bodyHtml = await p.$eval('.kd-body-editor__box', (el) => el.innerHTML);
+    expect(/^<p>परीक्षण अनुच्छेद।<\/p><p>दूसरा अनुच्छेद।<\/p>$/.test(bodyHtml), `admin: body paragraphs are <p> (${bodyHtml.slice(0, 120)})`);
     // Upload a lead image: resized in the browser to WebP sizes and stored by the server.
     const png = await p.evaluate(() => {
       const c = document.createElement('canvas');
