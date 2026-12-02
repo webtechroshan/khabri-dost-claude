@@ -70,8 +70,12 @@ export const NewsroomApp: React.FC<Props> = ({ initialScreen, onClose, onSignOut
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    // The public site behind the newsroom is out of reach for keyboard and screen readers while it is open.
+    const behind = Array.from(document.querySelectorAll<HTMLElement>('.kd-app > *')).filter((el) => !el.querySelector('.kd-nr') && !el.classList.contains('kd-nr'));
+    behind.forEach((el) => el.setAttribute('inert', ''));
     return () => {
       document.body.style.overflow = prev;
+      behind.forEach((el) => el.removeAttribute('inert'));
     };
   }, []);
 
