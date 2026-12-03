@@ -3141,3 +3141,248 @@ button.kd-stat:hover {
 .kd-embed {
   min-width: 0;
 }
+
+/* ---------- Original header look (FE-HEADER-001/002/003) ---------- */
+.kd-util nav {
+  gap: 8px;
+}
+.kd-util a.kd-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border: 1px solid var(--kd-line-2);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--kd-ink);
+  font-weight: 600;
+}
+.kd-util a.kd-pill:hover {
+  border-color: var(--kd-brand);
+  text-decoration: none;
+}
+.kd-util a.kd-pill--live {
+  border-color: var(--kd-brand);
+  background: var(--kd-brand);
+  color: #fff;
+}
+.kd-util a.kd-pill--live:hover {
+  background: var(--kd-brand-ink);
+  color: #fff;
+}
+.kd-social {
+  display: inline-flex;
+  gap: 6px;
+  margin-left: 6px;
+  padding-left: 10px;
+  border-left: 1px solid var(--kd-line-2);
+}
+.kd-util a.kd-social__a {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--kd-ink);
+  color: #fff;
+}
+.kd-util a.kd-social__a:hover {
+  color: #fff;
+  opacity: 0.85;
+}
+.kd-util a.kd-social__a--whatsappChannel {
+  background: #128c4a;
+}
+.kd-util a.kd-social__a--youtube {
+  background: #c4120f;
+}
+.kd-util a.kd-social__a--facebook {
+  background: #1764d6;
+}
+.kd-util a.kd-social__a--telegramChannel {
+  background: #1b80b8;
+}
+.kd-util a.kd-social__a--instagram {
+  background: #b0246f;
+}
+
+/* Logo: brand dot on both sides, as in the original masthead. */
+.kd-logo__text i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.kd-logo__text::after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--kd-brand);
+}
+
+/* Desktop search box in the masthead; phones keep the search icon. */
+.kd-mast__search {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .kd-mast__row {
+    grid-template-columns: 260px minmax(0, 1fr) 260px;
+  }
+  .kd-mast__searchbtn {
+    display: none;
+  }
+  .kd-mast__search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    justify-self: end;
+    width: 240px;
+    height: 38px;
+    padding: 0 14px;
+    border: 1px solid var(--kd-line);
+    border-radius: 999px;
+    background: var(--kd-surface-2);
+    color: var(--kd-ink-3);
+  }
+  .kd-mast__search:focus-within {
+    border-color: var(--kd-focus);
+    outline: 2px solid var(--kd-focus);
+    outline-offset: 1px;
+  }
+  .kd-mast__search input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 15px;
+    color: var(--kd-ink);
+    outline: none;
+  }
+}
+
+/* Nav: red home pill, states dropdown, red live button. */
+.kd-nav {
+  position: relative;
+}
+@media (min-width: 768px) {
+  .kd-nav {
+    position: sticky;
+  }
+}
+.kd-nav ul {
+  position: static;
+  align-items: center;
+}
+.kd-nav a.kd-nav__home,
+.kd-nav a.kd-nav__live {
+  gap: 6px;
+  height: 34px;
+  margin: 3px 0;
+  padding: 0 12px;
+  border-bottom: 0;
+  border-radius: var(--kd-r3);
+  background: var(--kd-brand);
+  color: #fff;
+}
+.kd-nav a.kd-nav__home:hover,
+.kd-nav a.kd-nav__live:hover {
+  background: var(--kd-brand-ink);
+  color: #fff;
+}
+.kd-nav a.kd-nav__home:not([aria-current]) {
+  background: var(--kd-brand-tint);
+  color: var(--kd-brand-ink);
+}
+.kd-nav__drop {
+  display: flex;
+  align-items: center;
+}
+.kd-nav__drop > a {
+  padding-right: 2px;
+}
+.kd-nav__caret {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--kd-r2);
+  background: none;
+  color: var(--kd-ink-2);
+  cursor: pointer;
+}
+.kd-nav__caret[aria-expanded="true"] {
+  background: var(--kd-surface-2);
+  color: var(--kd-brand-ink);
+}
+.kd-nav__caret[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.kd-states {
+  position: absolute;
+  z-index: 40;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(760px, calc(100vw - 24px));
+  padding: 16px;
+  border: 1px solid var(--kd-line);
+  border-top: 3px solid var(--kd-brand);
+  border-radius: 0 0 var(--kd-r4) var(--kd-r4);
+  background: #fff;
+  box-shadow: var(--kd-pop);
+}
+.kd-nav .kd-states ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 4px;
+  overflow: visible;
+}
+.kd-nav .kd-states a {
+  height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--kd-r2);
+}
+.kd-nav .kd-states a:hover {
+  background: var(--kd-brand-tint);
+  color: var(--kd-brand-ink);
+}
+.kd-nav a.kd-states__all {
+  margin-top: 8px;
+  color: var(--kd-brand-ink);
+}
+
+/* Trending #tag chips (editor-entered in Settings → Navigation). */
+.kd-hashtags {
+  border-bottom: 1px solid var(--kd-line);
+  background: var(--kd-surface-2);
+}
+.kd-hashtags ul {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 0;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.kd-hashtags a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--kd-line-2);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--kd-ink);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.kd-hashtags a:hover {
+  border-color: var(--kd-brand);
+  color: var(--kd-brand-ink);
+}

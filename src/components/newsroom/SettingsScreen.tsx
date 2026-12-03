@@ -37,11 +37,16 @@ const SOCIAL_FIELDS: Array<{ key: string; label: string }> = [
   { key: 'googleNews', label: 'Google News' },
 ];
 
+/** "a, #b , a" → ["a", "b"]: trimmed, no "#", no duplicates, at most 12 tags of 40 characters. */
+export const topicList = (text: string) =>
+  Array.from(new Set(text.split(/[,،\n]/).map((t) => t.trim().replace(/^#+/, '').slice(0, 40)).filter(Boolean))).slice(0, 12);
+
 /** Site settings that actually change the public site. */
 export const SettingsScreen: React.FC<{ initialSection?: string }> = ({ initialSection }) => {
   const { settings, saveSettings, me, notify } = useNewsroom();
   const [section, setSection] = useState<Section>((SECTIONS.find((s) => s.id === initialSection)?.id as Section) || 'branding');
   const [hf, setHf] = useState<HeaderFooterSettings>(() => JSON.parse(JSON.stringify(settings.headerFooter || {})));
+  const [topics, setTopics] = useState(() => (settings.trendingTopics || []).join(', '));
   const [policy, setPolicy] = useState('editorialEthics');
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -78,7 +83,7 @@ export const SettingsScreen: React.FC<{ initialSection?: string }> = ({ initialS
     }
     setSaving(true);
     try {
-      await saveSettings({ headerFooter: hf } as Partial<PortalSettings>);
+      await saveSettings({ headerFooter: hf, trendingTopics: topicList(topics) } as Partial<PortalSettings>);
       setDirty(false);
       notify('Settings saved. The public site updates right away.');
     } catch {
@@ -195,6 +200,18 @@ export const SettingsScreen: React.FC<{ initialSection?: string }> = ({ initialS
               </tbody>
             </table>
           </div>
+          <Field label="Trending tags (comma separated)" id="s-topics" help="Shown as #tag chips under the tickers; each opens a search. Only real topics you are covering. Empty hides the row.">
+            <input
+              id="s-topics"
+              className="kd-input kd-input--hi"
+              value={topics}
+              onChange={(e) => {
+                setTopics(e.target.value);
+                setDirty(true);
+              }}
+              placeholder="बजट, चुनाव, मौसम"
+            />
+          </Field>
         </section>
       )}
 

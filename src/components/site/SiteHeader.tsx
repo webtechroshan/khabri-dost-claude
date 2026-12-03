@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Menu, Search, X, Home, PlaySquare, Newspaper, Radio, User } from 'lucide-react';
+import { Menu, Search, X, Home, PlaySquare, Newspaper, Radio, User, ChevronDown, MessageCircle, Send, Facebook, Twitter, Youtube, Instagram, Tv, PenLine } from 'lucide-react';
 import type { NewsArticle, PortalSettings } from '../../types/news';
 import { articleHref, categoryHref, categoryLabel } from './format';
-import { POLICY_PATHS } from '../../utils/routes';
+import { POLICY_PATHS, buildPath } from '../../utils/routes';
 import { subcategoriesOf } from '../../utils/subcategories';
 
 export interface NavCategory {
@@ -37,6 +37,16 @@ const SOCIAL_LABELS: Record<string, string> = {
   youtube: 'YouTube',
   instagram: 'Instagram',
   googleNews: 'Google News',
+};
+
+const SOCIAL_ICONS: Record<string, React.ComponentType<{ size?: number; "aria-hidden"?: "true" }>> = {
+  whatsappChannel: MessageCircle,
+  telegramChannel: Send,
+  facebook: Facebook,
+  twitter: Twitter,
+  youtube: Youtube,
+  instagram: Instagram,
+  googleNews: Newspaper,
 };
 
 export function socialLinksOf(settings: PortalSettings): Array<{ key: string; label: string; url: string }> {
@@ -113,14 +123,31 @@ export const SiteHeader: React.FC<Props> = ({
         <div className="kd-container kd-util__row">
           <span>{todayHindi()}</span>
           <nav aria-label="उपयोगी लिंक">
-            {showEPaper && <a href="/epaper">ई-पेपर</a>}
-            {hasLive && <a href="/live">लाइव</a>}
-            <a href="/submit-news">ख़बर भेजें</a>
-            {socials.slice(0, 4).map((s) => (
-              <a key={s.key} href={s.url} target="_blank" rel="noopener noreferrer">
-                {s.label}
+            {hasLive && (
+              <a href="/live" className="kd-pill kd-pill--live">
+                <Tv size={14} aria-hidden="true" /> लाइव
               </a>
-            ))}
+            )}
+            {showEPaper && (
+              <a href="/epaper" className="kd-pill">
+                <Newspaper size={14} aria-hidden="true" /> ई-पेपर
+              </a>
+            )}
+            <a href="/submit-news" className="kd-pill">
+              <PenLine size={14} aria-hidden="true" /> ख़बर भेजें
+            </a>
+            {socials.length > 0 && (
+              <span className="kd-social">
+                {socials.map((s) => {
+                  const Icon = SOCIAL_ICONS[s.key];
+                  return (
+                    <a key={s.key} href={s.url} target="_blank" rel="noopener noreferrer" aria-label={s.label} title={s.label} className={`kd-social__a kd-social__a--${s.key}`}>
+                      <Icon size={15} aria-hidden="true" />
+                    </a>
+                  );
+                })}
+              </span>
+            )}
             {isStaff && (
               <button type="button" className="kd-util__btn" onClick={onOpenNewsroom}>
                 Newsroom
@@ -139,9 +166,16 @@ export const SiteHeader: React.FC<Props> = ({
           <a href="/" className="kd-logo" aria-label="खबरी दोस्त — होम">
             <Wordmark settings={settings} />
           </a>
+          <form role="search" className="kd-mast__search" onSubmit={submit}>
+            <Search size={16} aria-hidden="true" />
+            <label htmlFor="kd-q-desk" className="sr-only">
+              ख़बर खोजें
+            </label>
+            <input id="kd-q-desk" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ख़बरें खोजें…" />
+          </form>
           <button
             type="button"
-            className="kd-iconbtn"
+            className="kd-iconbtn kd-mast__searchbtn"
             aria-label={searchOpen ? 'खोज बंद करें' : 'ख़बर खोजें'}
             aria-expanded={searchOpen}
             aria-controls="kd-search"
@@ -170,17 +204,37 @@ export const SiteHeader: React.FC<Props> = ({
         <div className="kd-container">
           <ul>
             <li>
-              <a href="/" aria-current={isHome && !activeCategory ? 'page' : undefined}>
-                होम
+              <a href="/" className="kd-nav__home" aria-current={isHome && !activeCategory ? 'page' : undefined}>
+                <Home size={16} aria-hidden="true" /> होम
               </a>
             </li>
-            {categories.map(navLink)}
+            {categories.map((c) => (c.id === 'state' && subcategoriesOf(c.id).length > 0 ? <StatesMenu key={c.id} category={c} active={activeCategory === c.id} /> : navLink(c)))}
+            {hasLive && (
+              <li>
+                <a href="/live" className="kd-nav__live">
+                  <Radio size={16} aria-hidden="true" /> लाइव कवरेज
+                </a>
+              </li>
+            )}
           </ul>
         </div>
       </nav>
 
       {ticker.items.length > 0 && !isArticle && <Ticker label={ticker.breaking ? 'ब्रेकिंग' : 'ताज़ा'} items={ticker.items} secondsPerItem={7} />}
       {ticker.trending.length > 0 && !isArticle && <Ticker label="ट्रेंडिंग" items={ticker.trending} secondsPerItem={12} variant="trending" />}
+      {isHome && !activeCategory && (settings.trendingTopics || []).length > 0 && (
+        <nav className="kd-hashtags" aria-label="ट्रेंडिंग विषय">
+          <div className="kd-container">
+            <ul>
+              {(settings.trendingTopics || []).map((t) => (
+                <li key={t}>
+                  <a href={buildPath({ page: 'search', value: t.replace(/^#+/, '').replace(/_/g, ' ') })}>#{t.replace(/^#+/, '')}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </nav>
+      )}
 
       {menuOpen && (
         <MenuDrawer
@@ -209,6 +263,48 @@ export const SiteHeader: React.FC<Props> = ({
         />
       )}
     </>
+  );
+};
+
+/** "राज्य" nav item with a states panel (original FE-HEADER-002). Opens on click; Escape or a click outside closes it. */
+const StatesMenu: React.FC<{ category: NavCategory; active: boolean }> = ({ category, active }) => {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !root.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', close);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', close);
+    };
+  }, [open]);
+  return (
+    <li ref={root} className="kd-nav__drop">
+      <a href={categoryHref(category.id)} aria-current={active ? 'page' : undefined}>
+        {category.label}
+      </a>
+      <button type="button" className="kd-nav__caret" aria-expanded={open} aria-controls="kd-states" aria-label={`${category.label}: सभी राज्य`} onClick={() => setOpen((v) => !v)}>
+        <ChevronDown size={16} aria-hidden="true" />
+      </button>
+      {open && (
+        <div id="kd-states" className="kd-states" onClick={(e) => (e.target as Element).closest('a') && setOpen(false)}>
+          <ul>
+            {subcategoriesOf(category.id).map((s) => (
+              <li key={s.id}>
+                <a href={`${categoryHref(category.id)}/${s.id}`}>{s.label}</a>
+              </li>
+            ))}
+          </ul>
+          <a className="kd-states__all" href={categoryHref(category.id)}>
+            सभी राज्यों की ख़बरें →
+          </a>
+        </div>
+      )}
+    </li>
   );
 };
 
