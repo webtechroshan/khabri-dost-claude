@@ -144,55 +144,59 @@ export const Spotlight: React.FC<Props> = ({
           </section>
         )}
 
-        {briefs.length > 0 && (
-          <section className="kd-brief" aria-labelledby="kd-brief-title">
-            <h3 id="kd-brief-title" className="kd-panel-title">
-              बड़ी सुर्खियाँ
-            </h3>
-            <div className="kd-brief__viewport">
-              <div
-                className="kd-brief__track"
-                style={{
-                  animationDuration: `${Math.max(24, briefs.length * 5)}s`,
-                }}
-              >
-                {[false, true].map((copy) => (
-                  <ol
-                    key={String(copy)}
-                    className="kd-brief__list"
-                    aria-hidden={copy || undefined}
-                  >
-                    {briefs.map((a, i) => (
-                      <li key={a.id} data-n={i + 1}>
-                        <time dateTime={publishedTime(a)}>
-                          {timeAgo(publishedTime(a))}
-                        </time>
-                        <a
-                          href={articleHref(a)}
-                          tabIndex={copy ? -1 : undefined}
-                          onClick={(e) => {
-                            if (
-                              e.metaKey ||
-                              e.ctrlKey ||
-                              e.shiftKey ||
-                              e.button !== 0
-                            )
-                              return;
-                            e.preventDefault();
-                            onOpen(a);
-                          }}
-                        >
-                          {a.title}
-                        </a>
-                      </li>
-                    ))}
-                  </ol>
-                ))}
-              </div>
-            </div>
-          </section>
-        )}
+        {briefs.length > 0 && <BriefPanel briefs={briefs} onOpen={onOpen} />}
       </div>
     </section>
   );
 };
+
+
+/** Numbered headline panel that scrolls bottom-to-top (original SpotlightBriefTicker); used on the homepage and article sidebar. */
+export const BriefPanel: React.FC<{ briefs: NewsArticle[]; onOpen: (a: NewsArticle) => void; titleId?: string }> = ({ briefs, onOpen, titleId = "kd-brief-title" }) => (
+    <section className="kd-brief" aria-labelledby={titleId}>
+      <h3 id={titleId} className="kd-panel-title">
+        बड़ी सुर्खियाँ
+      </h3>
+      <div className="kd-brief__viewport">
+        <div
+          className="kd-brief__track"
+          style={{
+            animationDuration: `${Math.max(24, briefs.length * 5)}s`,
+          }}
+        >
+          {[false, true].map((copy) => (
+            <ol
+              key={String(copy)}
+              className="kd-brief__list"
+              aria-hidden={copy || undefined}
+            >
+              {briefs.map((a, i) => (
+                <li key={a.id} data-n={i + 1}>
+                  <time dateTime={publishedTime(a)}>
+                    {timeAgo(publishedTime(a))}
+                  </time>
+                  <a
+                    href={articleHref(a)}
+                    tabIndex={copy ? -1 : undefined}
+                    onClick={(e) => {
+                      if (
+                        e.metaKey ||
+                        e.ctrlKey ||
+                        e.shiftKey ||
+                        e.button !== 0
+                      )
+                        return;
+                      e.preventDefault();
+                      onOpen(a);
+                    }}
+                  >
+                    {a.title}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          ))}
+        </div>
+      </div>
+    </section>
+);

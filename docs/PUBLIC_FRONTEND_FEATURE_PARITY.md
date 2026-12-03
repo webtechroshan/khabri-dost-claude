@@ -34,8 +34,8 @@ Status key:
 | FE-HOME-006 | Video studio (player + playlist) | Working | Video card grid, plus the `/videos` page | Partial | Partial | `videoUrl` | Player with side playlist; vertical shorts row (backlog items 3 and 9) |
 | FE-HOME-007 | Photo gallery + lightbox | Working | `galleryImages` exists in the types only | Missing | Missing | `galleryImages` | Gallery strip + keyboard lightbox (backlog item 4) |
 | FE-CARD-001 | Card variants + bookmark/quick-read/quick edit | Working | `StoryCard` with 4 variants | Partial | Partial | — | Bookmark, read-later and quick-read buttons (after the owner answers the storage question); staff quick edit links to the newsroom |
-| FE-ARTICLE-001 | Article reader, hero carousel, rich parser | Working | `ArticleView` + parser (callout / tweet / factcheck), font size A−/A+ | Partial | Partial | articles | Original look (rounded card, crumb bar, A−/A+/Save/PDF toolbar), gallery carousel |
-| FE-ARTICLE-002 | Sidebar brief ticker on the article page | Working | — | Missing | n/a | articles | Reuse the Spotlight brief panel in the article sidebar |
+| FE-ARTICLE-001 | Article reader, hero carousel, rich parser | Working | **Restored (batch 4)**: crumb bar (← होम / category), white rounded article card on a grey page, red category badge + location chip, tools (A−/A+, प्रिंट / PDF, real read count), deck in a red-ruled box, photo carousel with 1/N counter when `galleryImages` exist; parser unchanged | Done | Done | articles | Save (bookmark) button after the owner answers |
+| FE-ARTICLE-002 | Sidebar brief ticker on the article page | Working | **Restored (batch 4)**: the same numbered "बड़ी सुर्खियाँ" panel as the homepage (`BriefPanel`), 10 latest stories | Done | n/a | articles | — |
 | FE-ARTICLE-003 | E-paper clipping generator | Working | — | Missing | Missing | — | Client-side clipping card (canvas) |
 | FE-ARTICLE-004 | Comments + emoji reactions | Working | — | Missing | Missing | new collections | **Owner**: comments need moderation. Reactions use per-browser dedupe and rules that allow only increments |
 | FE-ARTICLE-005 | Related stories + mobile sticky bar | Working | Related ("यह भी पढ़ें") + mobile share bar | Done | Done | — | Ad mode for the sticky bar (with AD-002) |
@@ -58,7 +58,7 @@ Status key:
 | UTIL-READER-002 | Audio news (hi-IN TTS) | Working | Missing | Browser `speechSynthesis`; hidden when the browser has no Hindi voice |
 | UTIL-READER-003 | Bookmarks / read later | Working (localStorage) | Missing | **Owner**: can these be kept in browser storage? |
 | UTIL-READER-004 | Homepage popup | Working | Missing | Settings-driven, at most once per day, easy to close |
-| SOCIAL-001 | Share + official channels | Working | Article: WhatsApp, Facebook, X, Telegram, copy, native share | Add LinkedIn, email and print (item 2); social links list with add/remove (item 15); auto-share (item 18, **Owner**: platforms and tokens) |
+| SOCIAL-001 | Share + official channels | Working | Article: WhatsApp, Facebook, X, Telegram, copy, native share | Article: LinkedIn, email and print/PDF added (batch 4); phone bar keeps 4 apps + link + native share. Still to do: social links list with add/remove (item 15); auto-share (item 18, **Owner**: platforms and tokens) |
 
 ## Ads
 

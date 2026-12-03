@@ -1,14 +1,15 @@
 import { subLabel } from '../../utils/subcategories';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Share2, Link2, Check } from 'lucide-react';
+import { Share2, Link2, Check, Mail, Printer, ChevronLeft, ChevronRight, MapPin, Eye, ArrowLeft, Camera } from 'lucide-react';
 import type { NewsArticle, PortalSettings } from '../../types/news';
 import { splitArticleContent, renderArticleBlock } from '../../utils/articleContentParser';
 import { getAuthorPhoto } from '../../data/seedNews';
 import { incrementArticleViews } from '../../services/newsService';
 import { isArticlePubliclyVisible, publishedTime } from '../../utils/articleVisibility';
 import { StoryCard } from './StoryCard';
+import { BriefPanel } from './Spotlight';
 import { AdPlacement } from './AdPlacement';
-import { articleHref, authorHref, categoryHref, categoryLabel, fullDate, tagHref, timeAgo } from './format';
+import { articleHref, authorHref, categoryHref, categoryLabel, fullDate, tagHref } from './format';
 
 interface Props {
   article: NewsArticle;
@@ -25,7 +26,10 @@ const SHARE_TARGETS = [
   { id: 'facebook', label: 'Facebook', url: (u: string) => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(u)}` },
   { id: 'twitter', label: 'X', url: (u: string, t: string) => `https://twitter.com/intent/tweet?url=${encodeURIComponent(u)}&text=${encodeURIComponent(t)}` },
   { id: 'telegram', label: 'Telegram', url: (u: string, t: string) => `https://t.me/share/url?url=${encodeURIComponent(u)}&text=${encodeURIComponent(t)}` },
+  { id: 'linkedin', label: 'LinkedIn', url: (u: string) => `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(u)}` },
 ];
+const SCALES = ['normal', 'large', 'xlarge'] as const;
+type Scale = (typeof SCALES)[number];
 
 const viewed = new Set<string>();
 
@@ -49,11 +53,17 @@ const ShareButtons: React.FC<{ url: string; title: string; compact?: boolean }> 
   };
   return (
     <div className={compact ? 'kd-sharebar__row' : 'kd-share'} aria-label="शेयर करें" role="group">
-      {SHARE_TARGETS.map((s) => (
+      {SHARE_TARGETS.filter((s) => !compact || s.id !== 'linkedin').map((s) => (
         <a key={s.id} className={`kd-share__btn kd-share__btn--${s.id}`} href={s.url(url, title)} target="_blank" rel="noopener noreferrer">
           {s.label}
         </a>
       ))}
+      {!compact && (
+      <a className="kd-share__btn" href={`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(url)}`} aria-label="ईमेल से भेजें">
+        <Mail size={16} aria-hidden="true" />
+        <span>ईमेल</span>
+      </a>
+      )}
       <button type="button" className="kd-share__btn" onClick={copy} aria-live="polite">
         {copied ? <Check size={16} aria-hidden="true" /> : <Link2 size={16} aria-hidden="true" />}
         <span>{copied ? 'कॉपी हुआ' : 'लिंक'}</span>
@@ -67,8 +77,54 @@ const ShareButtons: React.FC<{ url: string; title: string; compact?: boolean }> 
   );
 };
 
+/** Lead image, or a photo carousel when the article has gallery images (original hero carousel). */
+const ArticleGallery: React.FC<{ a: NewsArticle }> = ({ a }) => {
+  const images = useMemo(() => Array.from(new Set([a.imageUrl, ...(a.galleryImages || [])].filter((u): u is string => !!u && /^(https?:|data:image\/|\/)/.test(u)))), [a.imageUrl, a.galleryImages]);
+  const [i, setI] = useState(0);
+  if (images.length === 0) return null;
+  const many = images.length > 1;
+  const go = (step: number) => setI((n) => (n + step + images.length) % images.length);
+  return (
+    <figure className="kd-figure kd-gallery" aria-roledescription={many ? 'carousel' : undefined} aria-label={many ? 'फ़ोटो गैलरी' : undefined}>
+      <div className="kd-gallery__frame">
+        <img
+          src={images[i]}
+          srcSet={i === 0 ? a.imageSrcset || undefined : undefined}
+          sizes={i === 0 && a.imageSrcset ? '(min-width: 1024px) 812px, 100vw' : undefined}
+          alt={i === 0 ? a.imageAltText || '' : `${a.title} — फ़ोटो ${i + 1}`}
+          width={1200}
+          height={675}
+          fetchPriority={i === 0 ? 'high' : undefined}
+          decoding="async"
+        />
+        {many && (
+          <>
+            <span className="kd-gallery__count">
+              <Camera size={14} aria-hidden="true" /> {i + 1} / {images.length}
+            </span>
+            <button type="button" className="kd-gallery__nav kd-gallery__nav--prev" onClick={() => go(-1)} aria-label="पिछली फ़ोटो">
+              <ChevronLeft size={22} aria-hidden="true" />
+            </button>
+            <button type="button" className="kd-gallery__nav kd-gallery__nav--next" onClick={() => go(1)} aria-label="अगली फ़ोटो">
+              <ChevronRight size={22} aria-hidden="true" />
+            </button>
+          </>
+        )}
+      </div>
+      {i === 0 && (a.imageCaption || a.imageCredit) && (
+        <figcaption>
+          {a.imageCaption}
+          {a.imageCredit && <span className="kd-figure__credit"> फ़ोटो: {a.imageCredit}</span>}
+        </figcaption>
+      )}
+    </figure>
+  );
+};
+
 /** Article page: one H1, clear byline and dates, readable body, honest author box, related stories. */
 export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings, fontScale, onOpen, onEdit }) => {
+  const [scale, setScale] = useState<Scale>(fontScale);
+  const step = (d: number) => setScale((s) => SCALES[Math.min(SCALES.length - 1, Math.max(0, SCALES.indexOf(s) + d))]);
   const isPublic = isArticlePubliclyVisible(a);
   const url = typeof window !== 'undefined' ? `${window.location.origin}${articleHref(a)}` : articleHref(a);
   const label = categoryLabel(a.category);
@@ -96,12 +152,28 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
     [allArticles, a.id, a.category, settings.sidebarWidgets?.relatedArticlesCount]
   );
   const latest = useMemo(
-    () => allArticles.filter((x) => x.id !== a.id).sort((x, y) => (Date.parse(publishedTime(y)) || 0) - (Date.parse(publishedTime(x)) || 0)).slice(0, 6),
+    () => allArticles.filter((x) => x.id !== a.id).sort((x, y) => (Date.parse(publishedTime(y)) || 0) - (Date.parse(publishedTime(x)) || 0)).slice(0, 10),
     [allArticles, a.id]
   );
 
   return (
-    <div className={`kd-container kd-page kd-article kd-article--${fontScale}`}>
+    <div className={`kd-article-page kd-article--${scale}`}>
+      <div className="kd-crumbbar">
+        <nav className="kd-container kd-crumbs" aria-label="ब्रेडक्रम्ब">
+          <a href="/" className="kd-crumbs__home">
+            <ArrowLeft size={16} aria-hidden="true" /> होम
+          </a>
+          <span aria-hidden="true">/</span>
+          <a href={categoryHref(a.category)}>{label}</a>
+          {subLabel(a.category, a.subcategory) && (
+            <>
+              <span aria-hidden="true">/</span>
+              <a href={`${categoryHref(a.category)}/${a.subcategory}`}>{subLabel(a.category, a.subcategory)}</a>
+            </>
+          )}
+        </nav>
+      </div>
+    <div className="kd-container kd-page kd-article">
       {!isPublic && (
         <p className="kd-alert kd-alert--info" lang="en" role="status">
           Preview — this article is <strong>{a.status || 'not published'}</strong> and is not visible to readers.
@@ -109,21 +181,35 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
       )}
       <div className="kd-layout">
         <article className="kd-article__main" aria-labelledby="article-title">
-          <nav className="kd-crumbs" aria-label="ब्रेडक्रम्ब">
-            <a href="/">होम</a>
-            <span aria-hidden="true">›</span>
-            <a href={categoryHref(a.category)}>{label}</a>
-            {subLabel(a.category, a.subcategory) && (
-              <>
-                <span aria-hidden="true">›</span>
-                <a href={`${categoryHref(a.category)}/${a.subcategory}`}>{subLabel(a.category, a.subcategory)}</a>
-              </>
+          <div className="kd-article__top">
+            <a href={subLabel(a.category, a.subcategory) ? `${categoryHref(a.category)}/${a.subcategory}` : categoryHref(a.category)} className="kd-badge-cat">
+              {a.isBreaking ? 'ब्रेकिंग · ' : ''}
+              {subLabel(a.category, a.subcategory) || label}
+            </a>
+            {a.location && (
+              <span className="kd-chip">
+                <MapPin size={13} aria-hidden="true" /> {a.location}
+              </span>
             )}
-          </nav>
-          <a href={subLabel(a.category, a.subcategory) ? `${categoryHref(a.category)}/${a.subcategory}` : categoryHref(a.category)} className="kd-kicker">
-            {a.isBreaking ? 'ब्रेकिंग · ' : ''}
-            {subLabel(a.category, a.subcategory) || label}
-          </a>
+            <div className="kd-article__tools" role="group" aria-label="पढ़ने के विकल्प">
+              <span className="kd-sizer">
+                <button type="button" onClick={() => step(-1)} disabled={scale === 'normal'} aria-label="अक्षर छोटे करें">
+                  A−
+                </button>
+                <button type="button" onClick={() => step(1)} disabled={scale === 'xlarge'} aria-label="अक्षर बड़े करें">
+                  A+
+                </button>
+              </span>
+              <button type="button" className="kd-toolbtn" onClick={() => window.print()}>
+                <Printer size={15} aria-hidden="true" /> प्रिंट / PDF
+              </button>
+              {(a.viewsCount || 0) > 0 && (
+                <span className="kd-chip" title="इस ख़बर को कितनी बार खोला गया">
+                  <Eye size={13} aria-hidden="true" /> {a.viewsCount.toLocaleString('hi-IN')} बार पढ़ी गई
+                </span>
+              )}
+            </div>
+          </div>
           <h1 id="article-title" className="kd-article__title">
             {a.title}
           </h1>
@@ -160,26 +246,7 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
 
           <ShareButtons url={url} title={a.title} />
 
-          {a.imageUrl && (
-            <figure className="kd-figure">
-              <img
-                src={a.imageUrl}
-                srcSet={a.imageSrcset || undefined}
-                sizes={a.imageSrcset ? '(min-width: 1024px) 812px, 100vw' : undefined}
-                alt={a.imageAltText || ''}
-                width={1200}
-                height={675}
-                fetchPriority="high"
-                decoding="async"
-              />
-              {(a.imageCaption || a.imageCredit) && (
-                <figcaption>
-                  {a.imageCaption}
-                  {a.imageCredit && <span className="kd-figure__credit"> फ़ोटो: {a.imageCredit}</span>}
-                </figcaption>
-              )}
-            </figure>
-          )}
+          <ArticleGallery a={a} />
 
           {highlights.length > 0 && (
             <aside className="kd-keyfacts" aria-labelledby="keyfacts">
@@ -261,29 +328,14 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
 
         <aside className="kd-aside kd-article__aside" aria-label="साइडबार">
           <AdPlacement slot={ads?.topSlot} adsenseClient={client} size="336x280" />
-          {latest.length > 0 && (
-            <section aria-labelledby="art-latest">
-              <h2 id="art-latest" className="kd-widget__title">
-                ताज़ा ख़बरें
-              </h2>
-              <ol className="kd-list">
-                {latest.map((x) => (
-                  <li key={x.id}>
-                    <a href={articleHref(x)}>{x.title}</a>
-                    <p className="kd-meta">
-                      <time dateTime={publishedTime(x)}>{timeAgo(publishedTime(x))}</time>
-                    </p>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          )}
+          {latest.length > 0 && <BriefPanel briefs={latest} onOpen={onOpen} titleId="art-brief" />}
           <div className="kd-aside--sticky">
             <AdPlacement slot={ads?.middleSlot} adsenseClient={client} size="300x600" />
           </div>
         </aside>
       </div>
 
+      </div>
       {/* Phones: one bottom bar — sharing replaces the navigation bar on articles. */}
       <div className="kd-sharebar">
         <ShareButtons url={url} title={a.title} compact />
