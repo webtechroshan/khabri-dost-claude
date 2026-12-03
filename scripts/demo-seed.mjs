@@ -152,4 +152,10 @@ for (const m of [
   { email: 'editor@example.test', name: 'नमूना संपादक', role: 'editor' },
 ]) await put(`staff/${encodeURIComponent(m.email)}`, { ...m, status: 'active', joinedAt: new Date(now).toISOString(), articlesCount: 0 });
 
+// Sample header extras so the preview shows the #tag row and social icons (placeholder links on example.com).
+await put("settings/portal_config", {
+  trendingTopics: ["नमूना टैग", "मौसम", "परीक्षा", "खेती"],
+  headerFooter: { socialLinks: { whatsappChannel: "https://example.com/whatsapp", youtube: "https://example.com/youtube", facebook: "https://example.com/facebook", twitter: "https://example.com/x" } },
+});
+
 console.log(`demo seed: ${articles.length} sample articles, ${authors.length} author profiles, 1 live blog, 2 staff (emulator only)`);

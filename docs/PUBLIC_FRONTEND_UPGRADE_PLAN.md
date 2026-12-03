@@ -12,7 +12,7 @@ emulator only. No batch is merged or deployed without the owner.
 | # | Batch | Feature IDs / backlog items | Notes |
 |---|---|---|---|
 | 1 | Reading sizes + Spotlight (this PR) | typography, FE-HOME-001, item 5 | Done: 18/20px tokens; slider, featured panel and bottom-to-top brief panel |
-| 2 | Original header | FE-HEADER-001/002/003, item 13 | Utility pills, social icons, search box, red home and live buttons, mega menu, states directory, hashtag strip |
+| 2 | Original header | FE-HEADER-001/002/003, item 13 | Done (PR after #28): utility pills, social icons, search box, red home and live buttons, states dropdown, #tag row (editor-entered) |
 | 3 | Phone navigation | FE-HEADER-004, FE-FOOTER-001, items 16 and 17 | Bottom bar (Home, Recent, Video/Shorts, Trending, Profile) and the new drawer |
 | 4 | Original article page | FE-ARTICLE-001/002/005, item 2 | Card layout, toolbar (A−/A+, Save, PDF/print), sidebar briefs, LinkedIn / email / print share |
 | 5 | Homepage sections | FE-HOME-002/003/004/005 | States bar, trending in 4 styles, category tabs + Load More, 9-category grid |
