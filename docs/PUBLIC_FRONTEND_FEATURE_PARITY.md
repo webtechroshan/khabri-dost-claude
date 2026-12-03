@@ -1,0 +1,101 @@
+# Public frontend feature parity (original AI Studio build vs current)
+
+Source: `docs/KHABRI_DOST_ORIGINAL_FEATURES_MASTER_SPEC.md` (52 feature IDs). The original code is git commit `6c9b022`.
+Screenshots of the original are in `docs/design-blueprint/screenshots/existing/`.
+Audit date: 3 Dec 2026, branch `claude/original-parity`.
+
+**Owner direction (3 Dec):** the original homepage and article page design was right. Restore that look and its
+features. Improve and secure them, and fix the issues. Do not turn the site into a plain news template.
+
+**Hard rules that still apply:** real data only. That means no fake poll counts, no generated Rashifal, no gold or
+silver rates from constants and no simulated viewer counts. There is no secret in the public `settings` collection,
+and `firestore.rules` remains the security boundary.
+
+Status key:
+- **Done**: present and working.
+- **Partial**: present, but some of the original is missing or it looks different.
+- **Missing**: not in the current code.
+- **Changed**: deliberately replaced for security or honesty; the reason is given in the row.
+- **Owner**: waits on an owner decision or credential.
+
+## Public frontend
+
+| ID | Feature | Original | Current implementation | Desktop | Mobile | Backend/data | Required action |
+|---|---|---|---|---|---|---|---|
+| FE-HEADER-001 | Header + top utility strip + centred masthead | Working | `SiteHeader.tsx`: date strip, centred logo, menu, search icon | Partial | Partial | settings | Restore the original look: Live TV / e-Paper / Bookmarks pills, social icons, desktop search box, red "होम" pill and red Live button in the nav |
+| FE-HEADER-002 | Mega menu + 5-region states menu + All-States modal | Working | Plain category nav; state sub-nav only on the राज्य page | Missing | Missing | `src/data` states | Rebuild the mega menu and states directory from `CATEGORIES` / `MAJOR_INDIAN_STATES` |
+| FE-HEADER-003 | Breaking marquee + trending hashtags | Working | Breaking ticker and trending-headline ticker (PR #27) | Partial | Partial | articles, `trendingTopics` | Add the `#hashtag` chip strip from `settings.trendingTopics` (editor-entered) |
+| FE-HEADER-004 | Mobile slide-over drawer | Working | `kd-drawer` with categories | Partial | Partial | settings | Redesign (backlog item 17): quick actions, WhatsApp/Telegram channel cards, newsletter |
+| FE-HOME-001 | 3-column Spotlight: slider, stack, brief ticker | Working | **Restored in this PR**: `Spotlight.tsx`, with a pausable slider (reduced-motion safe), a "ख़ास ख़बरें" panel and a numbered "बड़ी सुर्खियाँ" panel that scrolls bottom-to-top | Done | Done | articles | Admin layout settings for the slider count (later) |
+| FE-HOME-002 | Regional states filter bar | Working | — | Missing | Missing | `subCategory` | Chip strip with an "All States" button that links to `/category/state/<sub>` |
+| FE-HOME-003 | Trending section, 4 styles | Working | "सबसे ज़्यादा पढ़ी गईं" in the sidebar only | Partial | Partial | `viewsCount` | Homepage trending block; the style is picked in settings (hero_grid / grid / ranked / carousel) |
+| FE-HOME-004 | Feed + sticky utility sidebar | Working | Latest grid + sidebar with ads, latest and most read | Partial | Partial | articles | Category tabs, Load More, and widgets in the sidebar |
+| FE-HOME-005 | Top categories 9-grid | Working | Category blocks (lead + list) | Partial | Partial | articles | 3×3 grid, 3 stories each, "सभी देखें" link |
+| FE-HOME-006 | Video studio (player + playlist) | Working | Video card grid, plus the `/videos` page | Partial | Partial | `videoUrl` | Player with side playlist; vertical shorts row (backlog items 3 and 9) |
+| FE-HOME-007 | Photo gallery + lightbox | Working | `galleryImages` exists in the types only | Missing | Missing | `galleryImages` | Gallery strip + keyboard lightbox (backlog item 4) |
+| FE-CARD-001 | Card variants + bookmark/quick-read/quick edit | Working | `StoryCard` with 4 variants | Partial | Partial | — | Bookmark, read-later and quick-read buttons (after the owner answers the storage question); staff quick edit links to the newsroom |
+| FE-ARTICLE-001 | Article reader, hero carousel, rich parser | Working | `ArticleView` + parser (callout / tweet / factcheck), font size A−/A+ | Partial | Partial | articles | Original look (rounded card, crumb bar, A−/A+/Save/PDF toolbar), gallery carousel |
+| FE-ARTICLE-002 | Sidebar brief ticker on the article page | Working | — | Missing | n/a | articles | Reuse the Spotlight brief panel in the article sidebar |
+| FE-ARTICLE-003 | E-paper clipping generator | Working | — | Missing | Missing | — | Client-side clipping card (canvas) |
+| FE-ARTICLE-004 | Comments + emoji reactions | Working | — | Missing | Missing | new collections | **Owner**: comments need moderation. Reactions use per-browser dedupe and rules that allow only increments |
+| FE-ARTICLE-005 | Related stories + mobile sticky bar | Working | Related ("यह भी पढ़ें") + mobile share bar | Done | Done | — | Ad mode for the sticky bar (with AD-002) |
+| FE-PAGE-001 | Archive + Hindi calendar | Working | `/archive` filter list | Partial | Partial | articles | Calendar with dots on dates that have articles |
+| FE-PAGE-002 | Live coverage desk | Working | `/live` timeline + event switcher | Done | Done | `liveBlogs` | Original styling |
+| FE-PAGE-003 | E-paper reader + page clipping | Working | `/epaper` reader, upload in the newsroom | Partial | Partial | `server/epaper.ts` | Page clipping |
+| FE-PAGE-004 | Citizen reporter submission | Working | `/submit-news` form → newsroom Inbox | Done | Done | Firestore + rules | — |
+| FE-PAGE-005 | Legal / policy hub | Working (12) | 10 policies + About + Contact (12 pages) | Done | Done | settings text | — |
+| FE-FOOTER-001 | 4-column footer + mobile bottom nav | Working | Footer + bottom bar (Home, Search, Video, e-Paper, Menu) | Partial | Partial | settings | Bottom bar as the owner asked: Home, Recent, Video/Shorts, Trending, Profile (item 16); footer accordion (item 1) |
+
+## Reader utilities and sharing
+
+| ID | Feature | Original | Current | Required action (real data only) |
+|---|---|---|---|---|
+| UTIL-POLL-001 | Opinion poll | Working, but with fake vote counts | Missing | Editor creates the poll. Votes are counted in Firestore with one vote per browser, and rules allow +1 only. Label: "पाठकों की राय, वैज्ञानिक सर्वे नहीं" |
+| UTIL-RASHIFAL-001 | Daily Rashifal | Working, but text came from a generator | Missing | Editor enters the text each day. Label: "मनोरंजन हेतु". Hidden when there is no entry for today |
+| UTIL-GOLD-001 / UTIL-SILVER-001 | Gold (24K/22K/18K) and silver | Rates came from constants | Missing | Editor enters the rate with its source and time; shown with "स्रोत" and "अपडेट". Hidden when older than 2 days |
+| UTIL-GAME-001 | Daily Sudoku | Working | Missing | Port the client-side generator (seeded by date). No server needed |
+| UTIL-READER-001 | AI quick read | Working | Missing | Server AI route (server key only). Show only what the AI returned, and keep the result with the article |
+| UTIL-READER-002 | Audio news (hi-IN TTS) | Working | Missing | Browser `speechSynthesis`; hidden when the browser has no Hindi voice |
+| UTIL-READER-003 | Bookmarks / read later | Working (localStorage) | Missing | **Owner**: can these be kept in browser storage? |
+| UTIL-READER-004 | Homepage popup | Working | Missing | Settings-driven, at most once per day, easy to close |
+| SOCIAL-001 | Share + official channels | Working | Article: WhatsApp, Facebook, X, Telegram, copy, native share | Add LinkedIn, email and print (item 2); social links list with add/remove (item 15); auto-share (item 18, **Owner**: platforms and tokens) |
+
+## Ads
+
+| ID | Feature | Current | Required action |
+|---|---|---|---|
+| AD-001 | 11 slots, per-device | `AdPlacement` with 3 slots (top / middle / bottom), sizes 336×280, 300×600, 728×90 | Add the remaining slots and per-device sizes (970×90, 728×90, 336×280, 300×250, 300×600, 320×50, 320×100, custom 350px). Owner-entered codes only (backlog item 6) |
+| AD-002 | Sticky footer ad with close / minimise / restore | Missing | Restore it with the close button on the left. It must not cover the phone bottom nav, and it is off when no code is set |
+
+## Publishing, admin and backend
+
+| ID | Feature | Current | Status / action |
+|---|---|---|---|
+| PUB-001 / PUB-002 | Rich article editor, visual + HTML | Newsroom `ArticleEditor` + `BodyEditor` (visual / HTML) | Done |
+| PUB-003 | Quick publisher desk (5 tabs) | Newsroom (new article, Inbox for citizen news) | Partial: the Google Trends tab needs an external API (**Owner**) |
+| ADMIN-001 | Admin shell | Newsroom, 11 screens | Done (one shell instead of three) |
+| ADMIN-002 | Brand customiser | Settings: name, logo, colour | Partial |
+| ADMIN-003 | Typography studio (16 fonts) | Fixed Noto fonts; reading sizes are now tokens | Changed: Devanagari readability and speed. Reading size is controlled by the `--kd-fs-*` tokens |
+| ADMIN-004 | Media library | Newsroom media | Done |
+| ADMIN-005 | Users and roles | Newsroom Users (roles from `staff/{email}`) | Done |
+| ADMIN-006 | Security hub, backup/restore | — | Missing: export from the Firebase console; an in-app restore is risky. **Owner** |
+| ADMIN-007 | API keys page | — | Changed: keys live only in server env, never in Firestore |
+| ADMIN-008 | SEO audit, sitemap, bulk SEO | Newsroom SEO screen + server sitemaps | Done |
+| ADMIN-009 | Subscribers, push, popups | Audience screen | Partial: popup settings come with UTIL-READER-004 |
+| BACKEND-001 | AI proxy | `/api/ai/generate-seo-meta` | Partial: quick-read route to add |
+| BACKEND-002 | E-paper PDF upload | `server/epaper.ts` | Done |
+| BACKEND-003 | Sitemaps, news sitemap, RSS, robots | `server/seo.ts` | Done |
+| BACKEND-004 | Citizen news, slugify, social webhook | Citizen news through Firestore + rules | Partial: webhook dispatch with item 18 |
+| BACKEND-005 | Firestore realtime + rules | `subscribeToArticles`, `firestore.rules` | Done (rules tested, 20/20) |
+
+## Typography (owner request)
+
+The central tokens in `src/index.css` are:
+
+| Token | Value |
+|---|---|
+| `--kd-fs-body` | 18px (was 16) |
+| `--kd-fs-prose` | 18px on phone, `--kd-fs-prose-lg` 20px from 768px (was 17 / 18) |
+| A+ / A++ | 22 / 24px |
+| `--kd-fs-summary` | 16px |
+| Newsroom | keeps 16px through `--kd-fs-ui` |

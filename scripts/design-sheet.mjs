@@ -26,7 +26,7 @@ const PUBLIC = [
   ['bnav', 'Site chrome', 'Phone bottom bar', S + 'SiteHeader.tsx', '/', '.kd-bnav', 'm'],
   ['drawer', 'Site chrome', 'Phone menu drawer (states collapsible)', S + 'SiteHeader.tsx', '/', '', 'm', { click: '.kd-mast .kd-iconbtn' }],
   ['footer', 'Site chrome', 'Footer with newsletter', S + 'SiteFooter.tsx', '/', '.kd-foot', 'md'],
-  ['hero', 'Home & listings', 'Home hero: lead card + side rows', S + 'HomeView.tsx, ' + S + 'StoryCard.tsx', '/', '.kd-hero', 'md'],
+  ['hero', 'Home & listings', 'Home spotlight: slider, story stack, brief ticker', S + 'Spotlight.tsx, ' + S + 'StoryCard.tsx', '/', '.kd-spot', 'md'],
   ['card-lead', 'Home & listings', 'Story card — lead', S + 'StoryCard.tsx', '/', '.kd-card--lead', 'md'],
   ['card-standard', 'Home & listings', 'Story card — standard', S + 'StoryCard.tsx', '/', '.kd-card--standard', 'md'],
   ['card-row', 'Home & listings', 'Story card — row', S + 'StoryCard.tsx', '/', '.kd-card--row', 'md'],

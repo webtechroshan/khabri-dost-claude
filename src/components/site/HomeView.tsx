@@ -6,6 +6,7 @@ import { AdPlacement } from './AdPlacement';
 import { articleHref, categoryHref, timeAgo } from './format';
 import type { NavCategory } from './SiteHeader';
 import { Pagination } from './Pagination';
+import { Spotlight } from './Spotlight';
 import { usePublicList } from '../../hooks/usePublicList';
 import { buildPath } from '../../utils/routes';
 import { subcategoriesOf, subLabel } from '../../utils/subcategories';
@@ -256,9 +257,11 @@ export const HomeView: React.FC<Props> = ({ articles, filtered, categories, cate
   }
 
   const pinned = sorted.filter((a) => a.isPinned || a.isTopStory);
-  const lead = pinned[0] || sorted[0];
-  const side = sorted.filter((a) => a.id !== lead.id).slice(0, 3);
-  const used = new Set([lead.id, ...side.map((a) => a.id)]);
+  const slides = [...pinned, ...sorted.filter((a) => !pinned.includes(a))].slice(0, 5);
+  const stack = sorted.filter((a) => !slides.includes(a)).slice(0, 4);
+  const used = new Set([...slides, ...stack].map((a) => a.id));
+  // The brief ticker is a headline list: it may repeat stories shown further down.
+  const briefs = sorted.filter((a) => !used.has(a.id)).slice(0, 10);
   const top = sorted.filter((a) => !used.has(a.id)).slice(0, 6);
   top.forEach((a) => used.add(a.id));
   const videos = sorted.filter((a) => a.videoUrl).slice(0, 3);
@@ -269,16 +272,7 @@ export const HomeView: React.FC<Props> = ({ articles, filtered, categories, cate
   return (
     <div className="kd-container kd-page">
       <h1 className="sr-only">खबरी दोस्त — ताज़ा हिंदी ख़बरें</h1>
-      <section className="kd-hero" aria-label="मुख्य ख़बरें">
-        <StoryCard article={lead} variant="lead" headingLevel={2} priority onOpen={onOpen} />
-        {side.length > 0 && (
-          <div className="kd-hero__side">
-            {side.map((a) => (
-              <StoryCard key={a.id} article={a} variant="row" headingLevel={2} onOpen={onOpen} />
-            ))}
-          </div>
-        )}
-      </section>
+      <Spotlight slides={slides} stack={stack} briefs={briefs} onOpen={onOpen} />
 
       <div className="kd-layout" style={{ marginTop: 32 }}>
         <div className="kd-main-col">
