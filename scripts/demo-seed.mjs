@@ -103,6 +103,7 @@ const articles = STORIES.map(([cat, title, sub], i) => {
     authorRole: 'डेस्क',
     location: '',
     imageUrl: svg(cat, counter[cat]),
+    ...(i === 0 ? { galleryImages: [svg(cat, 2), svg(cat, 3)], location: 'नमूना शहर' } : {}),
     imageAltText: `नमूना चित्र: ${LABEL[cat]}`,
     imageCaption: 'नमूना चित्र',
     tags: ['नमूना', LABEL[cat]],
