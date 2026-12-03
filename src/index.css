@@ -80,6 +80,13 @@
   --kd-r4: 8px;
   --kd-pop: 0 6px 18px rgb(17 20 24 / 0.12);
   --kd-nav-h: 48px;
+
+  /* Reading sizes (owner spec: Hindi body text at least 18px; 16→18, 18→20). */
+  --kd-fs-body: 18px;
+  --kd-fs-prose: 18px;
+  --kd-fs-prose-lg: 20px;
+  --kd-fs-summary: 16px;
+  --kd-fs-ui: 16px; /* newsroom and dense tools keep the old base */
   --kd-bar-h: 56px;
 
   /* Legacy font variables used by older components — all Noto now. */
@@ -127,7 +134,7 @@ body {
 body {
   margin: 0;
   font-family: var(--kd-font);
-  font-size: 16px;
+  font-size: var(--kd-fs-body);
   line-height: 1.65;
   -webkit-font-smoothing: antialiased;
 }
@@ -595,7 +602,7 @@ a.kd-kicker:hover {
 }
 .kd-card__sum {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--kd-fs-summary);
   line-height: 1.65;
   color: var(--kd-ink-2);
   display: -webkit-box;
@@ -615,7 +622,7 @@ a.kd-kicker:hover {
   }
 }
 .kd-card--lead .kd-card__sum {
-  font-size: 16px;
+  font-size: var(--kd-fs-body);
   -webkit-line-clamp: 4;
 }
 .kd-card--row {
@@ -702,6 +709,191 @@ a.kd-kicker:hover {
 .kd-hero__side > * + * {
   padding-top: 16px;
   border-top: 1px solid var(--kd-line);
+}
+
+/* Homepage spotlight (original look): red-ruled header; slider | featured panel | numbered brief panel. */
+.kd-spot__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--kd-brand);
+  font-size: 20px;
+  font-weight: 800;
+}
+.kd-spot__head svg {
+  color: var(--kd-brand);
+  fill: var(--kd-brand);
+}
+.kd-panel-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 800;
+}
+.kd-panel-title::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--kd-brand);
+}
+.kd-spot {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 768px) {
+  .kd-spot {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+  .kd-brief {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 1200px) {
+  .kd-spot {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 3fr);
+  }
+  .kd-brief {
+    grid-column: auto;
+  }
+}
+.kd-spot__slider {
+  position: relative;
+  min-width: 0;
+}
+.kd-spot__controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.kd-spot__dots {
+  display: flex;
+  gap: 6px;
+  margin-right: auto;
+}
+.kd-spot__dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--kd-line-2);
+}
+.kd-spot__dots .is-on {
+  width: 22px;
+  border-radius: 4px;
+  background: var(--kd-brand);
+}
+.kd-spot__slider .kd-card__media {
+  border-radius: 12px;
+  overflow: hidden;
+}
+.kd-spot__stack {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--kd-line);
+  border-radius: 14px;
+  background: var(--kd-surface-2);
+}
+.kd-spot__stack > .kd-card {
+  padding: 10px;
+  border: 1px solid var(--kd-line);
+  border-radius: 10px;
+  background: var(--kd-surface);
+}
+.kd-brief {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  border: 1px solid var(--kd-line);
+  border-radius: 14px;
+  background: var(--kd-surface);
+}
+.kd-brief__viewport {
+  height: 420px;
+  margin-top: 8px;
+  overflow: hidden;
+  mask-image: linear-gradient(180deg, transparent, #000 20px, #000 calc(100% - 20px), transparent);
+}
+@media (min-width: 1200px) {
+  .kd-brief__viewport {
+    height: auto;
+    flex: 1;
+    min-height: 360px;
+    max-height: 560px;
+  }
+}
+.kd-brief__track {
+  animation: kd-brief linear infinite;
+}
+.kd-brief__viewport:hover .kd-brief__track,
+.kd-brief__viewport:focus-within .kd-brief__track {
+  animation-play-state: paused;
+}
+.kd-brief__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kd-brief__list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 8px;
+  row-gap: 2px;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--kd-line);
+  border-radius: 10px;
+  background: var(--kd-surface-2);
+}
+.kd-brief__list li::before {
+  content: attr(data-n) ".";
+  grid-row: span 2;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--kd-brand);
+}
+.kd-brief__list time {
+  font-size: 13px;
+  color: var(--kd-brand-ink);
+  font-weight: 600;
+}
+.kd-brief__list a {
+  font-size: var(--kd-fs-summary);
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--kd-ink);
+  text-decoration: none;
+}
+.kd-brief__list a:hover,
+.kd-brief__list a:focus-visible {
+  color: var(--kd-brand-ink);
+  text-decoration: underline;
+}
+@keyframes kd-brief {
+  to {
+    transform: translateY(-50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kd-brief__viewport {
+    overflow-y: auto;
+    mask-image: none;
+  }
+  .kd-brief__track {
+    animation: none;
+  }
+  .kd-brief__list[aria-hidden] {
+    display: none;
+  }
 }
 
 /* Widgets */
@@ -1415,7 +1607,7 @@ a.kd-kicker:hover {
 }
 .kd-timeline__body {
   margin: 0 0 6px;
-  font-size: 17px;
+  font-size: var(--kd-fs-body);
   line-height: 1.7;
   white-space: pre-line;
   overflow-wrap: anywhere;
@@ -1522,7 +1714,7 @@ a.kd-kicker:hover {
   border: 1px solid var(--kd-line);
   border-radius: var(--kd-r3);
   background: var(--kd-surface-2);
-  font-size: 16px;
+  font-size: var(--kd-fs-body);
   line-height: 1.7;
   max-width: 720px;
 }
@@ -1539,7 +1731,7 @@ a.kd-kicker:hover {
   list-style: none;
   display: grid;
   gap: 6px;
-  font-size: 16px;
+  font-size: var(--kd-fs-body);
 }
 .kd-policy__nav {
   margin: 0;
@@ -2203,21 +2395,21 @@ a.kd-kicker:hover {
 .kd-prose {
   max-width: var(--kd-measure);
   margin-top: 24px;
-  font-size: 17px;
+  font-size: var(--kd-fs-prose);
   line-height: 1.8;
   color: var(--kd-ink);
 }
 @media (min-width: 768px) {
   .kd-prose {
-    font-size: 18px;
+    font-size: var(--kd-fs-prose-lg);
     line-height: 1.85;
   }
 }
 .kd-article--large .kd-prose {
-  font-size: 20px;
+  font-size: 22px;
 }
 .kd-article--xlarge .kd-prose {
-  font-size: 22px;
+  font-size: 24px;
 }
 /* Body content may come from older markup with utility classes: normalise its type. */
 .kd-prose p,
@@ -2360,6 +2552,7 @@ a.kd-kicker:hover {
    Newsroom (admin) — English UI, Noto Sans, calm and dense
    ========================================================================== */
 .kd-nr {
+  font-size: var(--kd-fs-ui);
   position: fixed;
   inset: 0;
   z-index: 55;
