@@ -138,6 +138,7 @@ export const HomeView: React.FC<Props> = ({ articles, filtered, categories, cate
           <RankedList items={mostRead} onOpen={onOpen} />
         </section>
       )}
+      <AdPlacement slot={ads?.sidebarMiddleSlot} adsenseClient={client} size="300x250" />
       {!isSearch && <SidebarWidgets w={settings.sidebarWidgets} />}
       <div className="kd-aside--sticky">
         <AdPlacement slot={ads?.middleSlot} adsenseClient={client} size="300x600" />

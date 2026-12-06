@@ -13,6 +13,7 @@ import { NotFoundView } from './components/NotFoundView';
 import { useDocumentHead } from './hooks/useDocumentHead';
 import { SiteHeader } from './components/site/SiteHeader';
 import { SiteFooter } from './components/site/SiteFooter';
+import { AdPlacement, StickyAdDock, adKind } from './components/site/AdPlacement';
 const TeamPage = lazy(() => import('./components/site/TeamPage').then((m) => ({ default: m.TeamPage })));
 import { HomeView } from './components/site/HomeView';
 import { ArticleView } from './components/site/ArticleView';
@@ -464,6 +465,12 @@ function NewsPortalMain() {
         onOpenNewsroom={() => setShowAdminBackend(true)}
       />
 
+      {adKind(portalSettings.sidebarAdsConfig?.headerSlot, portalSettings.googleServices?.adsenseClientId) && (
+        <div className="kd-container kd-adtop">
+          <AdPlacement slot={portalSettings.sidebarAdsConfig?.headerSlot} adsenseClient={portalSettings.googleServices?.adsenseClientId} size="728x90" mobileSize="320x50" />
+        </div>
+      )}
+
       {/* 2. View Switcher (less common pages load on demand) */}
       <main id="main-content" tabIndex={-1} className="kd-main">
       <Suspense fallback={<div className="kd-container kd-page" aria-busy="true"><div className="kd-skel" style={{ height: 320 }} /></div>}>
@@ -680,6 +687,7 @@ function NewsPortalMain() {
       </Suspense>
 
       <SiteFooter settings={portalSettings} categories={navCategories} />
+      <StickyAdDock slot={portalSettings.sidebarAdsConfig?.stickySlot} adsenseClient={portalSettings.googleServices?.adsenseClientId} />
       <Suspense fallback={null}>
 
       {/* 5-Item Mobile Bottom Navigation Bar */}

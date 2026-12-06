@@ -64,8 +64,8 @@ Status key:
 
 | ID | Feature | Current | Required action |
 |---|---|---|---|
-| AD-001 | 11 slots, per-device | `AdPlacement` with 3 slots (top / middle / bottom), sizes 336×280, 300×600, 728×90 | Add the remaining slots and per-device sizes (970×90, 728×90, 336×280, 300×250, 300×600, 320×50, 320×100, custom 350px). Owner-entered codes only (backlog item 6) |
-| AD-002 | Sticky footer ad with close / minimise / restore | Missing | Restore it with the close button on the left. It must not cover the phone bottom nav, and it is off when no code is set |
+| AD-001 | 11 slots, per-device | **Restored (batch 6)**: 8 slots in Newsroom → Advertisements: header leaderboard (728×90 / phones 320×50), sidebar top, sidebar middle (300×250), sidebar sticky (300×600), in-content, article top (728×90 / 320×50), article end (336×280), sticky bottom bar. Each slot: "Show on" all / desktop / phones, direct image (optional phone image) or AdSense unit. Links must be https:// or /. The original AD-009/010/011 (three sticky ads) are one dock, so readers never get three stacked ads | Owner-entered codes only; nothing shows until a slot is configured |
+| AD-002 | Sticky footer ad with close / minimise / restore | **Restored (batch 6)**: fixed bar, close (×) and minimise (−) on the left; "विज्ञापन दिखाएँ" brings it back; the choice lasts for the browser session. On phones it sits above the bottom menu / share bar. Hidden in print | Off when no ad is set |
 
 ## Publishing, admin and backend
 

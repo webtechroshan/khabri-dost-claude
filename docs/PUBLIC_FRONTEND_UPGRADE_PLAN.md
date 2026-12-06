@@ -16,7 +16,7 @@ emulator only. No batch is merged or deployed without the owner.
 | 3 | Phone navigation | FE-HEADER-004, FE-FOOTER-001, items 16 and 17 | Bottom bar (Home, Recent, Video/Shorts, Trending, Profile) and the new drawer |
 | 4 | Original article page | FE-ARTICLE-001/002/005, item 2 | Done (PR after #29): card layout, A−/A+, print/PDF, read count, photo carousel, sidebar briefs, LinkedIn + email share. Save waits for the bookmarks answer |
 | 5 | Homepage sections | FE-HOME-002/003/004/005 | Done (PR after #31): states bar, trending in 4 styles (Settings → Homepage), feed tabs + "और ख़बरें", 9-category grid |
-| 6 | Ads | AD-001, AD-002, item 6 | 11 slots, per-device sizes, sticky footer ad (close / minimise / restore) |
+| 6 | Ads | AD-001, AD-002, item 6 | Done (PR after #32): 8 configurable slots covering the original 11 (three sticky ads merged into one dock), phone sizes, device targeting, sticky dock with close / minimise / restore |
 | 7 | Widgets on real data | UTIL-POLL/RASHIFAL/GOLD/SILVER | Done (PR after #30): Newsroom → Daily widgets, poll_votes rules + test, honest labels, hidden when the data is missing or old. Official social logos added in the same PR |
 | 8 | Media | FE-HOME-006/007, items 3, 4 and 9 | Video player + playlist, shorts row, photo gallery + lightbox |
 | 9 | Reader tools | UTIL-GAME-001, UTIL-READER-001/002/004 | Sudoku, AI quick read (server key), audio TTS, popup |

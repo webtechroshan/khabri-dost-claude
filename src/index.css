@@ -937,13 +937,15 @@ a.kd-kicker:hover {
   max-width: 100%;
 }
 .kd-ad__label {
-  font: 600 11px/1.3 var(--kd-font);
+  font: 600 12px/1.3 var(--kd-font);
   color: var(--kd-ink-3);
   letter-spacing: 0.02em;
 }
 .kd-ad__slot {
   display: grid;
   place-items: center;
+  width: var(--ad-w);
+  height: var(--ad-h);
   max-width: 100%;
   overflow: hidden;
   background: var(--kd-surface-2);
@@ -3558,6 +3560,10 @@ button.kd-stat:hover {
   .kd-bnav,
   .kd-related,
   .kd-ad,
+  .kd-addock,
+  .kd-addock__restore,
+  .kd-addock__spacer,
+  .kd-adtop,
   footer {
     display: none !important;
   }
@@ -3863,4 +3869,96 @@ button.kd-stat:hover {
 }
 .kd-topcats .kd-card--row {
   grid-template-columns: minmax(0, 1fr) 96px;
+}
+
+/* ---------- Ads: phone sizes, device targeting, sticky dock (AD-001/002) ---------- */
+.kd-ad__slot picture {
+  display: contents;
+}
+@media (max-width: 767px) {
+  .kd-ad__slot {
+    width: var(--ad-mw, var(--ad-w));
+    height: var(--ad-mh, var(--ad-h));
+  }
+  .kd-ad--desktop {
+    display: none !important;
+  }
+}
+@media (min-width: 768px) {
+  .kd-ad--mobile {
+    display: none !important;
+  }
+}
+.kd-adtop {
+  padding-block: 12px;
+}
+.kd-adtop .kd-ad {
+  margin: 0 auto;
+}
+
+.kd-addock {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 45;
+  display: flex;
+  justify-content: center;
+  padding: 6px 48px 6px;
+  background: rgba(255, 255, 255, 0.97);
+  border-top: 1px solid var(--kd-line);
+  box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
+}
+.kd-addock .kd-ad__label {
+  display: none;
+}
+.kd-addock__ctrl {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  display: grid;
+  gap: 4px;
+}
+.kd-addock__ctrl button,
+.kd-addock__restore {
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  min-height: 32px;
+  border: 1px solid var(--kd-line-2);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--kd-ink);
+  font: 700 16px/1 var(--kd-font);
+  cursor: pointer;
+}
+.kd-addock__restore {
+  position: fixed;
+  left: 12px;
+  bottom: 12px;
+  z-index: 45;
+  padding: 0 14px;
+  font-size: 13px;
+}
+.kd-addock__spacer {
+  height: 104px;
+}
+@media (max-width: 767px) {
+  .kd-addock {
+    bottom: calc(var(--kd-bar-h) + env(safe-area-inset-bottom));
+    padding: 4px 0;
+  }
+  .kd-addock__ctrl {
+    top: -37px;
+    display: flex;
+    padding: 2px 4px;
+    border: 1px solid var(--kd-line);
+    border-bottom: 0;
+    border-radius: 10px 10px 0 0;
+    background: #fff;
+  }
+  .kd-addock__restore {
+    bottom: calc(var(--kd-bar-h) + env(safe-area-inset-bottom) + 8px);
+  }
+  .kd-addock__spacer {
+    height: 60px;
+  }
 }

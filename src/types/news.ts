@@ -743,12 +743,21 @@ export interface SidebarAdSlotConfig {
   altText?: string;
   adSlotId?: string;
   breakpoints?: AdResponsiveBreakpoints;
+  /** Direct ads: a separate creative for phones (below 768px). */
+  bannerUrlMobile?: string;
+  /** Where the slot shows. Default: all. */
+  devices?: 'all' | 'desktop' | 'mobile';
 }
 
 export interface SidebarAdsConfig {
   topSlot: SidebarAdSlotConfig;
   middleSlot: SidebarAdSlotConfig;
   bottomSlot: SidebarAdSlotConfig;
+  headerSlot?: SidebarAdSlotConfig;
+  articleTopSlot?: SidebarAdSlotConfig;
+  articleEndSlot?: SidebarAdSlotConfig;
+  sidebarMiddleSlot?: SidebarAdSlotConfig;
+  stickySlot?: SidebarAdSlotConfig;
   globalBreakpoints?: AdResponsiveBreakpoints;
 }
 

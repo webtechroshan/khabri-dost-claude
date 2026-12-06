@@ -13,7 +13,7 @@ import { BrandIcon, BRAND_ICONS } from './BrandIcons';
 /** Share target id → official logo key in BRAND_ICONS (LinkedIn has no logo in simple-icons). */
 const SHARE_LOGO: Record<string, string> = { whatsapp: 'whatsappChannel', facebook: 'facebook', twitter: 'twitter', telegram: 'telegramChannel' };
 import { SidebarWidgets } from './Widgets';
-import { AdPlacement } from './AdPlacement';
+import { AdPlacement, adKind } from './AdPlacement';
 import { articleHref, authorHref, categoryHref, categoryLabel, fullDate, tagHref } from './format';
 
 interface Props {
@@ -183,6 +183,11 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
           )}
         </nav>
       </div>
+      {adKind(ads?.articleTopSlot, client) && (
+        <div className="kd-container kd-adtop">
+          <AdPlacement slot={ads?.articleTopSlot} adsenseClient={client} size="728x90" mobileSize="320x50" />
+        </div>
+      )}
     <div className="kd-container kd-page kd-article">
       {!isPublic && (
         <p className="kd-alert kd-alert--info" lang="en" role="status">
@@ -320,6 +325,8 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
             </section>
           )}
 
+          <AdPlacement slot={ads?.articleEndSlot} adsenseClient={client} size="336x280" className="kd-ad--inline" />
+
           {related.length > 0 && (
             <section aria-labelledby="related" className="kd-related">
               <h2 id="related" className="kd-section-title">
@@ -339,6 +346,7 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
         <aside className="kd-aside kd-article__aside" aria-label="साइडबार">
           <AdPlacement slot={ads?.topSlot} adsenseClient={client} size="336x280" />
           {latest.length > 0 && <BriefPanel briefs={latest} onOpen={onOpen} titleId="art-brief" />}
+          <AdPlacement slot={ads?.sidebarMiddleSlot} adsenseClient={client} size="300x250" />
           <SidebarWidgets w={settings.sidebarWidgets} />
           <div className="kd-aside--sticky">
             <AdPlacement slot={ads?.middleSlot} adsenseClient={client} size="300x600" />
