@@ -1,0 +1,324 @@
+# Settings map: every option in the admin
+
+The owner asked for WordPress news-theme style settings (Foxiz, Newspaper, SmartMag): a Settings screen with tabs, and sub-sections inside each tab. This map lists every option: what it does, its default, and its status.
+
+**Status key**
+- **Built**: already in the admin and working on the site.
+- **PR 1** (theme options): header, homepage, sidebar, listings, cards, article, footer.
+- **PR 2** (site tools): notices, maintenance, SEO, feeds, uploads, ads extras, reader features.
+- **PR 3** (labels and per-item options): text labels, per-category, writers, live and breaking.
+- **Decision**: needs the owner's choice or an account first. Not built until then.
+
+Rule from `CLAUDE.md`: an option appears only if it changes the public site. Every option below changes something a reader sees, or what Google and social apps read.
+
+Settings is for administrators only. Other screens (Ads, SEO & sitemaps, Widgets, E-paper, Users) keep their own settings; this map links to them where they overlap.
+
+---
+
+## Tab 1. General
+
+### 1.1 Site identity
+| Option | What it does | Default | Status |
+|---|---|---|---|
+| Site name (Hindi) | Wordmark when there is no logo; the site name in titles and share cards | — | Built |
+| Footer name | Shown after © in the footer | — | Built |
+| Tagline | Short line under the logo (desktop), hidden on phones | empty (hidden) | PR 1 |
+
+### 1.2 Logo and colours
+| Option | What it does | Default | Status |
+|---|---|---|---|
+| Logo | Header logo: upload, pick from the library, or a link | — | Built |
+| Logo height | 32–56 px on desktop | 48 px | PR 1 |
+| Footer logo | A separate logo for the footer (for example a white one) | header logo | PR 1 |
+| Favicon | Browser tab icon | — | Built |
+| Brand colour | Links, buttons, section rules; darker shades are worked out for readable text | #dc2626 | Built |
+
+### 1.3 Announcement bar
+| Option | What it does | Default | Status |
+|---|---|---|---|
+| Show announcement bar | A thin bar above the header on every page | off | PR 2 |
+| Text | For example "चुनाव नतीजे लाइव" (max 120 characters) | — | PR 2 |
+| Link | Where the bar goes when tapped (/… or https://…) | — | PR 2 |
+| Colour | Brand colour, dark, or yellow (all with readable text) | brand | PR 2 |
+| Readers can close it | Remembered in the reader's browser until the text changes | on | PR 2 |
+
+### 1.4 Cookie notice
+| Option | What it does | Default | Status |
+|---|---|---|---|
+| Show cookie notice | A small bar at the bottom until the reader accepts | off | PR 2 |
+| Text | The notice text | a plain default | PR 2 |
+| Link to cookie policy | Uses Policy pages → Cookie policy | on | PR 2 |
+
+### 1.5 Maintenance mode
+| Option | What it does | Default | Status |
+|---|---|---|---|
+| Maintenance mode | Readers see a "back soon" page; signed-in staff see the site as normal | off | PR 2 |
+| Message | Text on the "back soon" page | a plain default | PR 2 |
+
+---
+
+## Tab 2. Header
+
+### 2.1 Top strip (desktop)
+| Option | What it does | Default | Status |
+|---|---|---|---|
+| Today's date | India date on the left of the strip | on | PR 1 |
+| Social icons | Icons for the links filled in under Social links | on | PR 1 |
+| E-paper link | Link to the e-paper page | on | Built |
+| Staff login button | Opens the newsroom sign-in; staff can still use /admin | on | PR 3 |
+| Other language editions | Links to the owner's other sites (for example an English edition) | none | PR 3 |
+
+### 2.2 Search
+| Option | What it does | Default | Status |
+|---|---|---|---|
+| Search button | Shows the search button and box | on | PR 1 |
+| Suggestions while typing | Matching headlines appear under the box | off | PR 2 |
+
+### 2.3 Category bar
+| Option | What it does | Default | Status |
+|---|---|---|---|
+| Order, rename, hide categories | Navigation tab | — | Built |
+| Category description | Under the category heading and as its Google description | — | Built |
+| Sticky category bar | The bar stays at the top while scrolling (desktop) | on | PR 1 |
+
+### 2.4 Tickers
+| Option | What it does | Default | Status |
+|---|---|---|---|
+| Breaking / latest ticker | The scrolling headline strip under the header | on | PR 1 |
+| Breaking label | Text of the label ("ब्रेकिंग") | ब्रेकिंग | PR 3 (labels) |
+| Trending ticker | The second strip with trending stories | on | PR 1 |
+| Ticker speed | Slow / normal / fast; readers who ask for less motion get a still list | normal | PR 1 |
+| Trending tags row | #tag chips under the tickers | — | Built |
+
+### 2.5 Phones
+| Option | What it does | Default | Status |
+|---|---|---|---|
+| Bottom menu bar | Home, categories, search bar at the bottom on phones | on | PR 1 |
+
+---
+
+## Tab 3. Homepage
+
+### 3.1 Top slider (Spotlight)
+| Option | What it does | Default | Status |
+|---|---|---|---|
+| Stories in the slider | 3–8; pinned and top stories come first | 5 | PR 1 |
+| Headlines in the brief list | 5–15 headlines beside the slider | 10 | PR 1 |
+
+### 3.2 Trending section
+| Option | What it does | Default | Status |
+|---|---|---|---|
+| On/off, style, number (3–8), heading | Homepage tab → Trending section | — | Built |
+
+### 3.3 Sections below the fold
+Each section has: **on/off**, **move up/down**, **heading text** (where it has a heading).
+
+| Section | Default | Status |
+|---|---|---|
+| States bar | on | PR 1 |
+| Category tabs feed (with "और देखें") | on | PR 1 |
+| Category blocks | on | PR 1 |
+| Videos | on | PR 1 |
+| Shorts | on | PR 1 |
+| Photo gallery | on | PR 1 |
+
+| Option | What it does | Default | Status |
+|---|---|---|---|
+| Number of category blocks | 3–9 categories, in navigation order | 9 | PR 1 |
+| Stories per "और देखें" | How many more the feed shows on each tap | as today | PR 1 |
+| Homepage story age | Only stories from the last N days on the homepage (7 / 30 / 90 / no limit) | no limit | PR 1 |
+
+### 3.4 Popup
+| Option | What it does | Default | Status |
+|---|---|---|---|
+| Type, how often, title, text, image, button, delay | Homepage tab → Popup | off | Built |
+
+---
+
+## Tab 4. Sidebar
+
+| Option | What it does | Default | Status |
+|---|---|---|---|
+| Latest list | "ताज़ा ख़बरें" list on/off | on | PR 1 |
+| Latest: number of stories | 5–10 | 8 | PR 1 |
+| Latest: heading | Heading text | ताज़ा ख़बरें | PR 1 |
+| Most read | "सबसे ज़्यादा पढ़ी गईं" on/off | on | PR 1 |
+| Most read: period | Last 1 / 7 / 30 days | 7 days | PR 1 |
+| Most read: heading | Heading text | सबसे ज़्यादा पढ़ी गईं | PR 1 |
+| Widgets (weather, markets, polls, horoscope…) | Widgets screen | — | Built |
+| Sidebar ads | Ads screen | — | Built |
+
+---
+
+## Tab 5. Category and search pages
+
+### 5.1 Layout
+| Option | What it does | Default | Status |
+|---|---|---|---|
+| Layout | Grid of 3, or a list with photo on the left | grid | PR 1 |
+| Lead story on page 1 | Big first story on a category's first page | on | PR 1 |
+| Summary under headlines | Short summary in list layout | on | PR 1 |
+
+### 5.2 Per category
+| Option | What it does | Default | Status |
+|---|---|---|---|
+| Category colour | Colour of that category's label and section rule | brand colour | PR 3 |
+| Category header image | Image at the top of the category page | none | PR 3 |
+
+---
+
+## Tab 6. Story cards (everywhere a story is listed)
+
+| Option | What it does | Default | Status |
+|---|---|---|---|
+| Category label on cards | Small label above the headline | on | PR 1 |
+| Time on cards | "2 घंटे पहले" | on | PR 1 |
+| Photo shape | 16:9 or 4:3 | 16:9 | PR 1 |
+
+---
+
+## Tab 7. Article page
+
+### 7.1 Byline and dates
+| Option | Default | Status |
+|---|---|---|
+| Label before the writer's name ("Edited By:") | empty | Built |
+| Date format (Hindi / English) | Hindi | Built |
+| Writer photo, name, job title, publisher name | on | Built |
+| Published date, updated date | on | Built |
+| Views count, location badge | on | Built |
+| Reading time ("3 मिनट में पढ़ें") | off | PR 1 |
+
+### 7.2 Reading tools
+| Option | Default | Status |
+|---|---|---|
+| Listen button, text size button | on | Built |
+| Print button | on | PR 1 |
+| Default text size (normal / large) | normal | PR 2 |
+| Large first letter (drop cap) | off | PR 1 |
+| Underline links in the story | on | PR 2 |
+
+### 7.3 Sharing
+| Option | Default | Status |
+|---|---|---|
+| Share button, phone share button | on | Built |
+| WhatsApp, Facebook, X, Telegram, LinkedIn, copy link | on | Built |
+| Email share | on | PR 1 |
+
+### 7.4 After the story
+| Option | What it does | Default | Status |
+|---|---|---|---|
+| Tags | Tag chips under the story | on | PR 1 |
+| About-the-writer box | | on | Built |
+| Follow box | "WhatsApp channel / Google News पर फ़ॉलो करें", using Social links | off | PR 1 |
+| Related stories: number | 0–8 (0 hides them) | 4 | PR 1 |
+| Related stories: heading | | यह भी पढ़ें | PR 1 |
+| Related stories: from | Same category, or same tags first | same category | PR 1 |
+
+### 7.5 Photos and video in stories
+| Option | Default | Status |
+|---|---|---|
+| Tap a gallery photo to open it full screen | on | PR 2 |
+| Play the story video muted on its own | off | PR 2 |
+
+### 7.6 Ads in stories
+| Option | Default | Status |
+|---|---|---|
+| In-content ad slot | — | Built (Ads screen) |
+| Paragraph the in-story ad follows (2–6) | 3 (fixed today) | PR 2 |
+
+---
+
+## Tab 8. Footer
+
+| Option | What it does | Default | Status |
+|---|---|---|---|
+| About heading | Heading over the about text | site name | PR 1 |
+| About text | | — | Built |
+| Newsletter box | Signup box in the footer | on | PR 1 |
+| Category links | Column of category links | on | PR 1 |
+| Contact details, RNI number | Contact & legal tab | — | Built |
+| Technology partner name and link | | — | Built |
+| Copyright line | Text after "© year" | footer name | PR 1 |
+| Back-to-top button | Round button after scrolling down | on | PR 1 |
+
+---
+
+## Tab 9. Social links (Built)
+WhatsApp channel, Telegram, Facebook, X, YouTube, Instagram, Google News. Used in the header strip, footer, follow box and Google's organisation data.
+
+## Tab 10. Policy pages (Built)
+Editorial, corrections, fact-checking, privacy, terms, cookies, grievance redressal, disclaimer, DMCA, ownership and funding.
+
+---
+
+## Tab 11. SEO and sharing
+
+Google Analytics, Search Console and feeds stay on the SEO & sitemaps screen (Built).
+
+| Option | What it does | Default | Status |
+|---|---|---|---|
+| Homepage title | Title Google shows for the homepage | site name + tagline | PR 2 |
+| Homepage description | Description Google shows for the homepage | about text | PR 2 |
+| Title separator | "ख़बर \| साइट" or "ख़बर - साइट" | \| | PR 2 |
+| Default share image | Used on WhatsApp/Facebook when a story has no photo | logo | PR 2 |
+| X (Twitter) handle | Added to share cards | — | PR 2 |
+| Google News publication name | Used in news sitemap | site name | PR 2 |
+| Organisation data for Google | Built from the name, logo and social links above; no new typing | on | PR 2 |
+
+## Tab 12. Feeds and sitemap
+| Option | Default | Status |
+|---|---|---|
+| Stories in the RSS feed (20 / 50 / 100) | as today | PR 2 |
+| Full story or summary in the feed | summary | PR 2 |
+| Category pages in the sitemap | on | PR 2 |
+
+## Tab 13. Media and uploads
+| Option | What it does | Default | Status |
+|---|---|---|---|
+| Compression | Light / normal / high quality WebP | normal (0.82) | PR 2 |
+| Largest photo width | 1200 / 1600 / 2000 px | 1600 | PR 2 |
+| Logo watermark | Logo on uploaded photos: on/off, corner, size; the original is not kept | off | PR 2 |
+
+## Tab 14. Ads extras
+The Ads screen keeps slots and AdSense (Built).
+| Option | Default | Status |
+|---|---|---|
+| Ad label text | विज्ञापन | PR 2 |
+| Hide ads for signed-in staff | off | PR 2 |
+
+## Tab 15. Reader features
+| Option | What it does | Default | Status |
+|---|---|---|---|
+| "अपनी ख़बर भेजें" | Reader story submissions on/off | on | PR 2 |
+| Contact form | On the contact page | on | PR 2 |
+| Writer pages | Team and writer pages on/off | on | PR 3 |
+| Writer social links | In the byline and writer box | on | PR 3 |
+| Add to home screen (PWA) | App name, icon and colour for phones | off | PR 2 |
+
+## Tab 16. Live and breaking
+| Option | Default | Status |
+|---|---|---|
+| Breaking tag ends after 2 / 6 / 12 / 24 hours | never (manual) | PR 3 |
+| Live page refresh: 30 s / 1 min / 2 min | as today | PR 3 |
+
+## Tab 17. Text labels
+Every fixed word readers see, editable in one table: "ताज़ा ख़बरें", "सबसे ज़्यादा पढ़ी गईं", "यह भी पढ़ें", "ब्रेकिंग", "ट्रेंडिंग", "और देखें", "होम", "खोज", "पेज नहीं मिला", "विज्ञापन" and the rest. Empty keeps the default. Also the 404 page text. Status: **PR 3**. This is also part of white-label.
+
+---
+
+## Needs the owner's decision first
+| Item | Why it waits |
+|---|---|
+| Dark mode | `CLAUDE.md` says light theme only |
+| Choose fonts | Fonts are fixed to Noto Sans Devanagari + Noto Sans for Hindi readability |
+| Custom CSS / header scripts | Any script is a security risk and breaks the site's content security policy |
+| Comments | On or off, and who moderates |
+| Push notifications | Needs a browser push key set up on the server |
+| Auto-post to Telegram / Facebook / X | Needs the owner's bot or account tokens, kept on the server, never in settings |
+| Sending newsletters | Needs an email service account (Brevo, Mailchimp or similar) |
+| Bookmarks | Kept in the reader's browser only, or not at all |
+| Redirects, backups, import/export | Batch E in `ADMIN_GAP_PLAN.md` |
+
+## Where each tab lives in the admin
+Settings gets a left-hand list of tabs (General, Header, Homepage, Sidebar, Listings, Cards, Article, Footer, Social links, Policy pages, SEO, Feeds, Media, Ads extras, Readers, Live & breaking, Text labels), with sub-sections as headed panels inside each tab, and one Save button. On phones the tab list becomes a dropdown.
