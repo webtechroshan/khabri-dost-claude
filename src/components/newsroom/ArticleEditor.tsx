@@ -559,6 +559,10 @@ export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg
                   <input type="checkbox" checked={!!d.isTopStory} onChange={(e) => set('isTopStory', e.target.checked)} />
                   <span>Lead story on the homepage</span>
                 </label>
+                <label className="kd-check">
+                  <input type="checkbox" checked={!!d.isTrending} onChange={(e) => set('isTrending', e.target.checked)} />
+                  <span>Trending (shown first in the homepage trending section for 7 days)</span>
+                </label>
               </>
             )}
 

@@ -8,6 +8,8 @@ import type { NavCategory } from './SiteHeader';
 import { Pagination } from './Pagination';
 import { Spotlight } from './Spotlight';
 import { SidebarWidgets } from './Widgets';
+import { FeedTabs, StatesBar, TopCategories, TrendingSection } from './HomeSections';
+import { pickTrending, trendingSettings } from '../../utils/homeSections';
 import { usePublicList } from '../../hooks/usePublicList';
 import { buildPath } from '../../utils/routes';
 import { subcategoriesOf, subLabel } from '../../utils/subcategories';
@@ -111,6 +113,10 @@ export const HomeView: React.FC<Props> = ({ articles, filtered, categories, cate
       .slice(0, 5);
   }, [sorted]);
 
+  const trend = trendingSettings(settings.trendingConfig);
+  const trending = useMemo(() => (trend.enabled ? pickTrending(sorted, trend.count) : []), [sorted, trend.enabled, trend.count]);
+  const isHome = !isSearch && !isCategory;
+
   if (loading && articles.length === 0) return <Skeleton />;
 
   const sidebar = (
@@ -124,7 +130,7 @@ export const HomeView: React.FC<Props> = ({ articles, filtered, categories, cate
           <LatestList items={latest} onOpen={onOpen} />
         </section>
       )}
-      {mostRead.length > 0 && (
+      {mostRead.length > 0 && !(isHome && trending.length > 0) && (
         <section aria-labelledby="sb-most">
           <h2 id="sb-most" className="kd-widget__title">
             सबसे ज़्यादा पढ़ी गईं
@@ -264,34 +270,23 @@ export const HomeView: React.FC<Props> = ({ articles, filtered, categories, cate
   const used = new Set([...slides, ...stack].map((a) => a.id));
   // The brief ticker is a headline list: it may repeat stories shown further down.
   const briefs = sorted.filter((a) => !used.has(a.id)).slice(0, 10);
-  const top = sorted.filter((a) => !used.has(a.id)).slice(0, 6);
-  top.forEach((a) => used.add(a.id));
+  const feed = sorted.filter((a) => !used.has(a.id));
   const videos = sorted.filter((a) => a.videoUrl).slice(0, 3);
   const blocks = categories
-    .map((c) => ({ c, items: sorted.filter((a) => a.category === c.id && !used.has(a.id)).slice(0, 5) }))
-    .filter((b) => b.items.length > 0);
+    .map((c) => ({ c, items: sorted.filter((a) => a.category === c.id && !slides.includes(a)).slice(0, 3) }))
+    .filter((b) => b.items.length > 0)
+    .slice(0, 9);
 
   return (
     <div className="kd-container kd-page">
       <h1 className="sr-only">खबरी दोस्त — ताज़ा हिंदी ख़बरें</h1>
       <Spotlight slides={slides} stack={stack} briefs={briefs} onOpen={onOpen} />
+      <TrendingSection items={trending} style={trend.style} title={trend.title} onOpen={onOpen} />
+      <StatesBar articles={sorted} />
 
       <div className="kd-layout" style={{ marginTop: 32 }}>
         <div className="kd-main-col">
-          {top.length > 0 && (
-            <section aria-labelledby="sec-top">
-              <h2 id="sec-top" className="kd-section-title">
-                ताज़ा ख़बरें
-              </h2>
-              <ul className="kd-grid kd-grid--3" role="list">
-                {top.map((a) => (
-                  <li key={a.id}>
-                    <StoryCard article={a} onOpen={onOpen} />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
+          <FeedTabs stories={feed} categories={categories} onOpen={onOpen} />
 
           <AdPlacement slot={ads?.bottomSlot} adsenseClient={client} size="728x90" className="kd-ad--wide" />
 
@@ -309,32 +304,10 @@ export const HomeView: React.FC<Props> = ({ articles, filtered, categories, cate
               </ul>
             </section>
           )}
-
-          {blocks.map(({ c, items }) => {
-            const [first, ...others] = items;
-            return (
-              <section key={c.id} aria-labelledby={`sec-${c.id}`}>
-                <h2 id={`sec-${c.id}`} className="kd-section-title">
-                  <a href={categoryHref(c.id)}>{c.label}</a>
-                </h2>
-                <div className="kd-split">
-                  <StoryCard article={first} showKicker={false} showSummary onOpen={onOpen} />
-                  {others.length > 0 && (
-                    <ul className="kd-list" role="list">
-                      {others.map((a) => (
-                        <li key={a.id}>
-                          <StoryCard article={a} variant="text" showKicker={false} onOpen={onOpen} />
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </section>
-            );
-          })}
         </div>
         {sidebar}
       </div>
+      <TopCategories blocks={blocks} onOpen={onOpen} />
     </div>
   );
 };

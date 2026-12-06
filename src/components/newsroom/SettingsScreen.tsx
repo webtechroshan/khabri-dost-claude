@@ -3,12 +3,14 @@ import React, { useState } from 'react';
 import { useNewsroom, PageHead, Field, Denied } from './context';
 import { CATEGORY_IDS } from '../../utils/routes';
 import { CATEGORY_LABELS } from '../../utils/head';
-import type { HeaderFooterSettings, PortalSettings } from '../../types/news';
+import type { HeaderFooterSettings, PortalSettings, TrendingSectionConfig } from '../../types/news';
+import { TRENDING_STYLES, trendingSettings } from '../../utils/homeSections';
 
-type Section = 'branding' | 'navigation' | 'contact' | 'social' | 'policies' | 'epaper';
+type Section = 'branding' | 'navigation' | 'homepage' | 'contact' | 'social' | 'policies' | 'epaper';
 const SECTIONS: Array<{ id: Section; label: string }> = [
   { id: 'branding', label: 'Branding' },
   { id: 'navigation', label: 'Navigation' },
+  { id: 'homepage', label: 'Homepage' },
   { id: 'contact', label: 'Contact & legal' },
   { id: 'social', label: 'Social links' },
   { id: 'policies', label: 'Policy pages' },
@@ -47,6 +49,7 @@ export const SettingsScreen: React.FC<{ initialSection?: string }> = ({ initialS
   const [section, setSection] = useState<Section>((SECTIONS.find((s) => s.id === initialSection)?.id as Section) || 'branding');
   const [hf, setHf] = useState<HeaderFooterSettings>(() => JSON.parse(JSON.stringify(settings.headerFooter || {})));
   const [topics, setTopics] = useState(() => (settings.trendingTopics || []).join(', '));
+  const [trend, setTrend] = useState<Partial<TrendingSectionConfig>>(() => ({ ...settings.trendingConfig }));
   const [policy, setPolicy] = useState('editorialEthics');
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -83,7 +86,7 @@ export const SettingsScreen: React.FC<{ initialSection?: string }> = ({ initialS
     }
     setSaving(true);
     try {
-      await saveSettings({ headerFooter: hf, trendingTopics: topicList(topics) } as Partial<PortalSettings>);
+      await saveSettings({ headerFooter: hf, trendingTopics: topicList(topics), trendingConfig: trend } as Partial<PortalSettings>);
       setDirty(false);
       notify('Settings saved. The public site updates right away.');
     } catch {
@@ -211,6 +214,36 @@ export const SettingsScreen: React.FC<{ initialSection?: string }> = ({ initialS
               }}
               placeholder="बजट, चुनाव, मौसम"
             />
+          </Field>
+        </section>
+      )}
+
+      {section === 'homepage' && (
+        <section className="kd-panel kd-form kd-form--2" aria-labelledby="s-trend-h">
+          <h2 id="s-trend-h" className="kd-span">
+            Trending section
+          </h2>
+          <p className="kd-panel__note kd-span">
+            Shows stories you mark “Trending” in the article editor, then the most-read stories of the last 7 days (real read counts only). Hidden when there are none.
+          </p>
+          <label className="kd-check kd-span">
+            <input type="checkbox" checked={trend.enabled !== false} onChange={(e) => (setTrend((x) => ({ ...x, enabled: e.target.checked })), setDirty(true))} />
+            <span>Show the trending section on the homepage</span>
+          </label>
+          <Field label="Style" id="s-trend-style">
+            <select id="s-trend-style" className="kd-select" value={trendingSettings(trend).style} onChange={(e) => (setTrend((x) => ({ ...x, displayStyle: e.target.value as TrendingSectionConfig['displayStyle'] })), setDirty(true))}>
+              {TRENDING_STYLES.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Number of stories (3–8)" id="s-trend-count">
+            <input id="s-trend-count" className="kd-input" type="number" min={3} max={8} value={trendingSettings(trend).count} onChange={(e) => (setTrend((x) => ({ ...x, itemCount: Number(e.target.value) })), setDirty(true))} />
+          </Field>
+          <Field label="Heading" id="s-trend-title" span>
+            <input id="s-trend-title" className="kd-input kd-input--hi" value={trend.title || ''} onChange={(e) => (setTrend((x) => ({ ...x, title: e.target.value })), setDirty(true))} placeholder="ट्रेंडिंग ख़बरें" maxLength={60} />
           </Field>
         </section>
       )}
