@@ -50,15 +50,15 @@ Status key:
 
 | ID | Feature | Original | Current | Required action (real data only) |
 |---|---|---|---|---|
-| UTIL-POLL-001 | Opinion poll | Working, but with fake vote counts | Missing | Editor creates the poll. Votes are counted in Firestore with one vote per browser, and rules allow +1 only. Label: "पाठकों की राय, वैज्ञानिक सर्वे नहीं" |
-| UTIL-RASHIFAL-001 | Daily Rashifal | Working, but text came from a generator | Missing | Editor enters the text each day. Label: "मनोरंजन हेतु". Hidden when there is no entry for today |
-| UTIL-GOLD-001 / UTIL-SILVER-001 | Gold (24K/22K/18K) and silver | Rates came from constants | Missing | Editor enters the rate with its source and time; shown with "स्रोत" and "अपडेट". Hidden when older than 2 days |
+| UTIL-POLL-001 | Opinion poll | Working, but with fake vote counts | **Restored (widgets batch)**: the editor sets it in Newsroom → Daily widgets. Votes go to `poll_votes/{pollId}`, and the rules allow only +1 on one option (rules test). One vote per browser (localStorage `kd-poll-<id>`), labelled "पाठकों की राय, वैज्ञानिक सर्वे नहीं". Changing the question starts a new poll from zero |
+| UTIL-RASHIFAL-001 | Daily Rashifal | Working, but the text came from a generator | **Restored (widgets batch)**: the editor types the text for each sign and the date. It is shown only on that date and labelled "मनोरंजन हेतु". No generator |
+| UTIL-GOLD-001 / UTIL-SILVER-001 | Gold (24K/22K/18K) and silver | Rates came from constants | **Restored (widgets batch)**: the editor enters the rates, city, source and date. Readers see "अपडेट" and "स्रोत", plus a note to confirm with their jeweller. Hidden when older than yesterday |
 | UTIL-GAME-001 | Daily Sudoku | Working | Missing | Port the client-side generator (seeded by date). No server needed |
 | UTIL-READER-001 | AI quick read | Working | Missing | Server AI route (server key only). Show only what the AI returned, and keep the result with the article |
 | UTIL-READER-002 | Audio news (hi-IN TTS) | Working | Missing | Browser `speechSynthesis`; hidden when the browser has no Hindi voice |
 | UTIL-READER-003 | Bookmarks / read later | Working (localStorage) | Missing | **Owner**: can these be kept in browser storage? |
 | UTIL-READER-004 | Homepage popup | Working | Missing | Settings-driven, at most once per day, easy to close |
-| SOCIAL-001 | Share + official channels | Working | Article: WhatsApp, Facebook, X, Telegram, copy, native share | Article: LinkedIn, email and print/PDF added (batch 4); phone bar keeps 4 apps + link + native share. Still to do: social links list with add/remove (item 15); auto-share (item 18, **Owner**: platforms and tokens) |
+| SOCIAL-001 | Share + official channels (official logos from simple-icons, CC0; LinkedIn has no logo there, so it stays a text button) | Working | Article: WhatsApp, Facebook, X, Telegram, copy, native share | Article: LinkedIn, email and print/PDF added (batch 4); phone bar keeps 4 apps + link + native share. Still to do: social links list with add/remove (item 15); auto-share (item 18, **Owner**: platforms and tokens) |
 
 ## Ads
 
@@ -73,7 +73,7 @@ Status key:
 |---|---|---|---|
 | PUB-001 / PUB-002 | Rich article editor, visual + HTML | Newsroom `ArticleEditor` + `BodyEditor` (visual / HTML) | Done |
 | PUB-003 | Quick publisher desk (5 tabs) | Newsroom (new article, Inbox for citizen news) | Partial: the Google Trends tab needs an external API (**Owner**) |
-| ADMIN-001 | Admin shell | Newsroom, 11 screens | Done (one shell instead of three) |
+| ADMIN-001 | Admin shell | Newsroom, 13 screens | Done (one shell instead of three) |
 | ADMIN-002 | Brand customiser | Settings: name, logo, colour | Partial |
 | ADMIN-003 | Typography studio (16 fonts) | Fixed Noto fonts; reading sizes are now tokens | Changed: Devanagari readability and speed. Reading size is controlled by the `--kd-fs-*` tokens |
 | ADMIN-004 | Media library | Newsroom media | Done |

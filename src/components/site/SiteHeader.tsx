@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Menu, Search, X, Home, PlaySquare, Newspaper, Radio, User, ChevronDown, MessageCircle, Send, Facebook, Twitter, Youtube, Instagram, Tv, PenLine } from 'lucide-react';
+import { Menu, Search, X, Home, PlaySquare, Newspaper, Radio, User, ChevronDown, Tv, PenLine } from 'lucide-react';
 import type { NewsArticle, PortalSettings } from '../../types/news';
 import { articleHref, categoryHref, categoryLabel } from './format';
+import { BrandIcon, BRAND_ICONS } from './BrandIcons';
 import { POLICY_PATHS, buildPath } from '../../utils/routes';
 import { subcategoriesOf } from '../../utils/subcategories';
 
@@ -37,16 +38,6 @@ const SOCIAL_LABELS: Record<string, string> = {
   youtube: 'YouTube',
   instagram: 'Instagram',
   googleNews: 'Google News',
-};
-
-const SOCIAL_ICONS: Record<string, React.ComponentType<{ size?: number; "aria-hidden"?: "true" }>> = {
-  whatsappChannel: MessageCircle,
-  telegramChannel: Send,
-  facebook: Facebook,
-  twitter: Twitter,
-  youtube: Youtube,
-  instagram: Instagram,
-  googleNews: Newspaper,
 };
 
 export function socialLinksOf(settings: PortalSettings): Array<{ key: string; label: string; url: string }> {
@@ -138,14 +129,11 @@ export const SiteHeader: React.FC<Props> = ({
             </a>
             {socials.length > 0 && (
               <span className="kd-social">
-                {socials.map((s) => {
-                  const Icon = SOCIAL_ICONS[s.key];
-                  return (
-                    <a key={s.key} href={s.url} target="_blank" rel="noopener noreferrer" aria-label={s.label} title={s.label} className={`kd-social__a kd-social__a--${s.key}`}>
-                      <Icon size={15} aria-hidden="true" />
-                    </a>
-                  );
-                })}
+                {socials.map((s) => (
+                  <a key={s.key} href={s.url} target="_blank" rel="noopener noreferrer" aria-label={s.label} title={s.label} className="kd-social__a" style={{ background: BRAND_ICONS[s.key]?.color }}>
+                    <BrandIcon name={s.key} size={14} />
+                  </a>
+                ))}
               </span>
             )}
             {isStaff && (
@@ -423,7 +411,10 @@ const MenuDrawer: React.FC<{
               <ul className="kd-drawer__list">
                 {socials.map((s) => (
                   <li key={s.key}>
-                    <a href={s.url} target="_blank" rel="noopener noreferrer">
+                    <a href={s.url} target="_blank" rel="noopener noreferrer" className="kd-brandlink">
+                      <span style={{ color: BRAND_ICONS[s.key]?.color }}>
+                        <BrandIcon name={s.key} size={18} />
+                      </span>
                       {s.label}
                     </a>
                   </li>

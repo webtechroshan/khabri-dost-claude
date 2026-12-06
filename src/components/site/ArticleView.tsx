@@ -8,6 +8,11 @@ import { incrementArticleViews } from '../../services/newsService';
 import { isArticlePubliclyVisible, publishedTime } from '../../utils/articleVisibility';
 import { StoryCard } from './StoryCard';
 import { BriefPanel } from './Spotlight';
+import { BrandIcon, BRAND_ICONS } from './BrandIcons';
+
+/** Share target id → official logo key in BRAND_ICONS (LinkedIn has no logo in simple-icons). */
+const SHARE_LOGO: Record<string, string> = { whatsapp: 'whatsappChannel', facebook: 'facebook', twitter: 'twitter', telegram: 'telegramChannel' };
+import { SidebarWidgets } from './Widgets';
 import { AdPlacement } from './AdPlacement';
 import { articleHref, authorHref, categoryHref, categoryLabel, fullDate, tagHref } from './format';
 
@@ -55,6 +60,11 @@ const ShareButtons: React.FC<{ url: string; title: string; compact?: boolean }> 
     <div className={compact ? 'kd-sharebar__row' : 'kd-share'} aria-label="शेयर करें" role="group">
       {SHARE_TARGETS.filter((s) => !compact || s.id !== 'linkedin').map((s) => (
         <a key={s.id} className={`kd-share__btn kd-share__btn--${s.id}`} href={s.url(url, title)} target="_blank" rel="noopener noreferrer">
+          {SHARE_LOGO[s.id] && (
+            <span style={{ display: 'inline-flex', color: BRAND_ICONS[SHARE_LOGO[s.id]].color }}>
+              <BrandIcon name={SHARE_LOGO[s.id]} size={16} />
+            </span>
+          )}
           {s.label}
         </a>
       ))}
@@ -329,6 +339,7 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
         <aside className="kd-aside kd-article__aside" aria-label="साइडबार">
           <AdPlacement slot={ads?.topSlot} adsenseClient={client} size="336x280" />
           {latest.length > 0 && <BriefPanel briefs={latest} onOpen={onOpen} titleId="art-brief" />}
+          <SidebarWidgets w={settings.sidebarWidgets} />
           <div className="kd-aside--sticky">
             <AdPlacement slot={ads?.middleSlot} adsenseClient={client} size="300x600" />
           </div>

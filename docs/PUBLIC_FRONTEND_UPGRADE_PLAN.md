@@ -17,7 +17,7 @@ emulator only. No batch is merged or deployed without the owner.
 | 4 | Original article page | FE-ARTICLE-001/002/005, item 2 | Done (PR after #29): card layout, A−/A+, print/PDF, read count, photo carousel, sidebar briefs, LinkedIn + email share. Save waits for the bookmarks answer |
 | 5 | Homepage sections | FE-HOME-002/003/004/005 | States bar, trending in 4 styles, category tabs + Load More, 9-category grid |
 | 6 | Ads | AD-001, AD-002, item 6 | 11 slots, per-device sizes, sticky footer ad (close / minimise / restore) |
-| 7 | Widgets on real data | UTIL-POLL/RASHIFAL/GOLD/SILVER | Editor entry in the newsroom, rules tests, honest labels, hidden when there is no data |
+| 7 | Widgets on real data | UTIL-POLL/RASHIFAL/GOLD/SILVER | Done (PR after #30): Newsroom → Daily widgets, poll_votes rules + test, honest labels, hidden when the data is missing or old. Official social logos added in the same PR |
 | 8 | Media | FE-HOME-006/007, items 3, 4 and 9 | Video player + playlist, shorts row, photo gallery + lightbox |
 | 9 | Reader tools | UTIL-GAME-001, UTIL-READER-001/002/004 | Sudoku, AI quick read (server key), audio TTS, popup |
 | 10 | Social | SOCIAL-001, items 15 and 18 | Social links list; auto-share once the owner gives platforms and tokens |

@@ -9,12 +9,13 @@ import { Ads } from './Ads';
 import { Users } from './Users';
 import { SettingsScreen } from './SettingsScreen';
 import { SeoScreen } from './SeoScreen';
+import { WidgetsScreen } from './WidgetsScreen';
 import { Audience } from './Audience';
 import { LiveScreen, MediaScreen } from './Embedded';
 import { ProfileScreen } from './ProfileScreen';
 import { ROLE_LABELS } from '../../utils/roles';
 
-export type ScreenId = 'dashboard' | 'news' | 'editor' | 'live' | 'media' | 'inbox' | 'ads' | 'audience' | 'seo' | 'users' | 'settings' | 'profile';
+export type ScreenId = 'dashboard' | 'news' | 'editor' | 'live' | 'media' | 'inbox' | 'ads' | 'audience' | 'seo' | 'users' | 'settings' | 'widgets' | 'profile';
 
 type NavItem = { id: ScreenId; label: string; badge?: number; need?: 'editor' | 'admin' };
 
@@ -48,13 +49,13 @@ const LEGACY_TABS: Record<string, ScreenId> = {
 };
 
 /**
- * The newsroom: 11 screens in one shell (replaces the old 29-tab panel).
+ * The newsroom: 13 screens in one shell (replaces the old 29-tab panel).
  * English interface; what each person can do follows their role.
  */
 export const NewsroomApp: React.FC<Props> = ({ initialScreen, onClose, onSignOut, ...data }) => {
   const [startName, startArg] = (initialScreen || '').split(':');
   const start = (LEGACY_TABS[startName] || (startName as ScreenId)) as ScreenId;
-  const [screen, setScreen] = useState<ScreenId>(['dashboard', 'news', 'editor', 'live', 'media', 'inbox', 'ads', 'audience', 'seo', 'users', 'settings', 'profile'].includes(start) ? start : 'dashboard');
+  const [screen, setScreen] = useState<ScreenId>(['dashboard', 'news', 'editor', 'live', 'media', 'inbox', 'ads', 'audience', 'seo', 'users', 'settings', 'widgets', 'profile'].includes(start) ? start : 'dashboard');
   const [arg, setArg] = useState<string | undefined>(startArg || undefined);
   const [navOpen, setNavOpen] = useState(false);
   const [notice, setNotice] = useState<{ text: string; tone: 'ok' | 'error' } | null>(null);
@@ -122,6 +123,7 @@ export const NewsroomApp: React.FC<Props> = ({ initialScreen, onClose, onSignOut
         items: [
           { id: 'ads', label: 'Advertisements', need: 'admin' },
           { id: 'seo', label: 'SEO & sitemaps' },
+          { id: 'widgets', label: 'Daily widgets', need: 'admin' },
           { id: 'settings', label: 'Settings', need: 'admin' },
         ],
       },
@@ -150,7 +152,7 @@ export const NewsroomApp: React.FC<Props> = ({ initialScreen, onClose, onSignOut
           </button>
           <span className="kd-nr__brand">
             <span className="kd-logo__text" style={{ fontSize: 18 }} lang="hi">
-              <i aria-hidden="true" style={{ height: 18, width: 7 }} />
+              <i aria-hidden="true" style={{ height: 8, width: 8 }} />
               खबरी दोस्त
             </span>
             <small>Newsroom</small>
@@ -199,6 +201,7 @@ export const NewsroomApp: React.FC<Props> = ({ initialScreen, onClose, onSignOut
           {screen === 'seo' && <SeoScreen go={go} />}
           {screen === 'users' && <Users />}
           {screen === 'settings' && <SettingsScreen initialSection={arg} />}
+          {screen === 'widgets' && <WidgetsScreen />}
         </main>
 
         {notice && (

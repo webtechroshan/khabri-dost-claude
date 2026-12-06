@@ -156,6 +156,22 @@ service cloud.firestore {
                       !('geminiApiKey' in incoming()) && !('openaiApiKey' in incoming());
     }
 
+    // ---------- Reader poll votes ----------
+    // One counter doc per poll (id from settings.sidebarWidgets.pollId); keys a-d match the poll options.
+    // Anyone may add exactly one vote (+1 on one option); only editors reset or delete.
+    function voteStep(k) {
+      return incoming().get(k, 0) is int &&
+             (incoming().get(k, 0) == existing().get(k, 0) || incoming().get(k, 0) == existing().get(k, 0) + 1);
+    }
+    match /poll_votes/{pollId} {
+      allow read: if true;
+      allow create: if validId(pollId) && incoming().keys().hasOnly(['a', 'b', 'c', 'd']) && incoming().keys().size() == 1 &&
+                       incoming().get('a', 0) + incoming().get('b', 0) + incoming().get('c', 0) + incoming().get('d', 0) == 1;
+      allow update: if incoming().keys().hasOnly(['a', 'b', 'c', 'd']) && changed().size() == 1 &&
+                       voteStep('a') && voteStep('b') && voteStep('c') && voteStep('d');
+      allow delete: if isEditor();
+    }
+
     // ---------- Newsletter subscribers ----------
     match /subscribers/{subscriberId} {
       allow read, update, delete: if isAdmin();

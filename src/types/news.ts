@@ -693,12 +693,15 @@ export interface ArticleSidebarWidgets {
   pollOptionB?: string;
   pollOptionC?: string;
   pollOptionD?: string;
+  pollId?: string; // poll_votes/{pollId}; a new id starts a fresh count
   // Extended Modular Sidebar Widgets (Gold Rate, Rashifal, Quotes, etc.)
   showGoldRate?: boolean;
   goldRateWidgetTitle?: string; // Customizable title e.g. 'सोने-चांदी का भाव'
   goldRateCity?: string; // e.g. 'दिल्ली (Delhi)', 'मुंबई', 'लखनऊ', 'जयपुर'
   goldRate24k?: number; // per 10g in Rs
   goldRate22k?: number; // per 10g in Rs
+  goldRate18k?: number; // per 10g in Rs
+  goldRateSource?: string; // where the editor took the rates from (shown to readers)
   silverRate1kg?: number; // per 1kg in Rs
   goldRateUpdateDate?: string;
   showRashifal?: boolean;

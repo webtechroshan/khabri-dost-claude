@@ -4,6 +4,7 @@ import { POLICY_PATHS } from '../../utils/routes';
 import { POLICIES } from '../../utils/policies';
 import { categoryHref } from './format';
 import { socialLinksOf, type NavCategory } from './SiteHeader';
+import { BrandIcon, BRAND_ICONS } from './BrandIcons';
 import { NewsletterSignup } from './NewsletterSignup';
 
 interface Props {
@@ -61,7 +62,10 @@ export const SiteFooter: React.FC<Props> = ({ settings, categories }) => {
             <ul className="kd-foot__social" aria-label="हमें फ़ॉलो करें">
               {socials.map((s) => (
                 <li key={s.key}>
-                  <a href={s.url} target="_blank" rel="noopener noreferrer">
+                  <a href={s.url} target="_blank" rel="noopener noreferrer" className="kd-brandlink">
+                    <span style={{ color: BRAND_ICONS[s.key]?.color }}>
+                      <BrandIcon name={s.key} size={16} />
+                    </span>
                     {s.label}
                   </a>
                 </li>

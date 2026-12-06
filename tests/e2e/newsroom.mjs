@@ -105,8 +105,8 @@ const contactSubject = `परीक्षण संपर्क ${stamp}`;
 for (const width of [1366, 390]) {
   const { p, errors } = await open('admin@example.test', width);
   await p.waitForSelector('.kd-nr', { timeout: 15000 });
-  const screens = ['Dashboard', 'News', 'Write article', 'Live coverage', 'Inbox', 'Media', 'Advertisements', 'SEO & sitemaps', 'Settings', 'Audience', 'My profile', 'Users & roles'];
-  expect((await nav(p)).length === 12, `admin@${width}: expected 12 screens`);
+  const screens = ['Dashboard', 'News', 'Write article', 'Live coverage', 'Inbox', 'Media', 'Advertisements', 'SEO & sitemaps', 'Settings', 'Audience', 'My profile', 'Users & roles', 'Daily widgets'];
+  expect((await nav(p)).length === 13, `admin@${width}: expected 13 screens`);
   for (const s of screens) {
     await go(p, s);
     expect((await p.$$('.kd-nr__main h1')).length === 1, `admin@${width} ${s}: one h1`);

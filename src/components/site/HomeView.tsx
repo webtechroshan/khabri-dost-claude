@@ -7,6 +7,7 @@ import { articleHref, categoryHref, timeAgo } from './format';
 import type { NavCategory } from './SiteHeader';
 import { Pagination } from './Pagination';
 import { Spotlight } from './Spotlight';
+import { SidebarWidgets } from './Widgets';
 import { usePublicList } from '../../hooks/usePublicList';
 import { buildPath } from '../../utils/routes';
 import { subcategoriesOf, subLabel } from '../../utils/subcategories';
@@ -131,6 +132,7 @@ export const HomeView: React.FC<Props> = ({ articles, filtered, categories, cate
           <RankedList items={mostRead} onOpen={onOpen} />
         </section>
       )}
+      {!isSearch && <SidebarWidgets w={settings.sidebarWidgets} />}
       <div className="kd-aside--sticky">
         <AdPlacement slot={ads?.middleSlot} adsenseClient={client} size="300x600" />
       </div>

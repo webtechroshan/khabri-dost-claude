@@ -3190,21 +3190,6 @@ button.kd-stat:hover {
   color: #fff;
   opacity: 0.85;
 }
-.kd-util a.kd-social__a--whatsappChannel {
-  background: #128c4a;
-}
-.kd-util a.kd-social__a--youtube {
-  background: #c4120f;
-}
-.kd-util a.kd-social__a--facebook {
-  background: #1764d6;
-}
-.kd-util a.kd-social__a--telegramChannel {
-  background: #1b80b8;
-}
-.kd-util a.kd-social__a--instagram {
-  background: #b0246f;
-}
 
 /* Logo: brand dot on both sides, as in the original masthead. */
 .kd-logo__text i {
@@ -3584,4 +3569,132 @@ button.kd-stat:hover {
     padding: 0;
     max-width: none;
   }
+}
+
+/* ---------- Sidebar widgets: poll, rates, Rashifal (real data only) ---------- */
+.kd-wbox {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--kd-line);
+  border-radius: 14px;
+  background: #fff;
+}
+.kd-wbox__sub {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--kd-ink-3);
+}
+.kd-wbox__note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--kd-ink-3);
+}
+.kd-rates {
+  width: 100%;
+  border-collapse: collapse;
+}
+.kd-rates th,
+.kd-rates td {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--kd-line);
+  font-size: 16px;
+  text-align: left;
+}
+.kd-rates th {
+  font-weight: 600;
+}
+.kd-rates small {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--kd-ink-3);
+}
+.kd-rates td {
+  text-align: right;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.kd-rashi__pills {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+}
+.kd-rashi__pills button {
+  flex: none;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--kd-line-2);
+  border-radius: 999px;
+  background: #fff;
+  font: inherit;
+  font-size: 14px;
+  color: var(--kd-ink);
+  cursor: pointer;
+}
+.kd-rashi__pills button[aria-pressed="true"] {
+  border-color: var(--kd-brand);
+  background: var(--kd-brand);
+  color: #fff;
+}
+.kd-rashi__text {
+  margin: 0;
+  font-size: var(--kd-fs-summary);
+  line-height: 1.65;
+}
+.kd-poll__q {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.kd-poll__opts {
+  display: grid;
+  gap: 8px;
+}
+.kd-poll__res {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kd-poll__res li {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--kd-r3);
+  background: var(--kd-surface-2);
+  overflow: hidden;
+  font-size: 15px;
+}
+.kd-poll__res li > span {
+  position: relative;
+  z-index: 1;
+}
+.kd-poll__res li > span:nth-child(2) {
+  font-weight: 800;
+}
+.kd-poll__bar {
+  position: absolute !important;
+  inset: 0 auto 0 0;
+  z-index: 0 !important;
+  background: var(--kd-brand-tint);
+}
+
+/* Social links with official logos in brand colour. */
+.kd-brandlink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.kd-brandlink > span {
+  display: inline-flex;
+}
+.kd-share__btn svg {
+  flex: none;
 }

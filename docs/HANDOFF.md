@@ -15,7 +15,7 @@ Hindi news website **खबरी दोस्त / Khabri Dost**.
 | Public site | React 19 single-page app, Vite 8, Tailwind v4 + own design tokens | `src/` (entry `src/main.tsx` → `src/App.tsx`) |
 | Server | Express (`server.ts` wires `server/*`): head tags per URL, 404/301, sitemaps, RSS, robots, listings API, AI SEO suggestions, e-paper upload, error log, scheduler; CSP/HSTS | `server.ts`, `server/` |
 | Database / login | Firebase Firestore (named database) + Firebase Auth (Google) | `src/firebase.ts`, `firestore.rules`, `firestore.indexes.json` |
-| Newsroom (admin) | 11 screens + one article editor, English UI | `src/components/newsroom/` |
+| Newsroom (admin) | 13 screens + one article editor, English UI | `src/components/newsroom/` |
 | Tests | Vitest (unit), Firestore emulator (rules + scheduler), Playwright (browser matrix + newsroom) | `tests/`, `scripts/e2e-local.sh` |
 | CI | GitHub Actions on every PR: typecheck, unit, build, rules, browser tests (emulators only) | `.github/workflows/ci.yml` |
 

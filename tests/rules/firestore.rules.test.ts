@@ -185,6 +185,21 @@ describe('settings, submissions, inquiries, subscribers', () => {
     await assertFails(updateDoc(doc(READER(), 'articles', 'pub'), { likesCount: increment(1) }));
     await assertFails(updateDoc(doc(READER(), 'articles', 'pub'), { reactions: { like: 99999 } }));
   });
+  it('poll votes: anyone adds exactly one vote; no resets or jumps', async () => {
+    const ref = (db: ReturnType<typeof anon>) => doc(db, 'poll_votes', 'poll-1');
+    await assertSucceeds(setDoc(ref(anon()), { a: increment(1) }, { merge: true }));
+    await assertSucceeds(setDoc(ref(anon()), { b: increment(1) }, { merge: true }));
+    await assertSucceeds(setDoc(ref(READER()), { a: increment(1) }, { merge: true }));
+    await assertFails(updateDoc(ref(anon()), { a: increment(2) }));
+    await assertFails(updateDoc(ref(anon()), { a: 0 }));
+    await assertFails(updateDoc(ref(anon()), { a: increment(1), b: increment(1) }));
+    await assertFails(updateDoc(ref(anon()), { e: 1 }));
+    await assertFails(setDoc(doc(anon(), 'poll_votes', 'poll-2'), { a: 5 }));
+    await assertFails(setDoc(doc(anon(), 'poll_votes', 'poll-3'), { a: 1, b: 1 }));
+    await assertFails(deleteDoc(ref(anon())));
+    await assertSucceeds(deleteDoc(ref(EDITOR())));
+  });
+
   it('unknown collections are denied', async () => {
     await assertFails(getDoc(doc(anon(), 'test', 'x')));
     await assertFails(setDoc(doc(ADMIN(), 'random', 'x'), { a: 1 }));

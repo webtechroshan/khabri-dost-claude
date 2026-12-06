@@ -153,9 +153,18 @@ for (const m of [
   { email: 'editor@example.test', name: 'नमूना संपादक', role: 'editor' },
 ]) await put(`staff/${encodeURIComponent(m.email)}`, { ...m, status: 'active', joinedAt: new Date(now).toISOString(), articlesCount: 0 });
 
+const today = new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
 // Sample header extras so the preview shows the #tag row and social icons (placeholder links on example.com).
 await put("settings/portal_config", {
   trendingTopics: ["नमूना टैग", "मौसम", "परीक्षा", "खेती"],
+  // Sample widgets (clearly marked; real rates and Rashifal are entered by editors in the newsroom).
+  sidebarWidgets: {
+    showOpinionPoll: true, pollId: "demo-poll", pollQuestion: "नमूना सवाल: क्या आप रोज़ ख़बरें फ़ोन पर पढ़ते हैं?", pollOptionA: "हाँ", pollOptionB: "नहीं", pollOptionC: "कभी-कभी",
+    showGoldRate: true, goldRateCity: "नमूना शहर", goldRateSource: "नमूना आँकड़े, असली भाव नहीं", goldRateUpdateDate: today,
+    goldRate24k: 10000, goldRate22k: 9000, goldRate18k: 8000, silverRate1kg: 100000,
+    showRashifal: true, rashifalDate: today,
+    customRashifalList: ["mesh", "vrishabh", "mithun"].map((id) => ({ id, sign: id, symbol: "", ruler: "", prediction: "नमूना राशिफल: यह पाठ केवल डिज़ाइन देखने के लिए है।", luckyNumber: 0, luckyColor: "" })),
+  },
   headerFooter: { socialLinks: { whatsappChannel: "https://example.com/whatsapp", youtube: "https://example.com/youtube", facebook: "https://example.com/facebook", twitter: "https://example.com/x" } },
 });
 
