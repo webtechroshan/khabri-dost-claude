@@ -1835,6 +1835,47 @@ a.kd-kicker:hover {
   flex: 0 1 200px;
 }
 
+/* ---------- Newsroom image setting (upload / library / link) ---------- */
+.kd-imgfield {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.kd-imgfield__preview,
+.kd-imgfield__empty {
+  flex: none;
+  width: 96px;
+  height: 64px;
+  border: 1px solid var(--kd-line);
+  border-radius: var(--kd-r2);
+  background: var(--kd-surface-2);
+}
+.kd-imgfield__preview {
+  object-fit: contain;
+}
+.kd-imgfield__empty {
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  color: var(--kd-ink-2);
+}
+.kd-imgfield__controls {
+  display: grid;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+.kd-imgfield__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.kd-imgfield__pick {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
 /* ---------- Newsroom media library ---------- */
 .kd-media__grid {
   display: grid;

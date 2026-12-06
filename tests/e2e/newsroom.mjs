@@ -174,6 +174,15 @@ for (const width of [1366, 390]) {
     await p.waitForTimeout(300);
     expect((await p.$$('.kd-media__item')).length === 1, 'admin: media search finds a file by its credit');
     await go(p, 'Settings');
+    // Image settings: upload the logo (compressed, saved on this server), pick the favicon from the library.
+    await p.setInputFiles('.kd-field:has(#s-logo) input[type="file"]', { name: 'test-logo.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+    const logo = await p
+      .waitForFunction(() => (document.getElementById('s-logo')?.value || '').startsWith('/uploads/media/'), null, { timeout: 15000 })
+      .then(() => p.$eval('#s-logo', (el) => el.value))
+      .catch(() => '');
+    expect(!!logo && !!(await p.$(`.kd-field:has(#s-logo) img[src="${logo}"]`)), `admin: upload a logo with preview (${logo})`);
+    await p.selectOption('#s-fav-pick', { index: 1 });
+    expect((await p.$eval('#s-fav', (el) => el.value)).startsWith('/uploads/media/'), 'admin: pick the favicon from the media library');
     await p.fill('#s-footname', `खबरी दोस्त ${Date.now() % 1000}`);
     await p.click('button:has-text("Save settings")');
     expect(await noticeMatches(p, /saved/), 'admin: save settings');

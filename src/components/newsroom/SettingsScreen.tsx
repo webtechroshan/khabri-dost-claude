@@ -1,6 +1,7 @@
 import { DEFAULT_HEADER_FOOTER_SETTINGS } from '../../data/portalDefaults';
 import React, { useState } from 'react';
 import { useNewsroom, PageHead, Field, Denied } from './context';
+import { ImageField } from './ImageField';
 import { CATEGORY_IDS } from '../../utils/routes';
 import { CATEGORY_LABELS } from '../../utils/head';
 import type { ArticleMetaSettings, HeaderFooterSettings, PortalPopupConfig, PortalSettings, TrendingSectionConfig } from '../../types/news';
@@ -143,12 +144,8 @@ export const SettingsScreen: React.FC<{ initialSection?: string }> = ({ initialS
           <Field label="Footer name" id="s-footname" help="Shown after © in the footer.">
             <input id="s-footname" className="kd-input kd-input--hi" value={hf.footerBottomName || ''} onChange={(e) => set({ footerBottomName: e.target.value })} />
           </Field>
-          <Field label="Logo image URL" id="s-logo" help="PNG or SVG with a transparent background, about 220×56px.">
-            <input id="s-logo" className="kd-input" value={hf.logoUrl || ''} onChange={(e) => set({ logoUrl: e.target.value })} placeholder="https://…" />
-          </Field>
-          <Field label="Favicon URL" id="s-fav">
-            <input id="s-fav" className="kd-input" value={hf.faviconUrl || ''} onChange={(e) => set({ faviconUrl: e.target.value })} placeholder="https://…" />
-          </Field>
+          <ImageField label="Logo" id="s-logo" help="PNG or WebP with a transparent background, about 220×56px." value={hf.logoUrl || ''} onChange={(v) => set({ logoUrl: v })} />
+          <ImageField label="Favicon (browser tab icon)" id="s-fav" help="Square, at least 48×48px." value={hf.faviconUrl || ''} onChange={(v) => set({ faviconUrl: v })} />
           <Field label="Brand colour" id="s-color" help="Used for links, buttons and section rules. Darker shades are calculated for readable text.">
             <input id="s-color" className="kd-input" value={hf.primaryBrandColor || '#dc2626'} onChange={(e) => set({ primaryBrandColor: e.target.value })} />
           </Field>
@@ -358,9 +355,7 @@ export const SettingsScreen: React.FC<{ initialSection?: string }> = ({ initialS
           <Field label="Text" id="s-pop-desc" span>
             <textarea id="s-pop-desc" className="kd-input kd-input--hi" rows={3} value={popup.description} onChange={(e) => pop({ description: e.target.value })} maxLength={280} />
           </Field>
-          <Field label="Image URL (optional)" id="s-pop-img" span>
-            <input id="s-pop-img" className="kd-input" value={popup.imageUrl || ''} onChange={(e) => pop({ imageUrl: e.target.value.trim() })} placeholder="https://…" />
-          </Field>
+          <ImageField label="Image (optional)" id="s-pop-img" span value={popup.imageUrl || ''} onChange={(v) => pop({ imageUrl: v })} />
           <Field label="Button text" id="s-pop-cta" help="Not used for the newsletter type, which shows the signup form.">
             <input id="s-pop-cta" className="kd-input kd-input--hi" value={popup.ctaText} onChange={(e) => pop({ ctaText: e.target.value })} maxLength={30} />
           </Field>

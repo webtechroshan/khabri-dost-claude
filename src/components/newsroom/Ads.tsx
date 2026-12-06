@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNewsroom, PageHead, Field, Denied } from './context';
+import { ImageField } from './ImageField';
 import type { SidebarAdSlotConfig, SidebarAdsConfig } from '../../types/news';
 
 type SlotKey = 'headerSlot' | 'topSlot' | 'sidebarMiddleSlot' | 'middleSlot' | 'bottomSlot' | 'articleTopSlot' | 'articleEndSlot' | 'stickySlot';
@@ -101,13 +102,15 @@ export const Ads: React.FC = () => {
               </Field>
             ) : (
               <>
-                <Field label="Creative image URL" id={`ad-${s.key}-img`} help={`Exact size ${s.size.split(' ')[0]}`}>
-                  <input id={`ad-${s.key}-img`} className="kd-input" type="url" value={slot.bannerUrl || ''} onChange={(e) => setSlot(s.key, { bannerUrl: e.target.value })} placeholder="https://…" />
-                </Field>
+                <ImageField label="Ad image" id={`ad-${s.key}-img`} help={`Exact size ${s.size.split(' ')[0]}`} value={slot.bannerUrl || ''} onChange={(v) => setSlot(s.key, { bannerUrl: v })} />
                 {s.phone && (
-                  <Field label="Phone image URL (optional)" id={`ad-${s.key}-imgm`} help={`Exact size ${s.phone}. Without it, the desktop image is scaled down.`}>
-                    <input id={`ad-${s.key}-imgm`} className="kd-input" type="url" value={slot.bannerUrlMobile || ''} onChange={(e) => setSlot(s.key, { bannerUrlMobile: e.target.value })} placeholder="https://…" />
-                  </Field>
+                  <ImageField
+                    label="Phone image (optional)"
+                    id={`ad-${s.key}-imgm`}
+                    help={`Exact size ${s.phone}. Without it, the desktop image is scaled down.`}
+                    value={slot.bannerUrlMobile || ''}
+                    onChange={(v) => setSlot(s.key, { bannerUrlMobile: v })}
+                  />
                 )}
                 <Field label="Click-through link" id={`ad-${s.key}-link`}>
                   <input id={`ad-${s.key}-link`} className="kd-input" type="url" value={slot.bannerLink || ''} onChange={(e) => setSlot(s.key, { bannerLink: e.target.value })} placeholder="https://…" />
