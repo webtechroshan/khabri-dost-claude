@@ -228,6 +228,11 @@ export async function updateArticle(articleId: string, updates: Partial<NewsArti
   }
 }
 
+/** Change only a story's tags (tag clean-up is not an edit: "Updated on" stays as it was). */
+export async function updateArticleTags(articleId: string, tags: string[]): Promise<void> {
+  await updateDoc(doc(db, ARTICLES_COLLECTION, articleId), { tags });
+}
+
 /**
  * Delete an article.
  */

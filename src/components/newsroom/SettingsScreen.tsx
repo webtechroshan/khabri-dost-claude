@@ -80,6 +80,7 @@ export const SettingsScreen: React.FC<{ initialSection?: string }> = ({ initialS
   const order: string[] = [...((hf.navCategoryOrder as string[]) || known).filter((c) => known.includes(c)), ...known.filter((c) => !((hf.navCategoryOrder as string[]) || known).includes(c))];
   const disabled = new Set((hf.disabledCategories as string[]) || []);
   const labels = (hf.customCategoryLabels || {}) as Record<string, string>;
+  const descs = hf.categoryDescriptions || {};
   const move = (id: string, dir: -1 | 1) => {
     const i = order.indexOf(id);
     const j = i + dir;
@@ -171,14 +172,17 @@ export const SettingsScreen: React.FC<{ initialSection?: string }> = ({ initialS
       {section === 'navigation' && (
         <section className="kd-panel">
           <h2>Categories in the navigation</h2>
-          <p className="kd-panel__note">Order, visibility and the label readers see. Category addresses (/category/…) do not change.</p>
+          <p className="kd-panel__note">
+            Order, visibility, the label readers see, and a short description shown under the category heading (search engines use it too).
+            Category addresses (/category/…) do not change.
+          </p>
           <div className="kd-table-wrap">
             <table className="kd-table">
               <thead>
                 <tr>
                   <th scope="col">Order</th>
                   <th scope="col">Category</th>
-                  <th scope="col">Label</th>
+                  <th scope="col">Label and description</th>
                   <th scope="col">Shown</th>
                 </tr>
               </thead>
@@ -206,6 +210,19 @@ export const SettingsScreen: React.FC<{ initialSection?: string }> = ({ initialS
                         value={labels[id] ?? ''}
                         placeholder={CATEGORY_LABELS[id]}
                         onChange={(e) => set({ customCategoryLabels: { ...labels, [id]: e.target.value } as any })}
+                      />
+                      <label className="sr-only" htmlFor={`desc-${id}`}>
+                        Description for {id}
+                      </label>
+                      <textarea
+                        id={`desc-${id}`}
+                        className="kd-textarea kd-textarea--hi kd-cat-desc"
+                        lang="hi"
+                        rows={2}
+                        maxLength={300}
+                        value={descs[id] ?? ''}
+                        placeholder="Description (optional, up to 300 characters)"
+                        onChange={(e) => set({ categoryDescriptions: { ...descs, [id]: e.target.value } })}
                       />
                     </td>
                     <td>

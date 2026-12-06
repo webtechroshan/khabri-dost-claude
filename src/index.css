@@ -2475,6 +2475,16 @@ a.kd-kicker:hover {
   padding-bottom: 20px;
   border-bottom: 1px solid var(--kd-line);
 }
+.kd-page-intro {
+  max-width: 72ch;
+  margin: 8px 0 16px;
+  color: var(--kd-ink-2);
+  line-height: 1.7;
+}
+.kd-cat-desc {
+  margin-top: 6px;
+  min-width: 260px;
+}
 .kd-page-title--rule {
   padding-top: 10px;
   border-top: 3px solid var(--kd-brand);

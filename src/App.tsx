@@ -338,7 +338,7 @@ function NewsPortalMain() {
     window.history[replace ? 'replaceState' : 'pushState'](null, '', currentPath);
   }, [currentPath, pendingArticleId]);
 
-  useDocumentHead(currentPath, currentView === 'article' ? activeArticle : null, currentView === 'not-found');
+  useDocumentHead(currentPath, currentView === 'article' ? activeArticle : null, currentView === 'not-found', portalSettings.headerFooter?.categoryDescriptions);
 
   // Every view change starts at the top of the page.
   useEffect(() => {

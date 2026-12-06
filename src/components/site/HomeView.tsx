@@ -215,6 +215,9 @@ export const HomeView: React.FC<Props> = ({ articles, filtered, categories, cate
           {label}
           {pageNumber > 1 && <span className="kd-meta"> — पेज {pageNumber}</span>}
         </h1>
+        {!subCategory && pageNumber === 1 && settings.headerFooter?.categoryDescriptions?.[category]?.trim() && (
+          <p className="kd-page-intro">{settings.headerFooter.categoryDescriptions[category].trim()}</p>
+        )}
         {subs.length > 0 && (
           <nav className="kd-subnav" aria-label={`${catLabel}: उप-श्रेणियाँ`}>
             <a href={categoryHref(category)} aria-current={!subCategory ? 'page' : undefined}>

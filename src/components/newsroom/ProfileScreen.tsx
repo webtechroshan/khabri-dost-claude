@@ -24,7 +24,7 @@ export function profileGaps(p: Pick<AuthorProfile, 'name' | 'role' | 'bio' | 'ph
  * Editors can also correct another member's profile.
  */
 export const ProfileScreen: React.FC = () => {
-  const { me, notify } = useNewsroom();
+  const { me, notify, articles } = useNewsroom();
   const [others, setOthers] = useState<AuthorProfile[]>([]);
   const [uid, setUid] = useState(me.uid);
   const [p, setP] = useState<AuthorProfile>({ uid: me.uid, name: me.name });
@@ -59,6 +59,7 @@ export const ProfileScreen: React.FC = () => {
     setBusy(true);
     try {
       await saveAuthorProfile(draft);
+      if (me.isEditor) fetchAuthorProfiles().then(setOthers).catch(() => undefined);
       // Author pages, the team page and article bylines on the server pick it up now.
       authFetch('/api/content/changed', { method: 'POST' }).catch(() => {});
       notify('Profile saved. New and updated articles carry it.');
@@ -96,19 +97,63 @@ export const ProfileScreen: React.FC = () => {
         }
       />
       {me.isEditor && others.length > 0 && (
-        <div className="kd-toolbar" style={{ marginBottom: 16 }}>
-          <label htmlFor="pf-who">Edit profile of</label>
-          <select id="pf-who" className="kd-select" value={uid} onChange={(e) => setUid(e.target.value)}>
-            <option value={me.uid}>Me ({me.name})</option>
-            {others
-              .filter((o) => o.uid !== me.uid)
-              .map((o) => (
-                <option key={o.uid} value={o.uid}>
-                  {o.name}
-                </option>
-              ))}
-          </select>
-        </div>
+        <section className="kd-panel" aria-labelledby="pf-team">
+          <h2 id="pf-team">Writers and editors</h2>
+          <p className="kd-panel__note">
+            Every saved profile in one place. Stories counts the newest 200. A member appears here after their profile is saved once.
+          </p>
+          <div className="kd-table-wrap">
+            <table className="kd-table">
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Job title</th>
+                  <th scope="col">Stories</th>
+                  <th scope="col">Profile</th>
+                  <th scope="col">
+                    <span className="sr-only">Edit</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...others]
+                  .sort((a, b) => (a.order ?? 999) - (b.order ?? 999) || a.name.localeCompare(b.name))
+                  .map((o) => {
+                    const missing = profileGaps(o).length;
+                    return (
+                      <tr key={o.uid} aria-current={o.uid === uid ? 'true' : undefined}>
+                        <td lang="hi">
+                          {o.name}
+                          {o.uid === me.uid && <span className="kd-meta"> (you)</span>}
+                        </td>
+                        <td lang="hi">{o.role || '—'}</td>
+                        <td>{articles.filter((a) => a.authorUid === o.uid).length}</td>
+                        <td>{missing ? `${missing} missing` : 'Complete'}</td>
+                        <td>
+                          <button
+                            type="button"
+                            className="kd-btn kd-btn--ghost kd-btn--sm"
+                            disabled={o.uid === uid}
+                            onClick={() => {
+                              setUid(o.uid);
+                              document.getElementById('pf-name')?.scrollIntoView({ block: 'center' });
+                            }}
+                          >
+                            {o.uid === uid ? 'Editing' : 'Edit'}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+              </tbody>
+            </table>
+          </div>
+          {uid !== me.uid && (
+            <button type="button" className="kd-btn kd-btn--secondary kd-btn--sm" onClick={() => setUid(me.uid)}>
+              Back to my profile
+            </button>
+          )}
+        </section>
       )}
 
       <div className={`kd-panel ${gaps.length ? 'kd-panel--warn' : 'kd-panel--ok'}`} role="status">

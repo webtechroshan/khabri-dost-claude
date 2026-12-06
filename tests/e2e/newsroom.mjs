@@ -106,7 +106,7 @@ for (const width of [1366, 390]) {
   const { p, errors } = await open('admin@example.test', width);
   await p.waitForSelector('.kd-nr', { timeout: 15000 });
   const screens = ['Dashboard', 'News', 'Write article', 'Live coverage', 'Inbox', 'Media', 'Advertisements', 'SEO & sitemaps', 'Settings', 'Audience', 'My profile', 'Users & roles', 'Daily widgets'];
-  expect((await nav(p)).length === 13, `admin@${width}: expected 13 screens`);
+  expect((await nav(p)).length === 14, `admin@${width}: expected 14 screens`);
   for (const s of screens) {
     await go(p, s);
     expect((await p.$$('.kd-nr__main h1')).length === 1, `admin@${width} ${s}: one h1`);
@@ -177,6 +177,38 @@ for (const width of [1366, 390]) {
     await p.fill('#s-footname', `खबरी दोस्त ${Date.now() % 1000}`);
     await p.click('button:has-text("Save settings")');
     expect(await noticeMatches(p, /saved/), 'admin: save settings');
+    // Category description: shown under the category heading and used as its search description.
+    await p.click('.kd-tabs [role="tab"]:has-text("Navigation")');
+    const descId = await p.$eval('textarea[id^="desc-"]', (el) => el.id);
+    const catId = descId.slice('desc-'.length);
+    const catDesc = `परीक्षण विवरण ${Date.now() % 1000}: इस श्रेणी की ताज़ा ख़बरें।`;
+    await p.fill(`#${descId}`, catDesc);
+    await p.click('button:has-text("Save settings")');
+    expect(await noticeMatches(p, /saved/), 'admin: save a category description');
+    {
+      const pub = await p.context().browser().newPage();
+      await pub.goto(`${BASE}/category/${catId}`, { waitUntil: 'domcontentloaded' });
+      const intro = await pub.waitForSelector('.kd-page-intro', { timeout: 10000 }).then((el) => el.textContent()).catch(() => '');
+      expect(intro === catDesc, `public: category page shows its description (${intro})`);
+      const meta = await pub.$eval('meta[name="description"]', (m) => m.content).catch(() => '');
+      expect(meta === catDesc, `public: category description is the meta description (${meta})`);
+      await pub.close();
+    }
+    // Tags: rename a tag in every story that has it.
+    await go(p, 'Tags');
+    const tagRows = await p.$$eval('.kd-table tbody tr', (r) => r.map((x) => [x.cells[0].firstChild?.textContent || '', Number(x.cells[1].textContent)]));
+    const target = tagRows.find(([t]) => t !== 'परीक्षण');
+    expect(tagRows.some(([t, n]) => t === 'परीक्षण' && n > 1) && !!target, `admin: Tags lists the seeded tags (${tagRows.length})`);
+    if (target) {
+      const renamed = `${target[0]} नया`;
+      await p.fill(`.kd-table tbody tr:has(td:text-is("${target[0]}")) input`, renamed);
+      await p.click(`.kd-table tbody tr:has(td:text-is("${target[0]}")) button:has-text("Apply")`);
+      expect(await noticeMatches(p, new RegExp(`${target[1]} of ${target[1]} stories done`)), `admin: rename a tag in ${target[1]} stories`);
+      expect(
+        await p.waitForFunction((w) => document.body.textContent.includes(w), renamed, { timeout: 8000 }).then(() => true).catch(() => false),
+        'admin: renamed tag is listed'
+      );
+    }
     await go(p, 'Advertisements');
     await p.click('button:has-text("Save advertisements")');
     expect(await noticeMatches(p, /saved/), 'admin: save advertisements');

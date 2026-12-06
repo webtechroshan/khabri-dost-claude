@@ -13,9 +13,10 @@ import { WidgetsScreen } from './WidgetsScreen';
 import { Audience } from './Audience';
 import { LiveScreen, MediaScreen } from './Embedded';
 import { ProfileScreen } from './ProfileScreen';
+import { TagsScreen } from './TagsScreen';
 import { ROLE_LABELS } from '../../utils/roles';
 
-export type ScreenId = 'dashboard' | 'news' | 'editor' | 'live' | 'media' | 'inbox' | 'ads' | 'audience' | 'seo' | 'users' | 'settings' | 'widgets' | 'profile';
+export type ScreenId = 'dashboard' | 'news' | 'editor' | 'live' | 'media' | 'inbox' | 'ads' | 'audience' | 'seo' | 'users' | 'settings' | 'widgets' | 'profile' | 'tags';
 
 type NavItem = { id: ScreenId; label: string; badge?: number; need?: 'editor' | 'admin' };
 
@@ -49,13 +50,13 @@ const LEGACY_TABS: Record<string, ScreenId> = {
 };
 
 /**
- * The newsroom: 13 screens in one shell (replaces the old 29-tab panel).
+ * The newsroom: 14 screens in one shell (replaces the old 29-tab panel).
  * English interface; what each person can do follows their role.
  */
 export const NewsroomApp: React.FC<Props> = ({ initialScreen, onClose, onSignOut, ...data }) => {
   const [startName, startArg] = (initialScreen || '').split(':');
   const start = (LEGACY_TABS[startName] || (startName as ScreenId)) as ScreenId;
-  const [screen, setScreen] = useState<ScreenId>(['dashboard', 'news', 'editor', 'live', 'media', 'inbox', 'ads', 'audience', 'seo', 'users', 'settings', 'widgets', 'profile'].includes(start) ? start : 'dashboard');
+  const [screen, setScreen] = useState<ScreenId>(['dashboard', 'news', 'editor', 'live', 'media', 'inbox', 'ads', 'audience', 'seo', 'users', 'settings', 'widgets', 'profile', 'tags'].includes(start) ? start : 'dashboard');
   const [arg, setArg] = useState<string | undefined>(startArg || undefined);
   const [navOpen, setNavOpen] = useState(false);
   const [notice, setNotice] = useState<{ text: string; tone: 'ok' | 'error' } | null>(null);
@@ -117,7 +118,7 @@ export const NewsroomApp: React.FC<Props> = ({ initialScreen, onClose, onSignOut
           { id: 'inbox', label: 'Inbox', badge: newInbox || undefined, need: 'editor' },
         ],
       },
-      { title: 'Content', items: [{ id: 'media', label: 'Media' }] },
+      { title: 'Content', items: [{ id: 'media', label: 'Media' }, { id: 'tags', label: 'Tags', need: 'editor' }] },
       {
         title: 'Site',
         items: [
@@ -202,6 +203,7 @@ export const NewsroomApp: React.FC<Props> = ({ initialScreen, onClose, onSignOut
           {screen === 'users' && <Users />}
           {screen === 'settings' && <SettingsScreen initialSection={arg} />}
           {screen === 'widgets' && <WidgetsScreen />}
+          {screen === 'tags' && <TagsScreen />}
         </main>
 
         {notice && (

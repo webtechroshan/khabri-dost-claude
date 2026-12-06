@@ -880,6 +880,8 @@ export interface HeaderFooterSettings {
   categoryOrder?: string[]; // Alias for navCategoryOrder
   disabledCategories?: string[]; // IDs of hidden categories
   customCategoryLabels?: Record<string, string>; // ID -> custom heading label
+  /** ID -> one or two sentences shown under the category heading and used as its search description. */
+  categoryDescriptions?: Record<string, string>;
   // States sequence & enable/disable
   customStates?: string[]; // list of states in sequence
   disabledStates?: string[]; // hidden states

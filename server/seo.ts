@@ -131,6 +131,8 @@ export async function resolvePage(pathname: string, search: string): Promise<Pag
       };
     }
   }
+  const catDesc = route.page === 'category' && !route.sub ? String(settings?.headerFooter?.categoryDescriptions?.[route.value || ''] || '').trim() : '';
+  if (catDesc) head = { ...head, description: clip(catDesc, 160) };
   if (route.page === 'category' && route.sub) {
     const any = (await listPublishedArticles()).some((a) => a.category === route.value && a.subcategory === route.sub);
     if (!any) head = { ...head, robots: 'noindex, follow' };
