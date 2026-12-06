@@ -1852,6 +1852,21 @@ a.kd-kicker:hover {
   border-radius: var(--kd-r3);
   background: #fff;
 }
+.kd-media__item video {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--kd-r2);
+  background: #111;
+}
+.kd-media__title {
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+.kd-media__used {
+  color: var(--kd-ink);
+  font-weight: 600;
+}
 .kd-media__item img {
   width: 100%;
   height: auto;

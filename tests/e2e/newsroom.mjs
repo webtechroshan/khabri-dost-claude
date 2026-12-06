@@ -153,6 +153,26 @@ for (const width of [1366, 390]) {
       await p.waitForSelector('.kd-notes__list li', { timeout: 8000 }).then(() => true).catch(() => false),
       'admin: add an internal note'
     );
+    // Media library: the published lead image counts as used (no Remove); a short MP4 uploads and lists under Videos.
+    await go(p, 'Media');
+    if (uploaded) {
+      const item = p.locator('.kd-media__item', { has: p.locator(`img[src="${uploaded}"]`) });
+      expect(/Used in 1 story/.test((await item.textContent().catch(() => '')) || ''), 'admin: media shows where the lead image is used');
+      expect(await item.locator('button:has-text("Remove")').isDisabled().catch(() => false), 'admin: an image in use cannot be removed');
+    }
+    const mp4 = Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from('ftypmp42'), Buffer.alloc(64)]);
+    await p.setInputFiles('.kd-media input[type="file"]', { name: 'test-clip.mp4', mimeType: 'video/mp4', buffer: mp4 });
+    expect(await noticeMatches(p, /Uploaded test-clip\.mp4/), 'admin: upload an MP4 video');
+    await p.selectOption('#md-kind', 'video');
+    expect(
+      await p.waitForSelector('.kd-media__item video', { timeout: 8000 }).then(() => true).catch(() => false),
+      'admin: the Videos filter lists the uploaded clip'
+    );
+    await p.fill('.kd-media__item input[id^="md-credit-"]', 'परीक्षण क्रेडिट');
+    await p.press('.kd-media__item input[id^="md-credit-"]', 'Tab');
+    await p.fill('#md-find', 'परीक्षण क्रेडिट');
+    await p.waitForTimeout(300);
+    expect((await p.$$('.kd-media__item')).length === 1, 'admin: media search finds a file by its credit');
     await go(p, 'Settings');
     await p.fill('#s-footname', `खबरी दोस्त ${Date.now() % 1000}`);
     await p.click('button:has-text("Save settings")');

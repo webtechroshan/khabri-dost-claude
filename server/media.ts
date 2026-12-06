@@ -14,6 +14,14 @@ import { uploadRoot } from './epaper';
 
 export const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
 export const IMAGE_WIDTHS = [480, 960, 1600] as const;
+export const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
+
+/** MP4 (ISO base media) has 'ftyp' at bytes 4-8; WebM starts with the EBML magic. */
+export function videoKind(buf: Buffer): 'mp4' | 'webm' | null {
+  if (buf.length > 12 && buf.subarray(4, 8).toString('ascii') === 'ftyp') return 'mp4';
+  if (buf.length > 4 && buf.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))) return 'webm';
+  return null;
+}
 
 /** Image type from the first bytes (the Content-Type header is not trusted). */
 export function imageKind(buf: Buffer): 'webp' | 'jpg' | 'png' | null {
@@ -63,6 +71,34 @@ export function registerMediaRoutes(app: Express) {
         return;
       }
       res.json({ url: `/uploads/media/${path.relative(root, path.join(dir, name)).split(path.sep).join('/')}`, width, bytes: body.length });
+    }
+  );
+
+  // Short news clips (MP4/WebM, up to 50 MB), saved as sent: no transcoding on this server.
+  app.post(
+    '/api/media/video',
+    requireRole('staff'),
+    rateLimiter(10, 60_000),
+    express.raw({ type: ['video/mp4', 'video/webm'], limit: MAX_VIDEO_BYTES }),
+    (req: Request, res: Response) => {
+      const body = req.body;
+      const kind = Buffer.isBuffer(body) ? videoKind(body) : null;
+      if (!kind) {
+        res.status(400).json({ error: 'Send an MP4 or WebM video.' });
+        return;
+      }
+      const now = new Date();
+      const dir = path.join(root, String(now.getUTCFullYear()), String(now.getUTCMonth() + 1).padStart(2, '0'));
+      const name = `${crypto.randomBytes(8).toString('hex')}.${kind}`;
+      try {
+        fs.mkdirSync(dir, { recursive: true });
+        fs.writeFileSync(path.join(dir, name), body, { flag: 'wx' });
+      } catch (e) {
+        console.error('Video upload failed:', e);
+        res.status(500).json({ error: 'Could not save the video.' });
+        return;
+      }
+      res.json({ url: `/uploads/media/${path.relative(root, path.join(dir, name)).split(path.sep).join('/')}`, bytes: body.length });
     }
   );
 }

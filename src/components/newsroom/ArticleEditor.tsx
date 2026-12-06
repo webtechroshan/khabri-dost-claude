@@ -3,6 +3,7 @@ import { discoverChecks } from '../../utils/discover';
 import { profileGaps } from './ProfileScreen';
 import { fetchAuthorProfile } from '../../services/newsService';
 import type { MediaAsset } from '../../types/news';
+import { videoSource } from '../site/Media';
 import { uploadImage } from '../../utils/imageUpload';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNewsroom, PageHead, Field, StatusPill, fmtDate, STATUS_LABELS } from './context';
@@ -288,6 +289,7 @@ export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg
   }
 
   const imageChoices = media.filter((m) => m.type === 'image' && m.url && !m.url.startsWith('data:')).slice(0, 60);
+  const videoChoices = media.filter((m) => m.type === 'video' && m.url).slice(0, 60);
 
   return (
     <div className="kd-nr__page">
@@ -401,6 +403,7 @@ export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg
                     set('imageUrl', m.url);
                     set('imageSrcset', m.srcset || '');
                     if (m.altText && !d.imageAltText) set('imageAltText', m.altText);
+                    if (m.credit && !d.imageCredit) set('imageCredit', m.credit);
                   }}
                 >
                   <option value="">Choose an image</option>
@@ -418,6 +421,27 @@ export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg
             <Field label="Credit" id="ed-credit" help="Photographer or agency">
               <input id="ed-credit" className="kd-input kd-input--hi" value={d.imageCredit || ''} onChange={(e) => set('imageCredit', e.target.value)} lang="hi" />
             </Field>
+            <Field
+              label="Video (optional)"
+              id="ed-video"
+              span
+              help="A YouTube link, or a video from the media library. It plays in place of the lead photo."
+              error={d.videoUrl && !videoSource(d.videoUrl) ? 'Use a YouTube link or an MP4/WebM file link.' : undefined}
+            >
+              <input id="ed-video" className="kd-input" type="url" inputMode="url" maxLength={500} value={d.videoUrl || ''} onChange={(e) => set('videoUrl', e.target.value.trim())} />
+            </Field>
+            {videoChoices.length > 0 && (
+              <Field label="…or pick a library video" id="ed-videopick" span>
+                <select id="ed-videopick" className="kd-select" value="" onChange={(e) => e.target.value && set('videoUrl', e.target.value)}>
+                  <option value="">Choose a video</option>
+                  {videoChoices.map((m) => (
+                    <option key={m.id} value={m.url}>
+                      {m.title || m.url}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            )}
             <Field label="Caption" id="ed-caption" span>
               <input id="ed-caption" className="kd-input kd-input--hi" value={d.imageCaption || ''} onChange={(e) => set('imageCaption', e.target.value)} lang="hi" />
             </Field>

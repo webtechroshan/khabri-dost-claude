@@ -26,18 +26,45 @@ const openLink = (a: NewsArticle, onOpen: Open) => (e: React.MouseEvent) => {
   onOpen(a);
 };
 
+const thumb = (a: NewsArticle) => {
+  const s = videoSource(a.videoUrl);
+  return cardImage(a) || (s && 'yt' in s ? `https://i.ytimg.com/vi/${s.yt}/hqdefault.jpg` : '');
+};
+
+/** One article's video: an MP4 player, or a YouTube facade that loads the embed only after a click. */
+export const VideoPlayer: React.FC<{ a: NewsArticle }> = ({ a }) => {
+  const [playing, setPlaying] = useState(false);
+  const src = videoSource(a.videoUrl);
+  if (!src) return null;
+  return (
+    <div className="kd-vstudio__player">
+      {'file' in src ? (
+        <video src={src.file} poster={cardImage(a) || undefined} controls preload="none" playsInline />
+      ) : playing ? (
+        <iframe
+          src={`https://www.youtube-nocookie.com/embed/${src.yt}?autoplay=1&rel=0`}
+          title={a.title}
+          allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
+          allowFullScreen
+        />
+      ) : (
+        <button type="button" className="kd-vstudio__facade" onClick={() => setPlaying(true)} aria-label={`वीडियो चलाएँ: ${a.title}`}>
+          {thumb(a) && <img src={thumb(a)} alt="" width={1200} height={675} loading="lazy" decoding="async" />}
+          <span className="kd-vstudio__play" aria-hidden="true">
+            <Play size={30} fill="currentColor" />
+          </span>
+        </button>
+      )}
+    </div>
+  );
+};
+
 /** FE-HOME-006: one player with a playlist. YouTube loads only after a click (privacy-enhanced embed). */
 export const VideoStudio: React.FC<{ videos: NewsArticle[]; onOpen: Open }> = ({ videos, onOpen }) => {
   const [i, setI] = useState(0);
-  const [playing, setPlaying] = useState(false);
   const list = videos.filter((a) => videoSource(a.videoUrl));
   if (list.length === 0) return null;
   const cur = list[Math.min(i, list.length - 1)];
-  const src = videoSource(cur.videoUrl)!;
-  const thumb = (a: NewsArticle) => {
-    const s = videoSource(a.videoUrl);
-    return cardImage(a) || (s && 'yt' in s ? `https://i.ytimg.com/vi/${s.yt}/hqdefault.jpg` : '');
-  };
   return (
     <section className="kd-vstudio" aria-labelledby="sec-video">
       <h2 id="sec-video" className="kd-section-title">
@@ -45,26 +72,7 @@ export const VideoStudio: React.FC<{ videos: NewsArticle[]; onOpen: Open }> = ({
       </h2>
       <div className="kd-vstudio__grid">
         <div className="kd-vstudio__main">
-          <div className="kd-vstudio__player">
-            {'file' in src ? (
-              <video key={cur.id} src={src.file} poster={cardImage(cur) || undefined} controls preload="none" playsInline />
-            ) : playing ? (
-              <iframe
-                key={cur.id}
-                src={`https://www.youtube-nocookie.com/embed/${src.yt}?autoplay=1&rel=0`}
-                title={cur.title}
-                allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-              />
-            ) : (
-              <button type="button" className="kd-vstudio__facade" onClick={() => setPlaying(true)} aria-label={`वीडियो चलाएँ: ${cur.title}`}>
-                {thumb(cur) && <img src={thumb(cur)} alt="" width={1200} height={675} loading="lazy" decoding="async" />}
-                <span className="kd-vstudio__play" aria-hidden="true">
-                  <Play size={30} fill="currentColor" />
-                </span>
-              </button>
-            )}
-          </div>
+          <VideoPlayer key={cur.id} a={cur} />
           <h3 className="kd-vstudio__title">
             <a href={articleHref(cur)} onClick={openLink(cur, onOpen)}>
               {cur.title}
@@ -81,10 +89,7 @@ export const VideoStudio: React.FC<{ videos: NewsArticle[]; onOpen: Open }> = ({
                 <button
                   type="button"
                   aria-pressed={a.id === cur.id}
-                  onClick={() => {
-                    setI(n);
-                    setPlaying(false);
-                  }}
+                  onClick={() => setI(n)}
                 >
                   <span className="kd-vstudio__thumb">{thumb(a) && <img src={thumb(a)} alt="" width={160} height={90} loading="lazy" decoding="async" />}</span>
                   <span className="kd-vstudio__ltitle">{a.title}</span>

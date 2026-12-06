@@ -60,3 +60,15 @@ export async function uploadImage(file: File): Promise<UploadedImage> {
     height: Math.round((bitmap.height * largest.width) / bitmap.width),
   };
 }
+
+export const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
+
+/** Upload a short MP4/WebM clip as it is (no resizing). Returns its URL; throws a readable message. */
+export async function uploadVideo(file: File): Promise<{ url: string; bytes: number }> {
+  if (!/^video\/(mp4|webm)$/.test(file.type)) throw new Error('Choose an MP4 or WebM video.');
+  if (file.size > MAX_VIDEO_BYTES) throw new Error('The video is larger than 50 MB. Shorten or compress it, or use a YouTube link.');
+  const res = await authFetch('/api/media/video', { method: 'POST', headers: { 'Content-Type': file.type }, body: file });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json.error || `Upload failed (${res.status}).`);
+  return json;
+}

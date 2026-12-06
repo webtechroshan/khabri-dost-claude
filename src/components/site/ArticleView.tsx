@@ -16,6 +16,7 @@ const SHARE_LOGO: Record<string, string> = { whatsapp: 'whatsappChannel', facebo
 import { SidebarWidgets } from './Widgets';
 import { AdPlacement, adKind } from './AdPlacement';
 import { ListenButton } from './ReaderTools';
+import { VideoPlayer, videoSource } from './Media';
 import { articleHref, authorHref, categoryHref, categoryLabel, fullDate, metaDate, tagHref } from './format';
 
 interface Props {
@@ -265,7 +266,14 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
           {deck && <p className="kd-article__deck">{deck}</p>}
 
 
-          <ArticleGallery a={a} />
+          {/* A story with a video shows the player in place of the lead photo (the photo becomes its poster). */}
+          {videoSource(a.videoUrl) ? (
+            <figure className="kd-figure">
+              <VideoPlayer a={a} />
+            </figure>
+          ) : (
+            <ArticleGallery a={a} />
+          )}
 
           {/* "Site | Edited By: name · role | Updated on: date IST | place | 👁 n" + one share button; Settings → Article page. */}
           <div className="kd-byline">

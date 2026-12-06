@@ -134,7 +134,9 @@ export interface MediaAsset {
   url: string;
   altText?: string;
   caption?: string;
-  type: 'image' | 'banner' | 'infographic' | 'icon';
+  type: 'image' | 'banner' | 'infographic' | 'icon' | 'video';
+  /** Photographer or agency, shown under the photo when an editor picks it. */
+  credit?: string;
   category?: string;
   fileSize?: string;
   dimensions?: string;
