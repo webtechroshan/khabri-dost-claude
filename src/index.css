@@ -2314,6 +2314,53 @@ a.kd-kicker:hover {
   align-items: center;
   min-height: 36px;
 }
+/* Footer accordion (phones and tablets); large screens keep every column open. */
+.kd-foot__acc > summary {
+  list-style: none;
+}
+.kd-foot__acc > summary::-webkit-details-marker {
+  display: none;
+}
+@media (max-width: 1023px) {
+  .kd-foot__grid {
+    gap: 0 32px;
+  }
+  .kd-foot__brand {
+    margin-bottom: 20px;
+  }
+  .kd-foot__acc > summary {
+    cursor: pointer;
+  }
+  .kd-foot__acc .kd-foot__title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 48px;
+    margin: 0;
+    padding: 0;
+  }
+  .kd-foot__acc .kd-foot__title::after {
+    content: '';
+    width: 8px;
+    height: 8px;
+    margin-right: 4px;
+    border-right: 2px solid var(--kd-ink-2);
+    border-bottom: 2px solid var(--kd-ink-2);
+    transform: rotate(45deg);
+    transition: transform 0.2s;
+  }
+  .kd-foot__acc[open] .kd-foot__title::after {
+    transform: rotate(-135deg);
+  }
+  .kd-foot__acc ul {
+    padding-bottom: 12px;
+  }
+}
+@media (max-width: 1023px) and (prefers-reduced-motion: reduce) {
+  .kd-foot__acc .kd-foot__title::after {
+    transition: none;
+  }
+}
 .kd-foot__bar {
   border-top: 1px solid var(--kd-line);
   background: #fff;
@@ -2488,6 +2535,17 @@ a.kd-kicker:hover {
   min-height: 40px;
   padding: 0 4px;
   font-size: 12px;
+}
+/* Narrow phones: logos only in the share bar (labels stay for screen readers). */
+@media (max-width: 479px) {
+  .kd-sharebar .kd-share__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 @media (min-width: 768px) {
   .kd-sharebar {
@@ -3612,8 +3670,31 @@ button.kd-stat:hover {
   color: var(--kd-ink);
   cursor: pointer;
 }
-.kd-sizer button + button {
+.kd-sizer > * + * {
   border-left: 1px solid var(--kd-line-2);
+}
+/* Compact article toolbar: one joined pill on the right of the category row. */
+.kd-article__tools.kd-sizer {
+  flex-wrap: nowrap;
+  gap: 0;
+  overflow: hidden;
+}
+.kd-article__tools.kd-sizer button {
+  justify-content: center;
+  min-width: 40px;
+  min-height: 36px;
+  padding: 0 10px;
+}
+.kd-article__tools .kd-listen__rate {
+  min-height: 36px;
+  border: 0;
+  border-left: 1px solid var(--kd-line-2);
+  border-radius: 0;
+}
+.kd-meta__views {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
 }
 .kd-sizer button:disabled {
   color: var(--kd-ink-3);
@@ -4436,11 +4517,6 @@ button.kd-stat:hover {
 }
 
 /* Listen (Hindi text-to-speech) */
-.kd-listen {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
 .kd-listen__rate {
   min-height: 36px;
   padding: 0 6px;
@@ -4510,7 +4586,6 @@ button.kd-stat:hover {
   color: #fff;
 }
 @media print {
-  .kd-listen,
   .kd-popup {
     display: none !important;
   }

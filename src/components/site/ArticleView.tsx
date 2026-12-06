@@ -63,10 +63,10 @@ const ShareButtons: React.FC<{ url: string; title: string; compact?: boolean }> 
         <a key={s.id} className={`kd-share__btn kd-share__btn--${s.id}`} href={s.url(url, title)} target="_blank" rel="noopener noreferrer">
           {SHARE_LOGO[s.id] && (
             <span style={{ display: 'inline-flex', color: BRAND_ICONS[SHARE_LOGO[s.id]].color }}>
-              <BrandIcon name={SHARE_LOGO[s.id]} size={16} />
+              <BrandIcon name={SHARE_LOGO[s.id]} size={compact ? 20 : 16} />
             </span>
           )}
-          {s.label}
+          <span className="kd-share__label">{s.label}</span>
         </a>
       ))}
       {!compact && (
@@ -77,7 +77,7 @@ const ShareButtons: React.FC<{ url: string; title: string; compact?: boolean }> 
       )}
       <button type="button" className="kd-share__btn" onClick={copy} aria-live="polite">
         {copied ? <Check size={16} aria-hidden="true" /> : <Link2 size={16} aria-hidden="true" />}
-        <span>{copied ? 'कॉपी हुआ' : 'लिंक'}</span>
+        <span className="kd-share__label">{copied ? 'कॉपी हुआ' : 'लिंक'}</span>
       </button>
       {typeof navigator !== 'undefined' && 'share' in navigator && (
         <button type="button" className="kd-share__btn" onClick={native} aria-label="और विकल्प">
@@ -202,29 +202,18 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
               {a.isBreaking ? 'ब्रेकिंग · ' : ''}
               {subLabel(a.category, a.subcategory) || label}
             </a>
-            {a.location && (
-              <span className="kd-chip">
-                <MapPin size={13} aria-hidden="true" /> {a.location}
-              </span>
-            )}
-            <div className="kd-article__tools" role="group" aria-label="पढ़ने के विकल्प">
-              <span className="kd-sizer">
-                <button type="button" onClick={() => step(-1)} disabled={scale === 'normal'} aria-label="अक्षर छोटे करें">
-                  A−
-                </button>
-                <button type="button" onClick={() => step(1)} disabled={scale === 'xlarge'} aria-label="अक्षर बड़े करें">
-                  A+
-                </button>
-              </span>
-              <button type="button" className="kd-toolbtn" onClick={() => window.print()}>
-                <Printer size={15} aria-hidden="true" /> प्रिंट / PDF
+            {/* One compact toolbar: text size, print, listen. */}
+            <div className="kd-article__tools kd-sizer" role="group" aria-label="पढ़ने के विकल्प">
+              <button type="button" onClick={() => step(-1)} disabled={scale === 'normal'} aria-label="अक्षर छोटे करें" title="अक्षर छोटे करें">
+                A−
+              </button>
+              <button type="button" onClick={() => step(1)} disabled={scale === 'xlarge'} aria-label="अक्षर बड़े करें" title="अक्षर बड़े करें">
+                A+
+              </button>
+              <button type="button" onClick={() => window.print()} aria-label="प्रिंट / PDF" title="प्रिंट / PDF">
+                <Printer size={16} aria-hidden="true" />
               </button>
               <ListenButton title={a.title} html={a.content || ''} />
-              {(a.viewsCount || 0) > 0 && (
-                <span className="kd-chip" title="इस ख़बर को कितनी बार खोला गया">
-                  <Eye size={13} aria-hidden="true" /> {a.viewsCount.toLocaleString('hi-IN')} बार पढ़ी गई
-                </span>
-              )}
             </div>
           </div>
           <h1 id="article-title" className="kd-article__title">
@@ -243,6 +232,14 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
               )}
               <p className="kd-meta">
                 {a.location && <span>{a.location} · </span>}
+                {(a.viewsCount || 0) > 0 && (
+                  <>
+                    <span className="kd-meta__views">
+                      <Eye size={13} aria-hidden="true" /> {a.viewsCount.toLocaleString('hi-IN')} बार पढ़ी गई
+                    </span>{' '}
+                    ·{' '}
+                  </>
+                )}
                 <span>
                   प्रकाशित: <time dateTime={publishedTime(a)}>{fullDate(publishedTime(a), true)}</time>
                 </span>

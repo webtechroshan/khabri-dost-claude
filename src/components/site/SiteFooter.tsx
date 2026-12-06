@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import type { PortalSettings } from '../../types/news';
 import { POLICY_PATHS } from '../../utils/routes';
 import { POLICIES } from '../../utils/policies';
@@ -12,6 +12,33 @@ interface Props {
   categories: NavCategory[];
 }
 
+const WIDE = '(min-width: 1024px)';
+/** True on large screens, where the footer columns are always open. */
+function useWide() {
+  const [wide, setWide] = useState(() => typeof window !== 'undefined' && window.matchMedia(WIDE).matches);
+  useEffect(() => {
+    const m = window.matchMedia(WIDE);
+    const on = () => setWide(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return wide;
+}
+
+/** A footer link group: an accordion on phones and tablets (item 1), a plain open column on large screens. */
+const FootGroup: React.FC<{ id: string; title: string; wide: boolean; className?: string; children: React.ReactNode }> = ({ id, title, wide, className = '', children }) => (
+  <nav className={`kd-foot__col ${className}`} aria-labelledby={id}>
+    <details className="kd-foot__acc" open={wide || undefined} key={String(wide)}>
+      <summary onClick={(e) => wide && e.preventDefault()} tabIndex={wide ? -1 : undefined}>
+        <h2 id={id} className="kd-foot__title">
+          {title}
+        </h2>
+      </summary>
+      {children}
+    </details>
+  </nav>
+);
+
 /**
  * Site footer: newsletter, who we are (only details the owner entered), sections (large screens; phones
  * already have them in the top row), newsroom pages and policies. Each link appears once.
@@ -22,6 +49,7 @@ export const SiteFooter: React.FC<Props> = ({ settings, categories }) => {
   const year = new Date().getFullYear();
   const name = hf?.siteTitleHindi || 'खबरी दोस्त';
   const about = (hf?.footerAboutText || '').trim();
+  const wide = useWide();
   const pages: Array<[string, string]> = [
     ['/about', 'हमारे बारे में'],
     ['/team', 'हमारी टीम'],
@@ -74,10 +102,7 @@ export const SiteFooter: React.FC<Props> = ({ settings, categories }) => {
           )}
         </section>
 
-        <nav className="kd-foot__col kd-foot__col--sections" aria-labelledby="ft-sections">
-          <h2 id="ft-sections" className="kd-foot__title">
-            श्रेणियाँ
-          </h2>
+        <FootGroup id="ft-sections" wide={wide} title="श्रेणियाँ" className="kd-foot__col--sections">
           <ul>
             {categories.map((c) => (
               <li key={c.id}>
@@ -85,12 +110,9 @@ export const SiteFooter: React.FC<Props> = ({ settings, categories }) => {
               </li>
             ))}
           </ul>
-        </nav>
+        </FootGroup>
 
-        <nav className="kd-foot__col" aria-labelledby="ft-more">
-          <h2 id="ft-more" className="kd-foot__title">
-            {name}
-          </h2>
+        <FootGroup id="ft-more" wide={wide} title={name}>
           <ul>
             {pages.map(([href, label]) => (
               <li key={href}>
@@ -98,12 +120,9 @@ export const SiteFooter: React.FC<Props> = ({ settings, categories }) => {
               </li>
             ))}
           </ul>
-        </nav>
+        </FootGroup>
 
-        <nav className="kd-foot__col" aria-labelledby="ft-policy">
-          <h2 id="ft-policy" className="kd-foot__title">
-            नीतियाँ
-          </h2>
+        <FootGroup id="ft-policy" wide={wide} title="नीतियाँ">
           <ul>
             {POLICIES.map((p) => (
               <li key={p.id}>
@@ -111,7 +130,7 @@ export const SiteFooter: React.FC<Props> = ({ settings, categories }) => {
               </li>
             ))}
           </ul>
-        </nav>
+        </FootGroup>
       </div>
 
       <div className="kd-foot__bar">

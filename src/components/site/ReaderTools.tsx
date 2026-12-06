@@ -49,25 +49,25 @@ export const ListenButton: React.FC<{ title: string; html: string }> = ({ title,
   };
 
   return (
-    <span className="kd-listen" role="group" aria-label="ख़बर सुनें">
+    <>
       {state === 'idle' && (
-        <button type="button" className="kd-toolbtn" onClick={() => start()}>
+        <button type="button" onClick={() => start()} title="ख़बर सुनें">
           <Volume2 size={15} aria-hidden="true" /> सुनें
         </button>
       )}
       {state === 'playing' && (
-        <button type="button" className="kd-toolbtn" onClick={() => (speechSynthesis.pause(), setState('paused'))}>
+        <button type="button" onClick={() => (speechSynthesis.pause(), setState('paused'))}>
           <Pause size={15} aria-hidden="true" /> रोकें
         </button>
       )}
       {state === 'paused' && (
-        <button type="button" className="kd-toolbtn" onClick={() => (speechSynthesis.resume(), setState('playing'))}>
+        <button type="button" onClick={() => (speechSynthesis.resume(), setState('playing'))}>
           <Play size={15} aria-hidden="true" /> जारी रखें
         </button>
       )}
       {state !== 'idle' && (
         <>
-          <button type="button" className="kd-toolbtn" onClick={stop} aria-label="बंद करें">
+          <button type="button" onClick={stop} aria-label="सुनना बंद करें" title="सुनना बंद करें">
             <Square size={15} aria-hidden="true" />
           </button>
           <label className="sr-only" htmlFor="kd-rate">
@@ -91,7 +91,7 @@ export const ListenButton: React.FC<{ title: string; html: string }> = ({ title,
           </select>
         </>
       )}
-    </span>
+    </>
   );
 };
 

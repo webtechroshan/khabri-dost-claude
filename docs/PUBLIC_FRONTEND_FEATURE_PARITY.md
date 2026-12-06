@@ -44,7 +44,7 @@ Status key:
 | FE-PAGE-003 | E-paper reader + page clipping | Working | `/epaper` reader, upload in the newsroom | Partial | Partial | `server/epaper.ts` | Page clipping |
 | FE-PAGE-004 | Citizen reporter submission | Working | `/submit-news` form → newsroom Inbox | Done | Done | Firestore + rules | — |
 | FE-PAGE-005 | Legal / policy hub | Working (12) | 10 policies + About + Contact (12 pages) | Done | Done | settings text | — |
-| FE-FOOTER-001 | 4-column footer + mobile bottom nav | Working | Footer + **new phone bar (batch 3, item 16)**: होम, ताज़ा (`/archive`), शॉर्ट्स (`/shorts`), ट्रेंडिंग (`/category/trending`, local list: pinned, marked, most read), प्रोफ़ाइल (sheet with quick links, channel cards, newsletter, newsroom sign-in) | Partial | Partial | settings | Footer accordion (item 1); bookmarks in the profile sheet wait for the owner |
+| FE-FOOTER-001 | 4-column footer + mobile bottom nav | Working | Footer (columns become an **accordion on phones and tablets**, item 1; open on large screens) + phone bar (batch 3, item 16): होम, ताज़ा, शॉर्ट्स, ट्रेंडिंग, प्रोफ़ाइल | Done | Done | settings | Bookmarks in the profile sheet wait for the owner |
 
 ## Reader utilities and sharing
 
