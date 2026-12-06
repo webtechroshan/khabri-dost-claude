@@ -177,6 +177,17 @@ Each section has: **on/off**, **move up/down**, **heading text** (where it has a
 
 ---
 
+## Tab 6.1 Design (added from the Foxiz comparison)
+| Option | What it does | Default | Status |
+|---|---|---|---|
+| Page width | 1200 / 1280 / 1360 px | as today | PR 1 |
+| Section heading style | Red rule / box / underline | as today | PR 1 |
+| Story text size | 17–20 px (body text never under 12 px anywhere) | as today | PR 1 |
+| Headline size | Small / medium / large | medium | PR 1 |
+| Rounded corners | On/off for cards and photos | on | PR 1 |
+
+---
+
 ## Tab 7. Article page
 
 ### 7.1 Byline and dates
@@ -322,3 +333,74 @@ Every fixed word readers see, editable in one table: "ताज़ा ख़ब�
 
 ## Where each tab lives in the admin
 Settings gets a left-hand list of tabs (General, Header, Homepage, Sidebar, Listings, Cards, Article, Footer, Social links, Policy pages, SEO, Feeds, Media, Ads extras, Readers, Live & breaking, Text labels), with sub-sections as headed panels inside each tab, and one Save button. On phones the tab list becomes a dropdown.
+
+---
+
+## Compared with a live Foxiz + WordPress newsroom (Dec 2026)
+
+The owner's own WordPress site runs the Foxiz theme (134 option sections) with Rank Math, WP Rocket, Post Views, OneSignal, Site Kit, Breadcrumb NavXT and Wp Insert. Every Foxiz section and every WordPress core setting page (General, Writing, Reading, Discussion, Media, Permalinks, Privacy) was read, nothing was changed, and each was checked against this map.
+
+### Added to the map from that comparison
+| Option | Tab | From | Status |
+|---|---|---|---|
+| Phone logo (separate small logo) | 1.2 Logo and colours | Foxiz Logo → Mobile Logos | PR 1 |
+| Smart sticky: header hides on scroll down, shows on scroll up | 2.3 Category bar | Header → Smart Sticky | PR 1 |
+| Announcement bar: homepage only | 1.3 Announcement bar | Alert Bar → Homepage Only | PR 2 |
+| Sidebar on the left or right | 4 Sidebar | Sidebars → Sidebar Position | PR 1 |
+| Sticky sidebar | 4 Sidebar | Sidebars → Sticky Sidebar | PR 1 |
+| Slider: play by itself, seconds per slide | 3.1 Top slider | Slider Animation | PR 1 |
+| "वीडियो" badge on cards | 6 Story cards | Post Format Icons | PR 1 |
+| Rounded corners on/off | 6 Story cards | Round Corner | PR 1 |
+| Section heading style (rule / box / underline) | new 6.1 Design | Heading Design | PR 1 |
+| Page width (1200 / 1280 / 1360 px) | new 6.1 Design | Container Width | PR 1 |
+| Story text size (17–20 px) and headline size (S / M / L) | new 6.1 Design | Typography (sizes only; fonts stay fixed) | PR 1 |
+| Summary length on cards (words) and hide summary on phones | 5.1 Layout | Blog designs → Excerpt | PR 1 |
+| Columns on category pages (2 / 3 / 4) | 5.1 Layout | Category → Columns | PR 1 |
+| Stories per page (12 / 18 / 24 / 30) | 5.1 Layout | Category → Posts per Page; WordPress Reading | PR 2 (server pages) |
+| Breadcrumb on/off per page type | 5.1 Layout, 7.1 | Breadcrumb Bar | PR 1 |
+| Back-to-top on phones on/off | 8 Footer | Back to Top → Mobile | PR 1 |
+| Footer columns, footer social icons, centred footer | 8 Footer | Footer → Layout, Social Icons, Centered Mode | PR 1 |
+| Reading progress bar (height, colour from brand) | 7.2 Reading tools | Reading Indicator | PR 1 |
+| Next / previous story links | 7.4 After the story | Next/Prev Post Pagination | PR 1 |
+| Newsletter box after the story | 7.4 After the story | Content Area → Bottom Newsletter | PR 1 |
+| Story text width (narrow / normal) | 7.2 Reading tools | Content Area → Paragraph Line Length | PR 1 |
+| Floating share bar on the left (desktop) | 7.3 Sharing | Share on Socials → Fixed Left Share Bar | PR 2 |
+| Pinterest and Reddit share buttons | 7.3 Sharing | Share on Socials | PR 1 |
+| Video keeps playing in a small window while scrolling | 7.5 Photos and video | Single Post → Floating | PR 2 |
+| "Sponsored" label for paid stories (per story, label text in settings) | 7.1, editor | Sponsored Post | PR 2 |
+| Table of contents for long stories | 7.4 | Table of Contents | PR 3 |
+| Select text to share it | 7.3 Sharing | Highlight Shares | PR 3 |
+| 404 page: search box on/off | 17 Text labels | 404 Page | PR 3 |
+| Popup: show after scrolling N% | 3.4 Popup | Popup Newsletter → Distance of Scroll | PR 2 |
+| Cookie notice position (bottom / bottom-left) | 1.4 Cookie notice | Privacy Notice → Position | PR 2 |
+| More social links: LinkedIn, Pinterest, Threads, own RSS link | 9 Social links | Social Profiles | PR 1 |
+| Google: sitelinks search box, show updated date, Facebook App ID | 11 SEO | SEO Optimized | PR 2 |
+| AdSense auto ads code | 14 Ads extras | Adsense - Auto Ads | PR 2 |
+| Sticky bottom ad on phones | 14 Ads extras | Footer Slide Up | PR 2 |
+| 12 or 24 hour time | 7.1 Byline and dates | WordPress General → Time Format | PR 1 |
+| Hide the whole site from Google (for a new or test domain) | 11 SEO | WordPress Reading → Search engine visibility | PR 2 (useful for white-label setups) |
+| Export / import all settings as a file | Batch E | Restore and Backup Settings | Batch E |
+
+### Already covered here
+Logos, favicon, header ticker, tagline, live search suggestions, alert bar, footer logo and copyright, relative time ("2 घंटे पहले"), reading time, video autoplay, gallery lightbox, link underline, tags bar, author card, related stories (count, heading, source), share buttons, popup, cookie notice, social links, organisation and article schema, meta descriptions, default share image, breadcrumbs, views count (Post Views), ads slots and in-story ads (Wp Insert), Analytics and Search Console (Site Kit), image from a link (FIFU), privacy policy page, feed length and full text.
+
+### Left out on purpose
+| Foxiz / WordPress option | Why |
+|---|---|
+| Five header styles, template shortcodes, Elementor blocks | One tested header; page-builder shortcodes do not exist here |
+| Fonts for every element (H1–H6, menus, meta…) | Fonts fixed to Noto for Hindi readability; sizes are offered instead |
+| Dark mode, dark-mode logos and colours | Light theme only (`CLAUDE.md`); owner decision |
+| Retina logos, Metro / iOS bookmark icons | The logo upload already makes sharp sizes; favicon covers the app icon |
+| Hover effects, input styles, tooltips, SVG/GIF upload switches, Font Awesome | No visible value for readers, or always on |
+| Performance switches (lazy load, srcset, preload fonts, dashicons…) | Always on in this build; there is nothing to switch off |
+| Reviews and ratings, WooCommerce, mini cart, podcasts, membership | Not part of a news site here |
+| AMP | Google no longer needs AMP for Top Stories; one fast page is kept |
+| AdBlock detector | Annoys readers; not offered |
+| Reader sign-in, bookmarks, reading history, followed topics, reactions | Needs reader accounts; owner decision |
+| Comments and all Discussion settings | Owner decision (moderation) |
+| Push notifications (OneSignal) | Needs a push service key; owner decision |
+| Permalink structure, category base | Story URLs are fixed; changing them breaks Google links |
+| Site language, timezone, week start | Fixed to Hindi and India time |
+| Membership, default user role | Staff are added by email in Users & roles |
+| Post by email, mail server | Not used |
+| Default category for new stories | Admin-only convenience, not a public setting; can be added to the editor later |
