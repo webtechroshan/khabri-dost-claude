@@ -12,7 +12,8 @@ import { POPUP_KICKERS } from '../../utils/readerTools';
 import { TRENDING_STYLES, trendingSettings } from '../../utils/homeSections';
 
 type Section = 'branding' | 'notices' | 'seo' | 'header' | 'navigation' | 'homepage' | 'sidebar' | 'listings' | 'design' | 'article' | 'footer' | 'contact' | 'social' | 'policies' | 'epaper';
-const SECTIONS: Array<{ id: Section; label: string }> = [
+/** Settings pages, listed under Settings in the newsroom menu (like WordPress → Settings → General, Reading…). */
+export const SETTINGS_SECTIONS: Array<{ id: Section; label: string }> = [
   { id: 'branding', label: 'Branding' },
   { id: 'notices', label: 'Notices' },
   { id: 'seo', label: 'SEO & feeds' },
@@ -70,7 +71,9 @@ export const topicList = (text: string) =>
 /** Site settings that actually change the public site. */
 export const SettingsScreen: React.FC<{ initialSection?: string }> = ({ initialSection }) => {
   const { settings, saveSettings, me, notify } = useNewsroom();
-  const [section, setSection] = useState<Section>((SECTIONS.find((s) => s.id === initialSection)?.id as Section) || 'branding');
+  // The menu picks the page; edits on every page stay until one Save.
+  const current = SETTINGS_SECTIONS.find((s) => s.id === initialSection) || SETTINGS_SECTIONS[0];
+  const section = current.id;
   const [hf, setHf] = useState<HeaderFooterSettings>(() => JSON.parse(JSON.stringify(settings.headerFooter || {})));
   const [topics, setTopics] = useState(() => (settings.trendingTopics || []).join(', '));
   const [trend, setTrend] = useState<Partial<TrendingSectionConfig>>(() => ({ ...settings.trendingConfig }));
@@ -138,15 +141,8 @@ export const SettingsScreen: React.FC<{ initialSection?: string }> = ({ initialS
   const policies = ((hf as any).legalPolicies || {}) as Record<string, string>;
 
   return (
-    <div className="kd-nr__page kd-settings">
-      <PageHead title="Settings" sub="Only settings that change the public site are shown here." />
-      <div className="kd-tabs kd-tabs--wrap" role="tablist">
-        {SECTIONS.map((s) => (
-          <button key={s.id} type="button" role="tab" aria-selected={section === s.id} onClick={() => setSection(s.id)}>
-            {s.label}
-          </button>
-        ))}
-      </div>
+    <div className="kd-nr__page">
+      <PageHead title={current.label} sub="Settings. Only settings that change the public site are shown here; one Save keeps changes from every settings page." />
 
       {section === 'branding' && (
         <section className="kd-panel kd-form kd-form--2">

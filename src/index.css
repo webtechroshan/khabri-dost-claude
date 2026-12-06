@@ -5147,40 +5147,33 @@ button.kd-stat:hover {
   justify-items: end;
 }
 
-/* Settings: tabs down the left on large screens, like a theme options panel. */
-@media (min-width: 1024px) {
-  .kd-settings {
-    display: grid;
-    grid-template-columns: 210px minmax(0, 1fr);
-    column-gap: 24px;
-    align-items: start;
-  }
-  .kd-settings > * {
-    grid-column: 2;
-  }
-  .kd-settings > :first-child {
-    grid-column: 1 / -1;
-  }
-  .kd-settings > .kd-tabs--wrap {
-    position: sticky;
-    top: 16px;
-    grid-column: 1;
-    grid-row: 2 / span 40;
-    flex-direction: column;
-    overflow: visible;
-    border-bottom: 0;
-    border-right: 1px solid var(--kd-line);
-  }
-  .kd-tabs--wrap button {
-    margin: 0;
-    border-bottom: 0;
-    border-left: 3px solid transparent;
-    text-align: left;
-  }
-  .kd-tabs--wrap button[aria-selected='true'] {
-    border-left-color: var(--kd-brand);
-    background: var(--kd-surface-2);
-  }
+/* Settings pages listed under Settings in the newsroom menu, like WordPress. */
+.kd-nr__sub {
+  margin: 2px 0 6px 10px;
+  padding-left: 8px;
+  border-left: 2px solid var(--kd-line);
+}
+.kd-nr__subbtn {
+  display: block;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: var(--kd-r3);
+  background: none;
+  color: var(--kd-ink-2);
+  font: 500 14px/1.3 var(--kd-font-en);
+  text-align: left;
+  cursor: pointer;
+}
+.kd-nr__subbtn:hover {
+  background: var(--kd-surface-2);
+  color: var(--kd-ink);
+}
+.kd-nr__subbtn[aria-current='page'] {
+  background: var(--kd-brand-tint);
+  color: var(--kd-brand-ink);
+  font-weight: 700;
 }
 
 /* Settings → Notices: announcement bar, cookie notice, maintenance page. */
@@ -5284,4 +5277,7 @@ button.kd-stat:hover {
   margin: 0;
   font-size: 28px;
   font-weight: 700;
+}
+.kd-nr__navbtn[aria-expanded='true'] {
+  color: var(--kd-ink);
 }

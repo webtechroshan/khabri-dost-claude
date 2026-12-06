@@ -187,7 +187,11 @@ for (const width of [1366, 390]) {
     await p.click('button:has-text("Save settings")');
     expect(await noticeMatches(p, /saved/), 'admin: save settings');
     // Category description: shown under the category heading and used as its search description.
-    await p.click('.kd-tabs [role="tab"]:has-text("Navigation")');
+    {
+      const menu = await p.$('.kd-nr__menu');
+      if (menu && (await menu.isVisible())) await menu.click();
+      await p.click('.kd-nr__subbtn:has-text("Navigation")');
+    }
     const descId = await p.$eval('textarea[id^="desc-"]', (el) => el.id);
     const catId = descId.slice('desc-'.length);
     const catDesc = `परीक्षण विवरण ${Date.now() % 1000}: इस श्रेणी की ताज़ा ख़बरें।`;

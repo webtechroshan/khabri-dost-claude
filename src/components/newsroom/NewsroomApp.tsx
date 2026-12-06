@@ -7,7 +7,7 @@ import { ArticleEditor } from './ArticleEditor';
 import { Inbox } from './Inbox';
 import { Ads } from './Ads';
 import { Users } from './Users';
-import { SettingsScreen } from './SettingsScreen';
+import { SettingsScreen, SETTINGS_SECTIONS } from './SettingsScreen';
 import { SeoScreen } from './SeoScreen';
 import { WidgetsScreen } from './WidgetsScreen';
 import { Audience } from './Audience';
@@ -215,10 +215,27 @@ export const NewsroomApp: React.FC<Props> = ({ initialScreen, onClose, onSignOut
               <div key={g.title}>
                 <div className="kd-nr__group">{g.title}</div>
                 {items.map((n) => (
-                  <button key={n.id} type="button" className="kd-nr__navbtn" aria-current={screen === n.id ? 'page' : undefined} onClick={() => go(n.id)}>
-                    <span>{n.label}</span>
-                    {n.badge ? <em aria-label={`${n.badge} waiting`}>{n.badge}</em> : null}
-                  </button>
+                  <React.Fragment key={n.id}>
+                    <button
+                      type="button"
+                      className="kd-nr__navbtn"
+                      aria-current={screen === n.id && n.id !== 'settings' ? 'page' : undefined}
+                      aria-expanded={n.id === 'settings' ? screen === 'settings' : undefined}
+                      onClick={() => go(n.id)}
+                    >
+                      <span>{n.label}</span>
+                      {n.badge ? <em aria-label={`${n.badge} waiting`}>{n.badge}</em> : null}
+                    </button>
+                    {n.id === 'settings' && screen === 'settings' && (
+                      <div className="kd-nr__sub">
+                        {SETTINGS_SECTIONS.map((s) => (
+                          <button key={s.id} type="button" className="kd-nr__subbtn" aria-current={(arg || 'branding') === s.id ? 'page' : undefined} onClick={() => go('settings', s.id)}>
+                            {s.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </React.Fragment>
                 ))}
               </div>
             );
