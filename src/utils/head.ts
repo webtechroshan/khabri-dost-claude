@@ -59,6 +59,7 @@ const STATIC_TITLES: Record<string, string> = {
   contact: 'संपर्क करें',
   'submit-news': 'ख़बर भेजें',
   videos: 'वीडियो',
+  shorts: 'शॉर्ट्स: एक मिनट में ख़बर',
   team: 'हमारी टीम',
 };
 

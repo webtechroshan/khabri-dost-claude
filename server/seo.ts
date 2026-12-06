@@ -207,7 +207,7 @@ export function buildSitemap(articles: PublicArticle[]): string {
     ...Object.entries(SUBCATEGORIES).flatMap(([c, subs]) =>
       subs.filter((s) => articles.some((a) => a.category === c && a.subcategory === s.id)).map((s) => ({ loc: `${siteUrl()}/category/${c}/${s.id}`, lastmod: now }))
     ),
-    ...['/live', '/epaper', '/archive', '/about', '/team', '/contact', '/submit-news', ...Object.values(POLICY_PATHS)].map((p) => ({
+    ...['/live', '/epaper', '/archive', '/shorts', '/about', '/team', '/contact', '/submit-news', ...Object.values(POLICY_PATHS)].map((p) => ({
       loc: `${siteUrl()}${p}`,
       lastmod: now,
     })),

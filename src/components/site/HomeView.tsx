@@ -8,6 +8,7 @@ import type { NavCategory } from './SiteHeader';
 import { Pagination } from './Pagination';
 import { Spotlight } from './Spotlight';
 import { SidebarWidgets } from './Widgets';
+import { PhotoGallery, ShortsRow, VideoStudio } from './Media';
 import { FeedTabs, StatesBar, TopCategories, TrendingSection } from './HomeSections';
 import { pickTrending, trendingSettings } from '../../utils/homeSections';
 import { usePublicList } from '../../hooks/usePublicList';
@@ -272,7 +273,7 @@ export const HomeView: React.FC<Props> = ({ articles, filtered, categories, cate
   // The brief ticker is a headline list: it may repeat stories shown further down.
   const briefs = sorted.filter((a) => !used.has(a.id)).slice(0, 10);
   const feed = sorted.filter((a) => !used.has(a.id));
-  const videos = sorted.filter((a) => a.videoUrl).slice(0, 3);
+  const videos = sorted.filter((a) => a.videoUrl).slice(0, 6);
   const blocks = categories
     .map((c) => ({ c, items: sorted.filter((a) => a.category === c.id && !slides.includes(a)).slice(0, 3) }))
     .filter((b) => b.items.length > 0)
@@ -291,24 +292,13 @@ export const HomeView: React.FC<Props> = ({ articles, filtered, categories, cate
 
           <AdPlacement slot={ads?.bottomSlot} adsenseClient={client} size="728x90" className="kd-ad--wide" />
 
-          {videos.length > 0 && (
-            <section aria-labelledby="sec-video">
-              <h2 id="sec-video" className="kd-section-title">
-                <a href="/videos">वीडियो</a>
-              </h2>
-              <ul className="kd-grid kd-grid--3" role="list">
-                {videos.map((a) => (
-                  <li key={a.id}>
-                    <StoryCard article={a} onOpen={onOpen} />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
         </div>
         {sidebar}
       </div>
       <TopCategories blocks={blocks} onOpen={onOpen} />
+      <VideoStudio videos={videos} onOpen={onOpen} />
+      <ShortsRow items={sorted.slice(0, 10)} />
+      <PhotoGallery items={sorted.slice(0, 40)} onOpen={onOpen} />
     </div>
   );
 };

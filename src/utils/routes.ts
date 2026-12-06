@@ -32,6 +32,7 @@ export type PageName =
   | 'author'
   | 'tag'
   | 'videos'
+  | 'shorts'
   | 'team'
   | 'not-found';
 
@@ -169,6 +170,8 @@ export function parseRoute(pathname: string, search = ''): Route {
       return { page: 'submit-news' };
     case '/videos':
       return { page: 'videos', pageNumber };
+    case '/shorts':
+      return { page: 'shorts' };
     case '/login':
       return { page: 'home', overlay: 'login' };
     case '/admin':

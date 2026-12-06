@@ -1,0 +1,18 @@
+import { describe, expect, it } from 'vitest';
+import { photosOf, videoSource } from '../../src/components/site/Media';
+
+describe('media helpers', () => {
+  it('plays YouTube links (incl. shorts) and safe MP4/WebM files only', () => {
+    expect(videoSource('https://youtu.be/dQw4w9WgXcQ')).toEqual({ yt: 'dQw4w9WgXcQ' });
+    expect(videoSource('https://www.youtube.com/shorts/dQw4w9WgXcQ')).toEqual({ yt: 'dQw4w9WgXcQ' });
+    expect(videoSource('/uploads/clip.mp4')).toEqual({ file: '/uploads/clip.mp4' });
+    expect(videoSource('https://cdn.test/a.webm?x=1')).toEqual({ file: 'https://cdn.test/a.webm?x=1' });
+    expect(videoSource('javascript:alert(1)//.mp4')).toBe(null);
+    expect(videoSource('https://example.test/page')).toBe(null);
+    expect(videoSource('')).toBe(null);
+  });
+  it('photos: lead first, no duplicates, no unsafe URLs', () => {
+    const a = { imageUrl: '/a.jpg', galleryImages: ['/a.jpg', '/b.jpg', 'javascript:x', ''] } as any;
+    expect(photosOf(a)).toEqual(['/a.jpg', '/b.jpg']);
+  });
+});

@@ -13,6 +13,7 @@ import { NotFoundView } from './components/NotFoundView';
 import { useDocumentHead } from './hooks/useDocumentHead';
 import { SiteHeader } from './components/site/SiteHeader';
 import { SiteFooter } from './components/site/SiteFooter';
+import { ShortsView } from './components/site/Media';
 import { AdPlacement, StickyAdDock, adKind } from './components/site/AdPlacement';
 const TeamPage = lazy(() => import('./components/site/TeamPage').then((m) => ({ default: m.TeamPage })));
 import { HomeView } from './components/site/HomeView';
@@ -73,6 +74,7 @@ function NewsPortalMain() {
     | 'author'
     | 'tag'
     | 'videos'
+    | 'shorts'
     | 'team'
     | 'not-found'
   >('home');
@@ -499,6 +501,8 @@ function NewsPortalMain() {
           onSelectArticle={handleSelectArticle}
           onBackToHome={handleBackToHome}
         />
+      ) : currentView === 'shorts' ? (
+        <ShortsView articles={articles} onOpen={handleSelectArticle} />
       ) : currentView === 'team' ? (
         <TeamPage />
       ) : currentView === 'not-found' ? (
