@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Menu, Search, X, Home, PlaySquare, Newspaper, Radio, User, ChevronDown, Tv, PenLine } from 'lucide-react';
+import { Menu, Search, X, Home, PlaySquare, Newspaper, Radio, User, ChevronDown, Tv, PenLine, Archive, Smartphone } from 'lucide-react';
+import { BottomNav, ChannelCards, ProfileSheet, type PhoneTab } from './PhoneNav';
 import type { NewsArticle, PortalSettings } from '../../types/news';
 import { articleHref, categoryHref, categoryLabel } from './format';
 import { BrandIcon, BRAND_ICONS } from './BrandIcons';
@@ -79,6 +80,7 @@ export const SiteHeader: React.FC<Props> = ({
   onOpenNewsroom,
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(!!searchQuery);
   const [q, setQ] = useState(searchQuery);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -239,17 +241,18 @@ export const SiteHeader: React.FC<Props> = ({
         />
       )}
 
-      {!isArticle && (
-        <BottomNav
-          isHome={isHome && !activeCategory}
-          onOpenMenu={() => setMenuOpen(true)}
-          onSearch={() => {
-            setSearchOpen(true);
-            window.scrollTo({ top: 0 });
-          }}
+      {profileOpen && (
+        <ProfileSheet
+          socials={socials}
           showEPaper={showEPaper}
+          hasLive={hasLive}
+          isStaff={isStaff}
+          onClose={() => setProfileOpen(false)}
+          onOpenNewsroom={onOpenNewsroom}
         />
       )}
+
+      {!isArticle && <BottomNav current={phoneTab(isHome, activeCategory)} onProfile={() => setProfileOpen(true)} />}
     </>
   );
 };
@@ -350,6 +353,31 @@ const MenuDrawer: React.FC<{
             <X size={22} aria-hidden="true" />
           </button>
         </div>
+        <div className="kd-quick kd-quick--drawer">
+          {hasLive && (
+            <a href="/live">
+              <Radio size={20} aria-hidden="true" /> लाइव
+            </a>
+          )}
+          <a href="/videos">
+            <PlaySquare size={20} aria-hidden="true" /> वीडियो
+          </a>
+          <a href="/shorts">
+            <Smartphone size={20} aria-hidden="true" /> शॉर्ट्स
+          </a>
+          {showEPaper && (
+            <a href="/epaper">
+              <Newspaper size={20} aria-hidden="true" /> ई-पेपर
+            </a>
+          )}
+          <a href="/submit-news">
+            <PenLine size={20} aria-hidden="true" /> ख़बर भेजें
+          </a>
+          <a href="/archive">
+            <Archive size={20} aria-hidden="true" /> संग्रह
+          </a>
+        </div>
+        <ChannelCards socials={socials} />
         <nav aria-label="श्रेणियाँ">
           <h2 className="kd-drawer__title">श्रेणियाँ</h2>
           <ul className="kd-drawer__list">
@@ -358,7 +386,7 @@ const MenuDrawer: React.FC<{
                 <a href={categoryHref(c.id)}>{c.label}</a>
                 {subcategoriesOf(c.id).length > 0 && (
                   <details className="kd-drawer__more">
-                    <summary>{c.label} — सभी विकल्प</summary>
+                    <summary>सभी {c.label}</summary>
                     <ul className="kd-drawer__sub">
                       {subcategoriesOf(c.id).map((s) => (
                         <li key={s.id}>
@@ -371,27 +399,8 @@ const MenuDrawer: React.FC<{
               </li>
             ))}
           </ul>
-          <h2 className="kd-drawer__title">और</h2>
-          <ul className="kd-drawer__list">
-            {hasLive && (
-              <li>
-                <a href="/live">लाइव ख़बरें</a>
-              </li>
-            )}
-            <li>
-              <a href="/videos">वीडियो</a>
-            </li>
-            {showEPaper && (
-              <li>
-                <a href="/epaper">ई-पेपर</a>
-              </li>
-            )}
-            <li>
-              <a href="/archive">संग्रह</a>
-            </li>
-            <li>
-              <a href="/submit-news">ख़बर भेजें</a>
-            </li>
+          <h2 className="kd-drawer__title">जानकारी</h2>
+          <ul className="kd-drawer__list kd-drawer__list--info">
             <li>
               <a href="/about">हमारे बारे में</a>
             </li>
@@ -408,18 +417,13 @@ const MenuDrawer: React.FC<{
           {socials.length > 0 && (
             <>
               <h2 className="kd-drawer__title">हमें फ़ॉलो करें</h2>
-              <ul className="kd-drawer__list">
+              <div className="kd-drawer__social">
                 {socials.map((s) => (
-                  <li key={s.key}>
-                    <a href={s.url} target="_blank" rel="noopener noreferrer" className="kd-brandlink">
-                      <span style={{ color: BRAND_ICONS[s.key]?.color }}>
-                        <BrandIcon name={s.key} size={18} />
-                      </span>
-                      {s.label}
-                    </a>
-                  </li>
+                  <a key={s.key} href={s.url} target="_blank" rel="noopener noreferrer" aria-label={s.label} title={s.label} style={{ background: BRAND_ICONS[s.key]?.color }}>
+                    <BrandIcon name={s.key} size={20} />
+                  </a>
                 ))}
-              </ul>
+              </div>
             </>
           )}
           <div className="kd-drawer__foot" lang="en">
@@ -470,37 +474,14 @@ const Ticker: React.FC<{ label: string; items: NewsArticle[]; secondsPerItem: nu
   );
 };
 
-/** Phone bottom navigation (one bar; article pages show a share bar instead). */
-const BottomNav: React.FC<{ isHome: boolean; showEPaper: boolean; onOpenMenu: () => void; onSearch: () => void }> = ({ isHome, showEPaper, onOpenMenu, onSearch }) => (
-  <nav className="kd-bnav" aria-label="मुख्य नेविगेशन">
-    <a href="/" aria-current={isHome ? 'page' : undefined}>
-      <Home size={20} aria-hidden="true" />
-      <span>होम</span>
-    </a>
-    <button type="button" onClick={onSearch}>
-      <Search size={20} aria-hidden="true" />
-      <span>खोज</span>
-    </button>
-    <a href="/videos">
-      <PlaySquare size={20} aria-hidden="true" />
-      <span>वीडियो</span>
-    </a>
-    {showEPaper ? (
-      <a href="/epaper">
-        <Newspaper size={20} aria-hidden="true" />
-        <span>ई-पेपर</span>
-      </a>
-    ) : (
-      <a href="/live">
-        <Radio size={20} aria-hidden="true" />
-        <span>लाइव</span>
-      </a>
-    )}
-    <button type="button" onClick={onOpenMenu}>
-      <Menu size={20} aria-hidden="true" />
-      <span>मेनू</span>
-    </button>
-  </nav>
-);
+/** Which phone-bar tab the current page belongs to. */
+const phoneTab = (isHome: boolean, activeCategory?: string): PhoneTab => {
+  const path = typeof window === 'undefined' ? '/' : window.location.pathname;
+  if (activeCategory === 'trending') return 'trending';
+  if (isHome && !activeCategory) return 'home';
+  if (path.startsWith('/archive')) return 'latest';
+  if (path === '/shorts') return 'shorts';
+  return '';
+};
 
 export { categoryLabel };

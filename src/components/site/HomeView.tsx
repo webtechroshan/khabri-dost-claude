@@ -3,7 +3,7 @@ import type { NewsArticle, PortalSettings } from '../../types/news';
 import { StoryCard } from './StoryCard';
 import { publishedTime } from '../../utils/articleVisibility';
 import { AdPlacement } from './AdPlacement';
-import { articleHref, categoryHref, timeAgo } from './format';
+import { articleHref, categoryHref, categoryLabel, timeAgo } from './format';
 import type { NavCategory } from './SiteHeader';
 import { Pagination } from './Pagination';
 import { Spotlight } from './Spotlight';
@@ -97,8 +97,10 @@ export const HomeView: React.FC<Props> = ({ articles, filtered, categories, cate
   const isSearch = !!searchQuery.trim();
   const isCategory = !isSearch && category !== 'all';
   // Older articles come from the server listing; the browser's own newest list fills page 1 until it answers.
-  const remote = usePublicList(isSearch ? { q: searchQuery.trim() } : isCategory ? { category, ...(subCategory ? { sub: subCategory } : {}) } : null, pageNumber);
-  const localPage = pageNumber === 1 ? [...filtered].sort(byNewest).slice(0, remote.pageSize) : [];
+  // "ट्रेंडिंग" is not a stored category: it stays local and keeps the app's order (pinned, marked, most read).
+  const isTrendingPage = isCategory && category === 'trending';
+  const remote = usePublicList(isSearch ? { q: searchQuery.trim() } : isCategory && !isTrendingPage ? { category, ...(subCategory ? { sub: subCategory } : {}) } : null, pageNumber);
+  const localPage = pageNumber === 1 ? (isTrendingPage ? filtered : [...filtered].sort(byNewest)).slice(0, remote.pageSize) : [];
   const pageItems = remote.items ?? localPage;
   const total = remote.items ? remote.total : filtered.length;
   const hrefFor = (page: number) =>
@@ -188,7 +190,7 @@ export const HomeView: React.FC<Props> = ({ articles, filtered, categories, cate
 
   // Category page
   if (isCategory) {
-    const catLabel = categories.find((c) => c.id === category)?.label || category;
+    const catLabel = categories.find((c) => c.id === category)?.label || categoryLabel(category);
     const label = subLabel(category, subCategory) || catLabel;
     const subs = subcategoriesOf(category);
     const list = pageItems;

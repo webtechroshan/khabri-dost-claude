@@ -1449,19 +1449,27 @@ a.kd-kicker:hover {
   color: var(--kd-ink-2);
   cursor: pointer;
 }
+/* Subcategories (states) as chips */
 .kd-drawer__sub {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 8px;
-  margin: 0 0 6px;
-  padding: 0 0 0 14px;
-  border-left: 2px solid var(--kd-line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
   list-style: none;
 }
-.kd-drawer__sub a {
-  min-height: 38px;
-  font-size: 15px;
+.kd-drawer__list .kd-drawer__sub a {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--kd-line);
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
   color: var(--kd-ink-2);
+}
+.kd-drawer__list .kd-drawer__sub a:hover {
+  border-color: var(--kd-brand-line);
+  color: var(--kd-brand-ink);
 }
 .kd-drawer__list a {
   display: flex;
@@ -1472,8 +1480,136 @@ a.kd-kicker:hover {
   text-decoration: none;
   border-bottom: 1px solid var(--kd-line);
 }
+.kd-drawer__list--info {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+}
+.kd-drawer__list--info a {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--kd-ink-2);
+}
+.kd-drawer__social {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+.kd-drawer__social a {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: #fff;
+}
 .kd-drawer__foot {
   margin-top: 24px;
+}
+
+/* Quick actions (drawer and profile sheet) */
+.kd-quick {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+.kd-quick a {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  min-height: 68px;
+  padding: 8px 4px;
+  border-radius: 10px;
+  background: var(--kd-surface-2);
+  color: var(--kd-ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+.kd-quick a svg {
+  color: var(--kd-brand-ink);
+}
+.kd-quick a:hover {
+  background: var(--kd-brand-tint);
+}
+
+/* WhatsApp / Telegram channel cards */
+.kd-channels {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.kd-channels a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 12px;
+  border: 1px solid var(--kd-line);
+  border-left: 4px solid var(--ch, var(--kd-brand));
+  border-radius: 10px;
+  color: var(--kd-ink);
+  text-decoration: none;
+}
+.kd-channels a > svg {
+  flex: none;
+  color: var(--ch, var(--kd-brand));
+}
+.kd-channels strong {
+  display: block;
+  font-size: 15px;
+}
+.kd-channels small {
+  display: block;
+  font-size: 13px;
+  color: var(--kd-ink-3);
+}
+
+/* Profile bottom sheet (native dialog) */
+.kd-sheet {
+  inset: auto 0 0 0;
+  width: 100%;
+  max-width: 480px;
+  max-height: 88vh;
+  margin: auto auto 0;
+  padding: 4px 16px calc(20px + env(safe-area-inset-bottom));
+  border: 0;
+  border-radius: 16px 16px 0 0;
+  background: #fff;
+  color: var(--kd-ink);
+  overflow-y: auto;
+}
+.kd-sheet::backdrop {
+  background: rgb(17 20 24 / 0.45);
+}
+.kd-sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+}
+.kd-sheet__head h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.kd-sheet .kd-quick {
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+}
+.kd-sheet__news {
+  margin: 8px 0;
+}
+.kd-sheet__foot {
+  margin-top: 12px;
+}
+@media (min-width: 768px) {
+  .kd-sheet {
+    margin: auto;
+    border-radius: 16px;
+  }
 }
 
 /* Bottom nav (phones only) */
@@ -1504,6 +1640,7 @@ a.kd-kicker:hover {
 }
 .kd-bnav [aria-current='page'] {
   color: var(--kd-brand-ink);
+  box-shadow: inset 0 3px 0 var(--kd-brand);
 }
 @media (min-width: 768px) {
   .kd-bnav {
