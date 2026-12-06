@@ -5281,3 +5281,13 @@ button.kd-stat:hover {
 .kd-nr__navbtn[aria-expanded='true'] {
   color: var(--kd-ink);
 }
+
+/* Settings → Reader features: "ख़बर भेजें" links hidden when reader submissions are off. */
+html[data-kd-submit='off'] a[href='/submit-news'],
+html[data-kd-submit='off'] li:has(> a[href='/submit-news']) {
+  display: none;
+}
+.kd-notice-box a {
+  color: var(--kd-brand-ink);
+  text-decoration: underline;
+}

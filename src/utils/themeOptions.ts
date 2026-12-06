@@ -5,7 +5,7 @@ import type { PortalSettings } from '../types/news';
  * One list drives both the admin form and the resolver, so a stored value is always clamped to what the form allows.
  * See docs/SETTINGS_MAP.md.
  */
-export type ThemeTab = 'notices' | 'seo' | 'header' | 'homepage' | 'sidebar' | 'listings' | 'design' | 'article' | 'footer';
+export type ThemeTab = 'notices' | 'seo' | 'media' | 'adsx' | 'readers' | 'header' | 'homepage' | 'sidebar' | 'listings' | 'design' | 'article' | 'footer';
 
 type Base = { key: string; tab: ThemeTab; group: string; label: string; help?: string };
 export type ThemeField =
@@ -52,6 +52,19 @@ export const THEME_FIELDS: ThemeField[] = [
   b('seo', 'Search and sharing', 'seoHide', 'Hide the whole site from Google', false, 'For a new or test domain only. Every page says noindex and robots.txt blocks crawling.'),
   s('seo', 'Feeds and sitemap', 'rssCount', 'Stories in the RSS feed', '50', [['20', '20'], ['50', '50'], ['100', '100']]),
   b('seo', 'Feeds and sitemap', 'sitemapCats', 'Category pages in the sitemap'),
+  // Media and uploads (applied in src/utils/imageUpload.ts when staff upload a photo)
+  s('media', 'Photo uploads', 'imgQuality', 'Compression', '0.82', [['0.7', 'Light files (smaller, a little softer)'], ['0.82', 'Normal'], ['0.9', 'High quality (larger files)']]),
+  s('media', 'Photo uploads', 'imgMaxWidth', 'Largest photo width', '1600', [['1200', '1200 px'], ['1600', '1600 px'], ['2000', '2000 px']], 'Smaller sizes (480 and 960 px) are always made for phones.'),
+  b('media', 'Logo watermark', 'wmOn', 'Put the logo on newly uploaded photos', false, 'Uses Branding → Logo. Photos already uploaded do not change, and the photo without the logo is not kept.'),
+  s('media', 'Logo watermark', 'wmPos', 'Corner', 'br', [['br', 'Bottom right'], ['bl', 'Bottom left'], ['tr', 'Top right'], ['tl', 'Top left']]),
+  n('media', 'Logo watermark', 'wmSize', 'Logo width (% of the photo, 8–30)', 15, 8, 30),
+  // Ads extras (slots and AdSense stay on the Advertisements screen)
+  t('adsx', 'Ads extras', 'adLabel', 'Label above every ad', 'विज्ञापन', 20, 'Readers must be able to tell ads from news.'),
+  n('adsx', 'Ads extras', 'adPara', 'In-story ad comes after paragraph (2–6)', 3, 2, 6, 'Only in stories longer than that.'),
+  b('adsx', 'Ads extras', 'adHideStaff', 'Hide ad slots from signed-in staff', false, 'Keeps your own visits from counting as ad views.'),
+  // Reader features
+  b('readers', 'Reader features', 'submitOn', 'Readers can send news (“ख़बर भेजें” page and links)'),
+  b('readers', 'Reader features', 'contactForm', 'Message form on the contact page', true, 'The grievance form on the grievance page always stays (IT Rules).'),
   // Header
   b('header', 'Top strip (desktop)', 'showDate', "Today's date"),
   b('header', 'Top strip (desktop)', 'headerSocial', 'Social icons (from Social links)'),
@@ -174,6 +187,7 @@ export function themeRootAttrs(th: Theme): { data: Record<string, string>; vars:
       kdWidth: String(th.textWidth),
       kdFcenter: on('footerCentered'),
       kdTop: `${on('backToTop')}-${on('backToTopPhones')}`,
+      kdSubmit: on('submitOn'),
     },
     vars: {
       '--kd-container': `${th.pageWidth}px`,

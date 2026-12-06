@@ -58,3 +58,16 @@ describe('text helpers', () => {
     expect(clipWords('a b c d', 2)).toBe('a b…');
   });
 });
+
+describe('site extras (settings PR 2c)', () => {
+  it('defaults keep today’s behaviour', () => {
+    const th = themeOf({});
+    expect([th.imgQuality, th.imgMaxWidth, th.wmOn, th.adLabel, th.adPara, th.adHideStaff, th.submitOn, th.contactForm]).toEqual(['0.82', '1600', false, 'विज्ञापन', 3, false, true, true]);
+    expect(themeRootAttrs(th).data.kdSubmit).toBe('on');
+  });
+  it('clamps and falls back', () => {
+    const th = themeOf({ themeOptions: { imgMaxWidth: '9999', adPara: 12, wmSize: 1, adLabel: '  ', submitOn: false } } as any);
+    expect([th.imgMaxWidth, th.adPara, th.wmSize, th.adLabel]).toEqual(['1600', 6, 8, 'विज्ञापन']);
+    expect(themeRootAttrs(th).data.kdSubmit).toBe('off');
+  });
+});

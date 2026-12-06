@@ -13,7 +13,8 @@ import { rateLimiter } from './security';
 import { uploadRoot } from './epaper';
 
 export const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
-export const IMAGE_WIDTHS = [480, 960, 1600] as const;
+/** 1200 and 2000 are the other choices of Settings → Media & uploads → Largest photo width. */
+export const IMAGE_WIDTHS = [480, 960, 1200, 1600, 2000] as const;
 export const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
 
 /** MP4 (ISO base media) has 'ftyp' at bytes 4-8; WebM starts with the EBML magic. */

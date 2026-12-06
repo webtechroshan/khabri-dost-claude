@@ -384,7 +384,7 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
             {blocks.map((b, i) => (
               <React.Fragment key={i}>
                 {renderArticleBlock(b, `b${i}`)}
-                {i === 2 && blocks.length > 5 && <AdPlacement slot={ads?.bottomSlot} adsenseClient={client} size="336x280" className="kd-ad--inline" />}
+                {i === Number(th.adPara) - 1 && blocks.length > Number(th.adPara) + 2 && <AdPlacement slot={ads?.bottomSlot} adsenseClient={client} size="336x280" className="kd-ad--inline" />}
               </React.Fragment>
             ))}
           </div>

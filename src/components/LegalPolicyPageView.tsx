@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { themeOf } from '../utils/themeOptions';
 import type { ContactInquiry, PortalSettings } from '../types/news';
 import { POLICIES, ownerPolicyText } from '../utils/policies';
 import { POLICY_PATHS } from '../utils/routes';
@@ -181,8 +182,12 @@ export const LegalPolicyPageView: React.FC<Props> = ({ initialPolicyType = 'priv
           {type === 'contact' && (
             <>
               {contactLines.length > 0 && <ul className="kd-policy__contact">{contactLines}</ul>}
-              <h2 className="kd-widget__title">संदेश भेजें</h2>
-              <ContactForm onAddInquiry={onAddInquiry} />
+              {themeOf(portalSettings).contactForm && (
+                <>
+                  <h2 className="kd-widget__title">संदेश भेजें</h2>
+                  <ContactForm onAddInquiry={onAddInquiry} />
+                </>
+              )}
             </>
           )}
 

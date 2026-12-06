@@ -18,6 +18,8 @@ import { ActivityScreen } from './ActivityScreen';
 import { logActivity } from '../../services/newsService';
 import { articleAction } from '../../utils/activity';
 import { ROLE_LABELS } from '../../utils/roles';
+import { configureUploads } from '../../utils/imageUpload';
+import { themeOf } from '../../utils/themeOptions';
 
 export type ScreenId = 'dashboard' | 'news' | 'editor' | 'live' | 'media' | 'inbox' | 'ads' | 'audience' | 'seo' | 'users' | 'settings' | 'widgets' | 'profile' | 'tags' | 'activity';
 
@@ -66,6 +68,8 @@ export const NewsroomApp: React.FC<Props> = ({ initialScreen, onClose, onSignOut
   const [editorKey, setEditorKey] = useState(0);
 
   const notify = useCallback((text: string, tone: 'ok' | 'error' = 'ok') => setNotice({ text, tone }), []);
+  // Settings → Media & uploads: quality, largest width and watermark for every image upload.
+  useEffect(() => configureUploads(themeOf(data.settings), data.settings.headerFooter?.logoUrl || ''), [data.settings]);
   useEffect(() => {
     if (!notice) return;
     const t = setTimeout(() => setNotice(null), notice.tone === 'error' ? 7000 : 3500);

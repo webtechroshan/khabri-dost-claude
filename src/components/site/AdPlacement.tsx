@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useContext, useState } from 'react';
 import type { SidebarAdSlotConfig as SidebarAdSlot } from '../../types/news';
 import { AdSenseUnit } from '../AdCode';
 
@@ -13,6 +13,9 @@ interface Props {
   mobileSize?: AdSize;
   className?: string;
 }
+
+/** Settings → Ads extras: label text, and no ads for signed-in staff. Provided once by App. */
+export const AdOptions = React.createContext({ label: 'विज्ञापन', hidden: false });
 
 const dims = (size: AdSize) => size.split('x').map(Number) as [number, number];
 
@@ -29,8 +32,9 @@ export const adKind = (slot: Partial<SidebarAdSlot> | null | undefined, adsenseC
  * direct-sale size, not a Google standard size.
  */
 export const AdPlacement: React.FC<Props> = ({ slot, adsenseClient, size, mobileSize, className }) => {
+  const opt = useContext(AdOptions);
   const kind = adKind(slot, adsenseClient);
-  if (!kind || !slot) return null;
+  if (!kind || !slot || opt.hidden) return null;
   const [w, h] = dims(size);
   const [mw, mh] = dims(mobileSize || size);
   const box = { '--ad-w': `${w}px`, '--ad-h': `${h}px`, '--ad-mw': `${mw}px`, '--ad-mh': `${mh}px` } as React.CSSProperties;
@@ -38,8 +42,8 @@ export const AdPlacement: React.FC<Props> = ({ slot, adsenseClient, size, mobile
   const mobileImg = /^(https?:\/\/|\/)/.test(slot.bannerUrlMobile || '') ? slot.bannerUrlMobile : '';
 
   return (
-    <aside className={`kd-ad${devices} ${className || ''}`} aria-label="विज्ञापन">
-      <span className="kd-ad__label">विज्ञापन</span>
+    <aside className={`kd-ad${devices} ${className || ''}`} aria-label={opt.label}>
+      <span className="kd-ad__label">{opt.label}</span>
       <div className="kd-ad__slot" style={box}>
         {kind === 'adsense' ? (
           <AdSenseUnit client={adsenseClient!} slot={slot.adSlotId!} format={w > h * 2 ? 'horizontal' : 'rectangle'} style={{ width: '100%', height: '100%' }} />
@@ -71,7 +75,8 @@ export const StickyAdDock: React.FC<{ slot?: Partial<SidebarAdSlot> | null; adse
       return '';
     }
   });
-  if (!adKind(slot, adsenseClient) || state === 'closed') return null;
+  const opt = useContext(AdOptions);
+  if (!adKind(slot, adsenseClient) || state === 'closed' || opt.hidden) return null;
   const change = (next: DockState) => {
     setState(next);
     try {

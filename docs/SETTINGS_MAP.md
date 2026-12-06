@@ -236,7 +236,7 @@ Each section has: **on/off**, **move up/down**, **heading text** (where it has a
 | Option | Default | Status |
 |---|---|---|
 | In-content ad slot | — | Built (Ads screen) |
-| Paragraph the in-story ad follows (2–6) | 3 (fixed today) | PR 2 |
+| Paragraph the in-story ad follows (2–6) | 3 (fixed today) | Built (PR 2c) |
 
 ---
 
@@ -287,25 +287,25 @@ Google Analytics, Search Console and feeds stay on the SEO & sitemaps screen (Bu
 ## Tab 13. Media and uploads
 | Option | What it does | Default | Status |
 |---|---|---|---|
-| Compression | Light / normal / high quality WebP | normal (0.82) | PR 2 |
-| Largest photo width | 1200 / 1600 / 2000 px | 1600 | PR 2 |
-| Logo watermark | Logo on uploaded photos: on/off, corner, size; the original is not kept | off | PR 2 |
+| Compression | Light / normal / high quality WebP | normal (0.82) | Built (PR 2c) |
+| Largest photo width | 1200 / 1600 / 2000 px | 1600 | Built (PR 2c) |
+| Logo watermark | Logo on uploaded photos: on/off, corner, size; the original is not kept | off | Built (PR 2c) |
 
 ## Tab 14. Ads extras
 The Ads screen keeps slots and AdSense (Built).
 | Option | Default | Status |
 |---|---|---|
-| Ad label text | विज्ञापन | PR 2 |
-| Hide ads for signed-in staff | off | PR 2 |
+| Ad label text | विज्ञापन | Built (PR 2c) |
+| Hide ads for signed-in staff | off | Built (PR 2c) |
 
 ## Tab 15. Reader features
 | Option | What it does | Default | Status |
 |---|---|---|---|
-| "अपनी ख़बर भेजें" | Reader story submissions on/off | on | PR 2 |
-| Contact form | On the contact page | on | PR 2 |
+| "अपनी ख़बर भेजें" | Reader story submissions on/off | on | Built (PR 2c) |
+| Contact form | On the contact page | on | Built (PR 2c; the grievance form always stays) |
 | Writer pages | Team and writer pages on/off | on | PR 3 |
 | Writer social links | In the byline and writer box | on | PR 3 |
-| Add to home screen (PWA) | App name, icon and colour for phones | off | PR 2 |
+| Add to home screen (PWA) | App name, icon and colour for phones | off | PR 2d |
 
 ## Tab 16. Live and breaking
 | Option | Default | Status |

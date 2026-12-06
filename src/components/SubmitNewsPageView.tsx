@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { themeOf } from '../utils/themeOptions';
 import { CATEGORY_IDS } from '../utils/routes';
 import { categoryLabel } from './site/format';
 import { PortalSettings, NewsCategory } from '../types/news';
@@ -159,6 +160,20 @@ export const SubmitNewsPageView: React.FC<SubmitNewsPageViewProps> = ({
     setIsAnonymous(false);
     setSubmittedTicket(null);
   };
+
+  // Settings → Reader features → "Readers can send news" turned off.
+  if (!themeOf(portalSettings).submitOn) {
+    return (
+      <div className="kd-container kd-page">
+        <h1 className="kd-page-title kd-page-title--rule">ख़बर भेजें</h1>
+        <div className="kd-notice-box" role="status">
+          <p>
+            अभी पाठकों से ख़बरें नहीं ली जा रही हैं। कोई जानकारी देनी हो तो <a href="/contact">संपर्क पेज</a> से संदेश भेजें।
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   if (submittedTicket) {
     return (

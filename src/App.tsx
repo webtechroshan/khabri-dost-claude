@@ -15,7 +15,7 @@ import { SiteHeader } from './components/site/SiteHeader';
 import { SiteFooter } from './components/site/SiteFooter';
 import { AnnouncementBar, CookieNotice, MaintenancePage } from './components/site/Notices';
 import { ShortsView } from './components/site/Media';
-import { AdPlacement, StickyAdDock, adKind } from './components/site/AdPlacement';
+import { AdOptions, AdPlacement, StickyAdDock, adKind } from './components/site/AdPlacement';
 const TeamPage = lazy(() => import('./components/site/TeamPage').then((m) => ({ default: m.TeamPage })));
 import { HomeView } from './components/site/HomeView';
 import { ArticleView } from './components/site/ArticleView';
@@ -162,6 +162,7 @@ function NewsPortalMain() {
 
   // Theme options that are pure styling: data attributes and CSS variables on <html> (Settings → theme tabs).
   const theme = useMemo(() => themeOf(portalSettings), [portalSettings?.themeOptions]);
+  const adOptions = useMemo(() => ({ label: String(theme.adLabel), hidden: theme.adHideStaff === true && isStaff }), [theme, isStaff]);
   useEffect(() => {
     const root = document.documentElement;
     const { data, vars } = themeRootAttrs(theme);
@@ -521,6 +522,7 @@ function NewsPortalMain() {
   }
 
   return (
+    <AdOptions.Provider value={adOptions}>
     <div className="kd-app">
       <AnnouncementBar th={theme} isHome={currentView === 'home' && !searchQuery} />
       {/* 1. Primary Header */}
@@ -748,6 +750,7 @@ function NewsPortalMain() {
 
       </Suspense>
     </div>
+    </AdOptions.Provider>
   );
 }
 
