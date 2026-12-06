@@ -55,9 +55,9 @@ Status key:
 | UTIL-GOLD-001 / UTIL-SILVER-001 | Gold (24K/22K/18K) and silver | Rates came from constants | **Restored (widgets batch)**: the editor enters the rates, city, source and date. Readers see "अपडेट" and "स्रोत", plus a note to confirm with their jeweller. Hidden when older than yesterday |
 | UTIL-GAME-001 | Daily Sudoku | Working | Missing | Port the client-side generator (seeded by date). No server needed |
 | UTIL-READER-001 | AI quick read | Working | Missing | Server AI route (server key only). Show only what the AI returned, and keep the result with the article |
-| UTIL-READER-002 | Audio news (hi-IN TTS) | Working | Missing | Browser `speechSynthesis`; hidden when the browser has no Hindi voice |
+| UTIL-READER-002 | Audio news (hi-IN TTS) | Working | **Done (batch 9a)**: "सुनें" in the article tools; pause / resume / stop, speed 0.8x–1.5x; reads in sentence chunks; hidden when the device has no Hindi voice; stops on leaving the story |
 | UTIL-READER-003 | Bookmarks / read later | Working (localStorage) | Missing | **Owner**: can these be kept in browser storage? |
-| UTIL-READER-004 | Homepage popup | Working | Missing | Settings-driven, at most once per day, easy to close |
+| UTIL-READER-004 | Homepage popup | Working | **Done (batch 9a)**: native dialog set in Newsroom → Settings → Homepage (5 types, title, text, image, button, delay 0–30 s, once per visit or every visit). Off by default; https or on-site links only; the newsletter type shows the signup form |
 | SOCIAL-001 | Share + official channels (official logos from simple-icons, CC0; LinkedIn has no logo there, so it stays a text button) | Working | Article: WhatsApp, Facebook, X, Telegram, copy, native share | Article: LinkedIn, email and print/PDF added (batch 4); phone bar keeps 4 apps + link + native share. Still to do: social links list with add/remove (item 15); auto-share (item 18, **Owner**: platforms and tokens) |
 
 ## Ads
@@ -81,7 +81,7 @@ Status key:
 | ADMIN-006 | Security hub, backup/restore | — | Missing: export from the Firebase console; an in-app restore is risky. **Owner** |
 | ADMIN-007 | API keys page | — | Changed: keys live only in server env, never in Firestore |
 | ADMIN-008 | SEO audit, sitemap, bulk SEO | Newsroom SEO screen + server sitemaps | Done |
-| ADMIN-009 | Subscribers, push, popups | Audience screen | Partial: popup settings come with UTIL-READER-004 |
+| ADMIN-009 | Subscribers, push, popups | Audience screen | Popup settings: done (Settings → Homepage, batch 9a) |
 | BACKEND-001 | AI proxy | `/api/ai/generate-seo-meta` | Partial: quick-read route to add |
 | BACKEND-002 | E-paper PDF upload | `server/epaper.ts` | Done |
 | BACKEND-003 | Sitemaps, news sitemap, RSS, robots | `server/seo.ts` | Done |

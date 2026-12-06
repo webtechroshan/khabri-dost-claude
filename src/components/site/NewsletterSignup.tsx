@@ -5,7 +5,7 @@ import { POLICY_PATHS } from '../../utils/routes';
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 /** Newsletter sign-up. Saves the address to Firestore `subscribers` (admins see it in Audience). */
-export const NewsletterSignup: React.FC<{ source?: 'footer' | 'article_page' }> = ({ source = 'footer' }) => {
+export const NewsletterSignup: React.FC<{ source?: 'footer' | 'article_page' | 'popup' | 'sidebar' }> = ({ source = 'footer' }) => {
   const [email, setEmail] = useState('');
   const [state, setState] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
   const [message, setMessage] = useState('');

@@ -3,7 +3,9 @@ import React, { useState } from 'react';
 import { useNewsroom, PageHead, Field, Denied } from './context';
 import { CATEGORY_IDS } from '../../utils/routes';
 import { CATEGORY_LABELS } from '../../utils/head';
-import type { HeaderFooterSettings, PortalSettings, TrendingSectionConfig } from '../../types/news';
+import type { HeaderFooterSettings, PortalPopupConfig, PortalSettings, TrendingSectionConfig } from '../../types/news';
+import { DEFAULT_POPUP_CONFIG } from '../../data/portalDefaults';
+import { POPUP_KICKERS } from '../../utils/readerTools';
 import { TRENDING_STYLES, trendingSettings } from '../../utils/homeSections';
 
 type Section = 'branding' | 'navigation' | 'homepage' | 'contact' | 'social' | 'policies' | 'epaper';
@@ -50,6 +52,8 @@ export const SettingsScreen: React.FC<{ initialSection?: string }> = ({ initialS
   const [hf, setHf] = useState<HeaderFooterSettings>(() => JSON.parse(JSON.stringify(settings.headerFooter || {})));
   const [topics, setTopics] = useState(() => (settings.trendingTopics || []).join(', '));
   const [trend, setTrend] = useState<Partial<TrendingSectionConfig>>(() => ({ ...settings.trendingConfig }));
+  const [popup, setPopup] = useState<PortalPopupConfig>(() => ({ ...DEFAULT_POPUP_CONFIG, ...settings.popupConfig }));
+  const pop = (patch: Partial<PortalPopupConfig>) => (setPopup((p) => ({ ...p, ...patch })), setDirty(true));
   const [policy, setPolicy] = useState('editorialEthics');
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -76,6 +80,14 @@ export const SettingsScreen: React.FC<{ initialSection?: string }> = ({ initialS
   const save = async () => {
     const links = (hf.socialLinks || {}) as unknown as Record<string, string>;
     const bad = [hf.logoUrl, hf.faviconUrl, ...Object.values(links)].filter((u) => !urlOk(u));
+    if ([popup.imageUrl, popup.ctaLink].some((u) => u && !/^(https:\/\/|\/(?!\/))/.test(u))) {
+      notify('Popup image and button links must start with https:// or /.', 'error');
+      return;
+    }
+    if (popup.enabled && !popup.title.trim()) {
+      notify('Give the popup a title, or turn it off.', 'error');
+      return;
+    }
     if (bad.length) {
       notify('Links must start with https:// (or / for files on this site).', 'error');
       return;
@@ -86,7 +98,7 @@ export const SettingsScreen: React.FC<{ initialSection?: string }> = ({ initialS
     }
     setSaving(true);
     try {
-      await saveSettings({ headerFooter: hf, trendingTopics: topicList(topics), trendingConfig: trend } as Partial<PortalSettings>);
+      await saveSettings({ headerFooter: hf, trendingTopics: topicList(topics), trendingConfig: trend, popupConfig: popup } as Partial<PortalSettings>);
       setDirty(false);
       notify('Settings saved. The public site updates right away.');
     } catch {
@@ -244,6 +256,52 @@ export const SettingsScreen: React.FC<{ initialSection?: string }> = ({ initialS
           </Field>
           <Field label="Heading" id="s-trend-title" span>
             <input id="s-trend-title" className="kd-input kd-input--hi" value={trend.title || ''} onChange={(e) => (setTrend((x) => ({ ...x, title: e.target.value })), setDirty(true))} placeholder="ट्रेंडिंग ख़बरें" maxLength={60} />
+          </Field>
+        </section>
+      )}
+
+      {section === 'homepage' && (
+        <section className="kd-panel kd-form kd-form--2" aria-labelledby="s-popup-h" style={{ marginTop: 16 }}>
+          <h2 id="s-popup-h" className="kd-span">
+            Homepage popup
+          </h2>
+          <p className="kd-panel__note kd-span">Opens over the homepage after a short delay. Use it for real alerts only; readers can close it with Esc or a click outside.</p>
+          <label className="kd-check kd-span">
+            <input type="checkbox" checked={popup.enabled} onChange={(e) => pop({ enabled: e.target.checked })} />
+            <span>Show the popup</span>
+          </label>
+          <Field label="Type" id="s-pop-type">
+            <select id="s-pop-type" className="kd-select" value={popup.type} onChange={(e) => pop({ type: e.target.value as PortalPopupConfig['type'] })}>
+              {(Object.keys(POPUP_KICKERS) as Array<PortalPopupConfig['type']>).map((t) => (
+                <option key={t} value={t}>
+                  {POPUP_KICKERS[t]}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="How often" id="s-pop-freq">
+            <select id="s-pop-freq" className="kd-select" value={popup.showFrequency} onChange={(e) => pop({ showFrequency: e.target.value as PortalPopupConfig['showFrequency'] })}>
+              <option value="once_session">Once per visit (until the browser closes)</option>
+              <option value="every_visit">Every time the homepage opens</option>
+            </select>
+          </Field>
+          <Field label="Title" id="s-pop-title" span>
+            <input id="s-pop-title" className="kd-input kd-input--hi" value={popup.title} onChange={(e) => pop({ title: e.target.value })} maxLength={90} />
+          </Field>
+          <Field label="Text" id="s-pop-desc" span>
+            <textarea id="s-pop-desc" className="kd-input kd-input--hi" rows={3} value={popup.description} onChange={(e) => pop({ description: e.target.value })} maxLength={280} />
+          </Field>
+          <Field label="Image URL (optional)" id="s-pop-img" span>
+            <input id="s-pop-img" className="kd-input" value={popup.imageUrl || ''} onChange={(e) => pop({ imageUrl: e.target.value.trim() })} placeholder="https://…" />
+          </Field>
+          <Field label="Button text" id="s-pop-cta" help="Not used for the newsletter type, which shows the signup form.">
+            <input id="s-pop-cta" className="kd-input kd-input--hi" value={popup.ctaText} onChange={(e) => pop({ ctaText: e.target.value })} maxLength={30} />
+          </Field>
+          <Field label="Button link" id="s-pop-link">
+            <input id="s-pop-link" className="kd-input" value={popup.ctaLink} onChange={(e) => pop({ ctaLink: e.target.value.trim() })} placeholder="/article/… or https://…" />
+          </Field>
+          <Field label="Delay (seconds, 0–30)" id="s-pop-delay">
+            <input id="s-pop-delay" className="kd-input" type="number" min={0} max={30} value={popup.delaySeconds} onChange={(e) => pop({ delaySeconds: Number(e.target.value) })} />
           </Field>
         </section>
       )}

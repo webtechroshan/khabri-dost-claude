@@ -98,7 +98,7 @@ export const ProfileSheet: React.FC<{ socials: Social[]; showEPaper: boolean; ha
       </div>
       <ChannelCards socials={socials} />
       <section className="kd-sheet__news" aria-label="न्यूज़लेटर">
-        <NewsletterSignup source="footer" />
+        <NewsletterSignup source="sidebar" />
       </section>
       <div className="kd-sheet__foot" lang="en">
         {isStaff ? (

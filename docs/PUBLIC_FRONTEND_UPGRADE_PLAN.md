@@ -19,7 +19,7 @@ emulator only. No batch is merged or deployed without the owner.
 | 6 | Ads | AD-001, AD-002, item 6 | Done (PR after #32): 8 configurable slots covering the original 11 (three sticky ads merged into one dock), phone sizes, device targeting, sticky dock with close / minimise / restore |
 | 7 | Widgets on real data | UTIL-POLL/RASHIFAL/GOLD/SILVER | Done (PR after #30): Newsroom → Daily widgets, poll_votes rules + test, honest labels, hidden when the data is missing or old. Official social logos added in the same PR |
 | 8 | Media | FE-HOME-006/007, items 3, 4 and 9 | Done (PR after #33): video player + playlist (click-to-load YouTube, MP4 links), shorts row + `/shorts` page (item 3), photo gallery + lightbox (item 4). MP4 upload (item 9) still to do |
-| 9 | Reader tools | UTIL-GAME-001, UTIL-READER-001/002/004 | Sudoku, AI quick read (server key), audio TTS, popup |
+| 9 | Reader tools | UTIL-GAME-001, UTIL-READER-001/002/004 | Audio TTS and homepage popup: done (PR after #35). Sudoku next. AI quick read waits for the owner (a public AI route costs money per reader) |
 | 10 | Social | SOCIAL-001, items 15 and 18 | Social links list; auto-share once the owner gives platforms and tokens |
 | 11 | People and the rest | items 14, 7, 8, 10, 11, 12; FE-PAGE-001/003, FE-ARTICLE-003/004 | Writer beats (real people only), calendar archive, clippings, comments (after a moderation decision) |
 

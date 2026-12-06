@@ -14,6 +14,7 @@ import { BrandIcon, BRAND_ICONS } from './BrandIcons';
 const SHARE_LOGO: Record<string, string> = { whatsapp: 'whatsappChannel', facebook: 'facebook', twitter: 'twitter', telegram: 'telegramChannel' };
 import { SidebarWidgets } from './Widgets';
 import { AdPlacement, adKind } from './AdPlacement';
+import { ListenButton } from './ReaderTools';
 import { articleHref, authorHref, categoryHref, categoryLabel, fullDate, tagHref } from './format';
 
 interface Props {
@@ -218,6 +219,7 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
               <button type="button" className="kd-toolbtn" onClick={() => window.print()}>
                 <Printer size={15} aria-hidden="true" /> प्रिंट / PDF
               </button>
+              <ListenButton title={a.title} html={a.content || ''} />
               {(a.viewsCount || 0) > 0 && (
                 <span className="kd-chip" title="इस ख़बर को कितनी बार खोला गया">
                   <Eye size={13} aria-hidden="true" /> {a.viewsCount.toLocaleString('hi-IN')} बार पढ़ी गई

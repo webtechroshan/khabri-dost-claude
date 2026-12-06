@@ -12,6 +12,7 @@ import { PhotoGallery, ShortsRow, VideoStudio } from './Media';
 import { FeedTabs, StatesBar, TopCategories, TrendingSection } from './HomeSections';
 import { pickTrending, trendingSettings } from '../../utils/homeSections';
 import { usePublicList } from '../../hooks/usePublicList';
+import { HomePopup } from './ReaderTools';
 import { buildPath } from '../../utils/routes';
 import { subcategoriesOf, subLabel } from '../../utils/subcategories';
 
@@ -287,6 +288,7 @@ export const HomeView: React.FC<Props> = ({ articles, filtered, categories, cate
       <Spotlight slides={slides} stack={stack} briefs={briefs} onOpen={onOpen} />
       <TrendingSection items={trending} style={trend.style} title={trend.title} onOpen={onOpen} />
       <StatesBar articles={sorted} />
+      <HomePopup config={settings.popupConfig} />
 
       <div className="kd-layout" style={{ marginTop: 32 }}>
         <div className="kd-main-col">
