@@ -1,6 +1,6 @@
 # Newsroom admin vs a WordPress news site: gap plan
 
-The owner asked for the admin, editorial, media, staff and settings screens to have "full options, like WordPress news sites". This note lists what the newsroom has today, what WordPress-style news admins have that we lack, and batches to build it. Batch A is built; the owner picks the order of the rest.
+The owner asked for the admin, editorial, media, staff and settings screens to have "full options, like WordPress news sites". This note lists what the newsroom has today, what WordPress-style news admins have that we lack, and batches to build it. Batches A and C are built; the owner picks the order of the rest.
 
 Rule kept from `CLAUDE.md`: show only settings that change the public site. WordPress options with no effect here (permalinks, themes and plugins, admin colour schemes, "discourage search engines", timezone; the site is fixed to IST) are left out on purpose.
 
@@ -34,10 +34,10 @@ Rule kept from `CLAUDE.md`: show only settings that change the public site. Word
 - Category descriptions (shown on category pages, good for SEO).
 - Writer profiles edited in one place: photo, bio, social links, role. Today these live on each article.
 
-### Batch C: media
-- Search and filter by type and date; edit alt text and credit after upload.
-- "Used in N stories"; delete only unused files.
-- MP4 upload (backlog item 9), with a size limit.
+### Batch C: media (built)
+- Find by title, alt text or credit; filter by type (images / videos) and month. Alt text and credit are edited on each file; picking a library image in the editor fills the photo credit.
+- "Used in N stories" (the newest 200 the newsroom loads), plus a note when site settings or a live blog use the file. Remove is off for files in use and deletes only the library entry; files stay on disk.
+- MP4/WebM upload up to 50 MB, checked by its bytes and saved as sent (no transcoding). Stories have a Video field (YouTube link or library video); the article page plays it in place of the lead photo.
 
 ### Batch D: staff and audit
 - Activity log: who published, edited or deleted what, and when.
@@ -56,4 +56,4 @@ Rule kept from `CLAUDE.md`: show only settings that change the public site. Word
 - **Bookmarks**: kept in the reader's browser only, or not at all.
 
 ## Suggested order
-C → B → D → E, one pull request per batch, each with tests and screenshots.
+B → D → E, one pull request per batch, each with tests and screenshots.
