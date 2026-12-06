@@ -12,6 +12,8 @@ import {
   limit,
   onSnapshot,
   increment,
+  serverTimestamp,
+  type Timestamp,
 } from 'firebase/firestore';
 import { db, auth, handleFirestoreError, OperationType } from '../firebase';
 import {
@@ -837,3 +839,59 @@ export async function saveAuthorProfile(p: AuthorProfile): Promise<void> {
   }
   await setDoc(doc(db, 'authors', p.uid), clean);
 }
+
+// ---------- Editorial workflow: internal notes and "someone has this open" markers ----------
+
+export interface EditorNote {
+  id: string;
+  text: string;
+  byName: string;
+  byUid: string;
+  /** Milliseconds; 0 while the server time is pending. */
+  at: number;
+}
+
+const ms = (t: unknown) => ((t as Timestamp | null)?.toMillis?.() ?? 0);
+
+/** Notes on one story, oldest first. Only editors and the story's writer can read them (rules). */
+export function subscribeNotes(articleId: string, onNotes: (n: EditorNote[]) => void, onError?: (e: unknown) => void) {
+  return onSnapshot(
+    collection(db, ARTICLES_COLLECTION, articleId, 'notes'),
+    (snap) =>
+      onNotes(
+        snap.docs
+          .map((d) => ({ id: d.id, text: d.data().text, byName: d.data().byName, byUid: d.data().byUid, at: ms(d.data().at) || Date.now() }))
+          .sort((a, b) => a.at - b.at)
+      ),
+    onError
+  );
+}
+
+export async function addNote(articleId: string, text: string, by: { uid: string; name: string }): Promise<void> {
+  const id = `n_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  await setDoc(doc(db, ARTICLES_COLLECTION, articleId, 'notes', id), {
+    text: text.trim().slice(0, 1000),
+    byName: by.name.slice(0, 120),
+    byUid: by.uid,
+    at: serverTimestamp(),
+  });
+}
+
+export interface EditMarker {
+  uid: string;
+  name: string;
+  at: number;
+}
+
+export function subscribeEditMarker(articleId: string, onMarker: (m: EditMarker | null) => void) {
+  return onSnapshot(
+    doc(db, 'locks', articleId),
+    (d) => onMarker(d.exists() ? { uid: d.data().uid, name: d.data().name, at: ms(d.data().at) } : null),
+    () => onMarker(null)
+  );
+}
+
+export const writeEditMarker = (articleId: string, by: { uid: string; name: string }) =>
+  setDoc(doc(db, 'locks', articleId), { uid: by.uid, name: by.name.slice(0, 120), at: serverTimestamp() });
+
+export const clearEditMarker = (articleId: string) => deleteDoc(doc(db, 'locks', articleId));

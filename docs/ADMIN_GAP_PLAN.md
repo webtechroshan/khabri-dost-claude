@@ -1,6 +1,6 @@
 # Newsroom admin vs a WordPress news site: gap plan
 
-The owner asked for the admin, editorial, media, staff and settings screens to have "full options, like WordPress news sites". This note lists what the newsroom has today, what WordPress-style news admins have that we lack, and batches to build it. Nothing here is built yet; the owner picks the order.
+The owner asked for the admin, editorial, media, staff and settings screens to have "full options, like WordPress news sites". This note lists what the newsroom has today, what WordPress-style news admins have that we lack, and batches to build it. Batch A is built; the owner picks the order of the rest.
 
 Rule kept from `CLAUDE.md`: show only settings that change the public site. WordPress options with no effect here (permalinks, themes and plugins, admin colour schemes, "discourage search engines", timezone; the site is fixed to IST) are left out on purpose.
 
@@ -22,12 +22,12 @@ Rule kept from `CLAUDE.md`: show only settings that change the public site. Word
 
 ## Gaps, grouped into batches
 
-### Batch A: editorial workflow
-- Trash and restore instead of hard delete (30-day bin).
-- Edit lock: "another editor has this story open", so two editors don't overwrite each other.
-- Editor notes on a draft (internal, never public) and "send back to reporter".
-- Review queue: stories waiting for an editor, oldest first.
-- Calendar view of scheduled stories.
+### Batch A: editorial workflow (built)
+- Trash and restore instead of hard delete. Editors move stories to the trash (hidden from readers); Restore puts a story back as a draft. Only administrators delete for good, and the Trash tab offers to delete stories older than 30 days. Nothing is deleted automatically: the server's admin credential is only for scheduled publishing.
+- "Someone has this open" warning in the editor (`locks` collection, refreshed every minute, ignored after 3 minutes). Advisory: it warns, it does not block.
+- Internal notes on a story (`notes` under each article): only editors and the writer read them; notes are never edited. Editors can send a story under review back to the writer with a note.
+- Review queue: the In review tab lists the oldest submission first and shows how long each has waited.
+- Scheduled tab: a 14-day list by India date above the table.
 
 ### Batch B: categories, tags and writers
 - Tags screen: rename, merge duplicates, delete unused.
@@ -56,4 +56,4 @@ Rule kept from `CLAUDE.md`: show only settings that change the public site. Word
 - **Bookmarks**: kept in the reader's browser only, or not at all.
 
 ## Suggested order
-A → C → B → D → E, one pull request per batch, each with tests and screenshots.
+C → B → D → E, one pull request per batch, each with tests and screenshots.

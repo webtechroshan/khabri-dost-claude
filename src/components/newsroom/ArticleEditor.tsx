@@ -14,6 +14,7 @@ import type { ScreenId } from './NewsroomApp';
 import { authFetch } from '../../utils/authFetch';
 
 import { BodyEditor } from './BodyEditor';
+import { NotesPanel, useEditMarker } from './Workflow';
 
 type Draft = Partial<NewsArticle> & { title: string; content: string; summary: string; category: NewsCategory };
 
@@ -133,6 +134,7 @@ export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg
 
   const mine = !existing || existing.authorUid === me.uid;
   const locked = !me.isEditor && existing && !(mine && (!existing.status || existing.status === 'draft' || existing.status === 'pending_review'));
+  const otherOpen = useEditMarker(locked ? undefined : id, me);
   const bodyWords = useMemo(() => words(d.content), [d.content]);
   const metaTitle = (d.seoTitle || d.title).trim();
   const metaDesc = (d.seoDescription || d.summary).trim();
@@ -183,10 +185,11 @@ export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg
     return Object.keys(e).length === 0;
   };
 
-  const save = async (status: NewsArticle['status'], extra: Partial<NewsArticle> = {}) => {
+  /** Resolves true when the story was saved. */
+  const save = async (status: NewsArticle['status'], extra: Partial<NewsArticle> = {}): Promise<boolean> => {
     if (!validate()) {
       notify('Please fix the highlighted fields.', 'error');
-      return;
+      return false;
     }
     setSaving(true);
     try {
@@ -244,10 +247,14 @@ export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg
               ? 'Sent to editors for review.'
               : status === 'archived'
                 ? 'Unpublished (archived).'
-                : 'Draft saved.'
+                : status === 'trash'
+                  ? 'Moved to the trash. Restore it from News → Trash.'
+                  : 'Draft saved.'
       );
+      return true;
     } catch {
       /* the error was shown by saveArticle */
+      return false;
     } finally {
       setSaving(false);
     }
@@ -305,6 +312,11 @@ export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg
         }
       />
 
+      {otherOpen && (
+        <p className="kd-alert kd-alert--warning" role="alert">
+          <strong>{otherOpen.name}</strong> also has this story open (last seen {fmtDate(new Date(otherOpen.at).toISOString())}). If you both save, the later save wins; agree who edits first.
+        </p>
+      )}
       <div className="kd-editor">
         <div className="kd-form">
           <section className="kd-panel kd-form">
@@ -605,10 +617,32 @@ export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg
                       Unpublish
                     </button>
                   )}
+                  {id && d.status !== 'trash' && (
+                    <button
+                      type="button"
+                      className="kd-btn kd-btn--ghost kd-btn--block"
+                      disabled={saving}
+                      onClick={async () => {
+                        if (!window.confirm('Move this story to the trash? Readers stop seeing it; you can restore it for 30 days.')) return;
+                        if (await save('trash', { trashedAt: new Date().toISOString() })) go('news', 'trash');
+                      }}
+                    >
+                      Move to trash
+                    </button>
+                  )}
                 </>
               )}
             </div>
           </section>
+
+          {id && (me.isEditor || mine) && (
+            <NotesPanel
+              articleId={id}
+              me={me}
+              notify={notify}
+              onSendBack={me.isEditor && d.status === 'pending_review' && !mine ? () => save('draft') : undefined}
+            />
+          )}
 
           <section className="kd-panel" aria-labelledby="ed-check">
             <h2 id="ed-check">

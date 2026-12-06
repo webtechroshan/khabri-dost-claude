@@ -1,7 +1,7 @@
 import { describe, it, beforeAll, afterAll, beforeEach } from 'vitest';
 import fs from 'fs';
 import { initializeTestEnvironment, assertSucceeds, assertFails, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, query, where, increment } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, query, where, increment, serverTimestamp } from 'firebase/firestore';
 
 let env: RulesTestEnvironment;
 
@@ -95,6 +95,35 @@ describe('articles', () => {
     await assertFails(deleteDoc(doc(EDITOR(), 'articles', 'pub')));
     await assertSucceeds(deleteDoc(doc(ADMIN(), 'articles', 'pub')));
     await assertSucceeds(deleteDoc(doc(OWNER(), 'articles', 'draft')));
+  });
+});
+
+describe('editorial workflow', () => {
+  it('editors move stories to trash and back; reporters cannot', async () => {
+    await assertSucceeds(updateDoc(doc(EDITOR(), 'articles', 'pub'), { status: 'trash', trashedAt: '2026-12-06T00:00:00Z' }));
+    await assertFails(getDoc(doc(anon(), 'articles', 'pub')));
+    await assertSucceeds(updateDoc(doc(EDITOR(), 'articles', 'pub'), { status: 'draft' }));
+    await assertFails(updateDoc(doc(REPORTER(), 'articles', 'mine'), { status: 'trash' }));
+  });
+  it('notes: editors and the writer only; never public, never edited', async () => {
+    const note = (byUid: string) => ({ text: 'हेडलाइन छोटी करें', byName: 'Ed', byUid, at: serverTimestamp() });
+    await assertSucceeds(setDoc(doc(EDITOR(), 'articles', 'mine', 'notes', 'n1'), note('ed1')));
+    await assertSucceeds(getDocs(collection(REPORTER(), 'articles', 'mine', 'notes')));
+    await assertSucceeds(setDoc(doc(REPORTER(), 'articles', 'mine', 'notes', 'n2'), note('rep1')));
+    await assertFails(setDoc(doc(REPORTER(), 'articles', 'mine', 'notes', 'n3'), note('ed1')));
+    await assertFails(getDocs(collection(REPORTER(), 'articles', 'draft', 'notes')));
+    await assertFails(getDocs(collection(anon(), 'articles', 'pub', 'notes')));
+    await assertFails(setDoc(doc(EDITOR(), 'articles', 'pub', 'notes', 'n4'), { ...note('ed1'), at: '2020-01-01' }));
+    await assertFails(updateDoc(doc(EDITOR(), 'articles', 'mine', 'notes', 'n1'), { text: 'x' }));
+  });
+  it('edit markers: staff only, each writes their own', async () => {
+    await assertSucceeds(setDoc(doc(EDITOR(), 'locks', 'pub'), { uid: 'ed1', name: 'Ed', at: serverTimestamp() }));
+    await assertSucceeds(getDoc(doc(REPORTER(), 'locks', 'pub')));
+    await assertFails(getDoc(doc(anon(), 'locks', 'pub')));
+    await assertFails(setDoc(doc(REPORTER(), 'locks', 'pub'), { uid: 'ed1', name: 'Ed', at: serverTimestamp() }));
+    await assertFails(deleteDoc(doc(REPORTER(), 'locks', 'pub')));
+    await assertSucceeds(deleteDoc(doc(EDITOR(), 'locks', 'pub')));
+    await assertFails(setDoc(doc(READER(), 'locks', 'x'), { uid: 'reader1', name: 'R', at: serverTimestamp() }));
   });
 });
 

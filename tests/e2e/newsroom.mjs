@@ -146,6 +146,13 @@ for (const width of [1366, 390]) {
     await p.fill('#ed-alt', 'परीक्षण चित्र');
     await p.click('button:has-text("Publish now")');
     expect(await noticeMatches(p, /Published/), 'admin: publish from editor');
+    // Internal note on the saved story (editors and the writer only).
+    await p.fill('#ed-note', 'परीक्षण नोट: स्रोत जोड़ें');
+    await p.click('.kd-notes button:has-text("Add note")');
+    expect(
+      await p.waitForSelector('.kd-notes__list li', { timeout: 8000 }).then(() => true).catch(() => false),
+      'admin: add an internal note'
+    );
     await go(p, 'Settings');
     await p.fill('#s-footname', `खबरी दोस्त ${Date.now() % 1000}`);
     await p.click('button:has-text("Save settings")');
@@ -257,6 +264,14 @@ for (const width of [1366, 390]) {
     await boxes[1].check();
     await p.click('.kd-bulkbar button:has-text("Unpublish")');
     expect(await noticeMatches(p, /Unpublished: 2 of 2 done/), 'admin: bulk unpublish two articles');
+    // Trash one story, then restore it from the Trash tab.
+    await p.click('.kd-table tbody tr:first-child button:has-text("Trash")');
+    expect(await noticeMatches(p, /Moved to the trash/), 'admin: move a story to the trash');
+    await p.click('.kd-tabs [role="tab"]:has-text("Trash")');
+    await p.click('.kd-table tbody tr:first-child button:has-text("Restore")');
+    expect(await noticeMatches(p, /Restored as a draft/), 'admin: restore from the trash');
+    await p.click('.kd-tabs [role="tab"]:has-text("Scheduled")');
+    expect(!!(await p.$('.kd-agenda')), 'admin: 14-day schedule shows on the Scheduled tab');
 
     const seen = (text) => p.waitForFunction((w) => document.body.textContent.includes(w), text, { timeout: 8000 }).then(() => true).catch(() => false);
     await go(p, 'Audience');

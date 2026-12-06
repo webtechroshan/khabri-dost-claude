@@ -389,6 +389,11 @@ a.kd-kicker:hover {
   background: var(--kd-danger-bg);
   border-color: #fecdca;
 }
+.kd-alert--warning {
+  background: var(--kd-warning-bg, #fffaeb);
+  border-color: #fedf89;
+  color: var(--kd-warning);
+}
 .kd-alert--info {
   color: var(--kd-info);
   background: var(--kd-info-bg);
@@ -3188,6 +3193,10 @@ button.kd-stat:hover {
 .kd-pill--archived {
   color: var(--kd-ink-3);
 }
+.kd-pill--trash {
+  color: var(--kd-ink-3);
+  text-decoration: line-through;
+}
 .kd-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -4765,4 +4774,70 @@ button.kd-stat:hover {
 .kd-sheet .kd-news > * {
   grid-column: 1;
   grid-row: auto;
+}
+
+/* Newsroom: internal notes and the 14-day schedule */
+.kd-notes {
+  display: grid;
+  gap: 8px;
+}
+.kd-notes__list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kd-notes__list li {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: var(--kd-r2, 8px);
+  background: var(--kd-surface-2, #f5f5f4);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.kd-notes__list li.is-mine {
+  background: var(--kd-info-bg);
+}
+.kd-notes__by {
+  font-size: 12px;
+  color: var(--kd-ink-3);
+}
+.kd-notes__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.kd-agenda {
+  margin-bottom: 12px;
+}
+.kd-agenda ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kd-agenda ol > li {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--kd-line);
+  font-size: 14px;
+}
+.kd-agenda ol > li.is-empty {
+  color: var(--kd-ink-3);
+}
+.kd-agenda__day {
+  font-weight: 600;
+}
+.kd-agenda ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kd-agenda .kd-link {
+  text-align: left;
 }

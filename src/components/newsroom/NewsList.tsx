@@ -3,8 +3,12 @@ import { useNewsroom, PageHead, StatusPill, fmtDate, STATUS_LABELS } from './con
 import { categoryLabel } from '../site/format';
 import type { ScreenId } from './NewsroomApp';
 import type { NewsArticle } from '../../types/news';
+import { ScheduleAgenda } from './Workflow';
+import { expiredTrash, TRASH_DAYS, waiting } from '../../utils/workflow';
 
-const TABS = ['all', 'draft', 'pending_review', 'scheduled', 'published', 'archived', 'none'] as const;
+const TABS = ['all', 'draft', 'pending_review', 'scheduled', 'published', 'archived', 'none', 'trash'] as const;
+/** "All" leaves out the trash. */
+const inTab = (a: NewsArticle, t: string) => (t === 'all' ? a.status !== 'trash' : t === 'none' ? !a.status : a.status === t);
 const PAGE = 50;
 
 export const NewsList: React.FC<{ initialTab?: string; go: (s: ScreenId, arg?: string) => void }> = ({ initialTab, go }) => {
@@ -21,14 +25,21 @@ export const NewsList: React.FC<{ initialTab?: string; go: (s: ScreenId, arg?: s
   const list = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return articles
-      .filter((a) => (tab === 'all' ? true : tab === 'none' ? !a.status : a.status === tab))
+      .filter((a) => inTab(a, tab))
       .filter((a) => cat === 'all' || a.category === cat)
       .filter((a) => !mineOnly || a.authorUid === me.uid)
       .filter((a) => !needle || a.title.toLowerCase().includes(needle) || (a.authorName || '').toLowerCase().includes(needle))
-      .sort((a, b) => (Date.parse(b.updatedAt || b.createdAt) || 0) - (Date.parse(a.updatedAt || a.createdAt) || 0));
+      .sort((a, b) =>
+        // Review queue: oldest submission first. Scheduled: soonest first. Otherwise newest change first.
+        tab === 'pending_review'
+          ? (Date.parse(a.updatedAt || a.createdAt) || 0) - (Date.parse(b.updatedAt || b.createdAt) || 0)
+          : tab === 'scheduled'
+            ? (Date.parse(a.scheduledFor || '') || 0) - (Date.parse(b.scheduledFor || '') || 0)
+            : (Date.parse(b.updatedAt || b.createdAt) || 0) - (Date.parse(a.updatedAt || a.createdAt) || 0)
+      );
   }, [articles, tab, q, cat, mineOnly, me.uid]);
 
-  const count = (t: string) => (t === 'all' ? articles.length : articles.filter((a) => (t === 'none' ? !a.status : a.status === t)).length);
+  const count = (t: string) => articles.filter((a) => inTab(a, t)).length;
 
   const setStatus = async (a: NewsArticle, status: NewsArticle['status']) => {
     try {
@@ -66,9 +77,18 @@ export const NewsList: React.FC<{ initialTab?: string; go: (s: ScreenId, arg?: s
   const publishedNow = (a: NewsArticle) =>
     saveArticle({ ...a, status: 'published', ...(a.publishedAt ? {} : { publishedAt: new Date().toISOString() }) });
 
+  const toTrash = (a: NewsArticle) => saveArticle({ ...a, status: 'trash', trashedAt: new Date().toISOString() });
+  const restore = (a: NewsArticle) => saveArticle({ ...a, status: 'draft', trashedAt: undefined });
   const remove = async (a: NewsArticle) => {
     if (!window.confirm(`Delete “${a.title}” permanently? This cannot be undone.`)) return;
     await deleteArticle(a.id);
+  };
+  const expired = expiredTrash(articles);
+  const emptyOld = async () => {
+    if (!window.confirm(`Permanently delete ${expired.length} stories that have been in the trash for more than ${TRASH_DAYS} days? This cannot be undone.`)) return;
+    let ok = 0;
+    for (const a of expired) await deleteArticle(a.id).then(() => ok++, () => undefined);
+    notify(`Deleted ${ok} of ${expired.length}.`, ok === expired.length ? 'ok' : 'error');
   };
 
   return (
@@ -89,6 +109,18 @@ export const NewsList: React.FC<{ initialTab?: string; go: (s: ScreenId, arg?: s
           </button>
         ))}
       </div>
+      {tab === 'trash' && (
+        <p className="kd-panel__note">
+          Stories in the trash are hidden from readers. Restore puts a story back as a draft. After {TRASH_DAYS} days an administrator can delete them for good.{' '}
+          {me.isAdmin && expired.length > 0 && (
+            <button type="button" className="kd-btn kd-btn--danger kd-btn--sm" onClick={emptyOld}>
+              Delete {expired.length} older than {TRASH_DAYS} days
+            </button>
+          )}
+        </p>
+      )}
+      {tab === 'pending_review' && list.length > 0 && <p className="kd-panel__note">Oldest first, so nothing waits too long.</p>}
+      {tab === 'scheduled' && <ScheduleAgenda articles={articles} open={(id) => go('editor', id)} />}
       <div className="kd-toolbar">
         <label htmlFor="nl-q" className="sr-only">
           Search
@@ -114,6 +146,12 @@ export const NewsList: React.FC<{ initialTab?: string; go: (s: ScreenId, arg?: s
       {me.isEditor && chosen.length > 0 && (
         <div className="kd-toolbar kd-bulkbar" role="region" aria-label="Selected articles">
           <strong>{chosen.length} selected</strong>
+          {tab === 'trash' ? (
+            <button type="button" className="kd-btn kd-btn--secondary kd-btn--sm" disabled={busy} onClick={() => bulk('Restored', restore)}>
+              Restore
+            </button>
+          ) : (
+            <>
           <button type="button" className="kd-btn kd-btn--secondary kd-btn--sm" disabled={busy} onClick={() => bulk('Published', publishedNow)}>
             Publish
           </button>
@@ -125,14 +163,19 @@ export const NewsList: React.FC<{ initialTab?: string; go: (s: ScreenId, arg?: s
           >
             Unpublish
           </button>
-          {me.isAdmin && (
+          <button type="button" className="kd-btn kd-btn--ghost kd-btn--sm" disabled={busy} onClick={() => bulk('Moved to trash', toTrash)}>
+            Move to trash
+          </button>
+            </>
+          )}
+          {me.isAdmin && tab === 'trash' && (
             <button
               type="button"
               className="kd-btn kd-btn--danger kd-btn--sm"
               disabled={busy}
               onClick={() => bulk('Deleted', (a) => deleteArticle(a.id), `Delete ${chosen.length} articles permanently? This cannot be undone.`)}
             >
-              Delete
+              Delete forever
             </button>
           )}
           <button type="button" className="kd-btn kd-btn--ghost kd-btn--sm" disabled={busy} onClick={() => setPicked(new Set())}>
@@ -183,6 +226,8 @@ export const NewsList: React.FC<{ initialTab?: string; go: (s: ScreenId, arg?: s
                       <span className="kd-table__sub">
                         {a.authorName || '—'}
                         {a.status === 'scheduled' && a.scheduledFor ? ` · goes live ${fmtDate(a.scheduledFor)}` : ''}
+                        {a.status === 'pending_review' ? ` · waiting ${waiting(a.updatedAt || a.createdAt)}` : ''}
+                        {a.status === 'trash' && a.trashedAt ? ` · trashed ${fmtDate(a.trashedAt)}` : ''}
                       </span>
                     </td>
                     <td>
@@ -193,6 +238,21 @@ export const NewsList: React.FC<{ initialTab?: string; go: (s: ScreenId, arg?: s
                     <td>{a.viewsCount || 0}</td>
                     <td>
                       <div className="kd-table__actions">
+                        {a.status === 'trash' ? (
+                          <>
+                            {me.isEditor && (
+                              <button type="button" className="kd-btn kd-btn--secondary kd-btn--sm" onClick={() => restore(a).then(() => notify('Restored as a draft.'), () => undefined)}>
+                                Restore
+                              </button>
+                            )}
+                            {me.isAdmin && (
+                              <button type="button" className="kd-btn kd-btn--danger kd-btn--sm" onClick={() => remove(a)}>
+                                Delete forever
+                              </button>
+                            )}
+                          </>
+                        ) : (
+                          <>
                         {canEdit && (
                           <button type="button" className="kd-btn kd-btn--secondary kd-btn--sm" onClick={() => go('editor', a.id)}>
                             Edit
@@ -211,10 +271,12 @@ export const NewsList: React.FC<{ initialTab?: string; go: (s: ScreenId, arg?: s
                             Unpublish
                           </button>
                         )}
-                        {me.isAdmin && (
-                          <button type="button" className="kd-btn kd-btn--danger kd-btn--sm" onClick={() => remove(a)}>
-                            Delete
+                        {me.isEditor && (
+                          <button type="button" className="kd-btn kd-btn--ghost kd-btn--sm" onClick={() => toTrash(a).then(() => notify('Moved to the trash.'), () => undefined)}>
+                            Trash
                           </button>
+                        )}
+                          </>
                         )}
                       </div>
                     </td>

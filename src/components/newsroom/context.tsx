@@ -57,6 +57,7 @@ export const STATUS_LABELS: Record<string, string> = {
   scheduled: 'Scheduled',
   published: 'Published',
   archived: 'Archived',
+  trash: 'Trash',
 };
 
 export const StatusPill: React.FC<{ status?: string }> = ({ status }) => (

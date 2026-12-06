@@ -67,7 +67,7 @@ service cloud.firestore {
              shortString(d.category, 50) &&
              shortString(d.authorName, 120) &&
              shortString(d.authorUid, 128) &&
-             d.status in ['draft', 'pending_review', 'scheduled', 'published', 'archived'];
+             d.status in ['draft', 'pending_review', 'scheduled', 'published', 'archived', 'trash'];
     }
     // Reporters may only save drafts and submissions for review; publishing is for editors.
     function reporterStatusOk(d) {
@@ -90,6 +90,35 @@ service cloud.firestore {
           incoming().viewsCount == existing().get('viewsCount', 0) + 1)
       );
       allow delete: if isAdmin();
+    }
+
+    // Internal editor notes on a story ("send back" reasons). Never public: only editors and the
+    // story's own writer read them. Notes are never edited; administrators may delete them.
+    match /articles/{articleId}/notes/{noteId} {
+      function noteArticle() {
+        return get(/databases/$(database)/documents/articles/$(articleId)).data;
+      }
+      function canSeeNotes() {
+        return isEditor() || (isStaff() && noteArticle().authorUid == request.auth.uid);
+      }
+      allow read: if canSeeNotes();
+      allow create: if validId(noteId) && canSeeNotes() &&
+                       incoming().keys().hasOnly(['text', 'byName', 'byUid', 'at']) &&
+                       incoming().byUid == request.auth.uid &&
+                       incoming().text is string && incoming().text.size() >= 1 && incoming().text.size() <= 1000 &&
+                       shortString(incoming().byName, 120) && incoming().at == request.time;
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // "Someone has this story open" markers for the editor. Advisory only; staff-only.
+    match /locks/{articleId} {
+      allow read: if isStaff();
+      allow create, update: if validId(articleId) && isStaff() &&
+                               incoming().keys().hasOnly(['uid', 'name', 'at']) &&
+                               incoming().uid == request.auth.uid &&
+                               shortString(incoming().name, 120) && incoming().at == request.time;
+      allow delete: if isEditor() || (isStaff() && existing().uid == request.auth.uid);
     }
 
     // Comments, bookmarks and read-later lists have no UI; the default deny above covers them.

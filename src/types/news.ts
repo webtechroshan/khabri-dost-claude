@@ -79,8 +79,10 @@ export interface NewsArticle {
   isTrending?: boolean;
   isSpotlight?: boolean;
   trendingRank?: number;
-  status?: 'published' | 'draft' | 'pending_review' | 'scheduled' | 'archived';
+  status?: 'published' | 'draft' | 'pending_review' | 'scheduled' | 'archived' | 'trash';
   scheduledFor?: string;
+  /** When it was moved to the trash (restore sets status back to draft). */
+  trashedAt?: string;
   seoTitle?: string;
   seoDescription?: string;
   focusKeywords?: string;

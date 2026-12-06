@@ -7,7 +7,7 @@ export const Dashboard: React.FC<{ go: (s: ScreenId, arg?: string) => void }> = 
   const { articles, submissions, inquiries, me } = useNewsroom();
   const count = (st: string) => articles.filter((a) => (a.status || '') === st).length;
   const recent = useMemo(
-    () => [...articles].sort((a, b) => (Date.parse(b.updatedAt || b.createdAt) || 0) - (Date.parse(a.updatedAt || a.createdAt) || 0)).slice(0, 8),
+    () => articles.filter((a) => a.status !== 'trash').sort((a, b) => (Date.parse(b.updatedAt || b.createdAt) || 0) - (Date.parse(a.updatedAt || a.createdAt) || 0)).slice(0, 8),
     [articles]
   );
   const noStatus = articles.filter((a) => !a.status).length;
