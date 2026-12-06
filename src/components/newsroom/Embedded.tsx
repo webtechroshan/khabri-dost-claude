@@ -12,7 +12,7 @@ export const MediaScreen: React.FC = () => {
   const [tab, setTab] = useState<'library' | 'epaper'>('library');
   return (
     <div className="kd-nr__page">
-      <PageHead title="Media" sub="Use only images and PDFs the newsroom has the right to publish." />
+      <PageHead title="Media" sub="Use only images, videos and PDFs the newsroom has the right to publish." />
       <div className="kd-tabs" role="tablist">
         <button type="button" role="tab" aria-selected={tab === 'library'} onClick={() => setTab('library')}>
           Image library
