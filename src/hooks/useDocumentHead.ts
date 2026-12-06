@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { clip, headFor, type HeadArticle } from '../utils/head';
+import { applySeo, clip, headFor, type HeadArticle } from '../utils/head';
 import { parseRoute } from '../utils/routes';
 import type { NewsArticle } from '../types/news';
 
@@ -50,14 +50,23 @@ export const toHeadArticle = (a: NewsArticle): HeadArticle => ({
  * Keeps <title>, description, robots and canonical in step with in-app navigation, using the same
  * rules as the server (`src/utils/head.ts`). `path` is null for a page that keeps the typed URL (404).
  */
-export function useDocumentHead(path: string | null, article: NewsArticle | null, notFound: boolean, categoryDescriptions?: Record<string, string>) {
+export function useDocumentHead(
+  path: string | null,
+  article: NewsArticle | null,
+  notFound: boolean,
+  categoryDescriptions?: Record<string, string>,
+  theme: Record<string, unknown> = {},
+  logoUrl = ''
+) {
   useEffect(() => {
     const url = new URL(path || window.location.pathname + window.location.search, window.location.origin);
     const route = notFound ? ({ page: 'not-found' } as const) : parseRoute(url.pathname, url.search);
-    const h = headFor(route, route.page === 'article' && article ? toHeadArticle(article) : null, window.location.origin.includes('localhost') ? undefined : window.location.origin);
+    const origin = window.location.origin.includes('localhost') ? undefined : window.location.origin;
+    let h = headFor(route, route.page === 'article' && article ? toHeadArticle(article) : null, origin);
     // Same as the server: an editor-written category description replaces the generic one.
     const catDesc = route.page === 'category' && !route.sub ? (categoryDescriptions?.[route.value || ''] || '').trim() : '';
     if (catDesc) h.description = clip(catDesc, 160);
+    h = applySeo(h, route, theme, logoUrl, origin);
     document.title = h.title;
     setMeta('name', 'description', h.description);
     setMeta('name', 'robots', h.robots);
@@ -67,5 +76,5 @@ export function useDocumentHead(path: string | null, article: NewsArticle | null
     setMeta('property', 'og:url', h.canonical);
     setMeta('property', 'og:type', h.ogType);
     setMeta('property', 'og:image', h.image);
-  }, [path, article?.id, article?.title, notFound, categoryDescriptions]);
+  }, [path, article?.id, article?.title, notFound, categoryDescriptions, theme, logoUrl]);
 }

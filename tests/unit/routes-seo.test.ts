@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
 import { parseRoute, buildPath, legacyRedirect } from '../../src/utils/routes';
-import { headFor, renderHead, injectHead, buildSitemap, buildNewsSitemap, buildRss, jsonLd } from '../../server/seo';
+import { headFor, renderHead, injectHead, buildSitemap, buildNewsSitemap, buildRss, buildRobots, jsonLd } from '../../server/seo';
+import { applySeo } from '../../src/utils/head';
+import { themeOf } from '../../src/utils/themeOptions';
 import { toArticle, type PublicArticle } from '../../server/content';
 import { isArticlePubliclyVisible } from '../../src/utils/articleVisibility';
 
@@ -155,5 +157,47 @@ describe('sub-category routes', () => {
     expect(parseR('/category/state/goa', '').page).toBe('not-found');
     expect(parseR('/category/state/west-bengal', '')).toMatchObject({ page: 'category', sub: 'west-bengal' });
     expect(parseR('/category/sports/up', '').page).toBe('not-found');
+  });
+});
+
+describe('Settings → SEO & feeds', () => {
+  const th = (o: Record<string, unknown>) => themeOf({ themeOptions: o } as any);
+  const art = (id: string): PublicArticle => toArticle({ name: `x/${id}`, fields: { title: { stringValue: id }, status: { stringValue: 'published' }, createdAt: { stringValue: new Date().toISOString() } } })!;
+
+  it('changes nothing with default settings', () => {
+    const h = headFor(parseRoute('/category/sports'));
+    expect(applySeo(h, parseRoute('/category/sports'), th({}))).toEqual(h);
+  });
+
+  it('applies homepage title, separator, share image, X handle, App ID and hide', () => {
+    const o = th({ seoHomeTitle: ' Home T ', seoHomeDesc: 'Home D', seoSep: '-', seoShareImg: '/share.jpg', seoX: '@kd_news', seoFbApp: '123456', seoHide: true });
+    const home = applySeo(headFor({ page: 'home' }), { page: 'home' }, o, '', 'https://ex.com');
+    expect(home).toMatchObject({ title: 'Home T', description: 'Home D', image: 'https://ex.com/share.jpg', twitterSite: '@kd_news', fbAppId: '123456', robots: 'noindex, nofollow' });
+    const cat = applySeo(headFor(parseRoute('/category/sports')), parseRoute('/category/sports'), o);
+    expect(cat.title.endsWith(' - खबरी दोस्त')).toBe(true);
+    const html = renderHead(home);
+    expect(html).toContain('<meta name="twitter:site" content="@kd_news" />');
+    expect(html).toContain('<meta property="fb:app_id" content="123456" />');
+  });
+
+  it('rejects unsafe or malformed values and falls back to the logo', () => {
+    const o = th({ seoShareImg: 'javascript:alert(1)', seoX: 'bad handle!', seoFbApp: 'abc' });
+    const h = applySeo(headFor({ page: 'home' }), { page: 'home' }, o, 'https://cdn.ex/logo.png');
+    expect(h.image).toBe('https://cdn.ex/logo.png');
+    expect(h.twitterSite).toBeUndefined();
+    expect(h.fbAppId).toBeUndefined();
+    expect(applySeo(headFor({ page: 'home' }), { page: 'home' }, o, '//evil.ex/x.png').image).toBeUndefined();
+  });
+
+  it('feeds, sitemap and robots follow the options', () => {
+    const list = Array.from({ length: 60 }, (_, i) => art(`a${i}`));
+    expect((buildRss(list, 20).match(/<item>/g) || []).length).toBe(20);
+    expect(buildNewsSitemap(list, Date.now(), 'My Paper')).toContain('<news:name>My Paper</news:name>');
+    expect(buildSitemap(list, false)).not.toContain('/category/');
+    expect(buildSitemap(list)).toContain('/category/sports');
+    expect(buildRobots(true)).toBe('User-agent: *\nDisallow: /\n');
+    expect(buildRobots()).toContain('Allow: /');
+    expect(th({ pageSize: '24' }).pageSize).toBe('24');
+    expect(th({ pageSize: '7' }).pageSize).toBe('20');
   });
 });

@@ -5,7 +5,7 @@ import type { PortalSettings } from '../types/news';
  * One list drives both the admin form and the resolver, so a stored value is always clamped to what the form allows.
  * See docs/SETTINGS_MAP.md.
  */
-export type ThemeTab = 'notices' | 'header' | 'homepage' | 'sidebar' | 'listings' | 'design' | 'article' | 'footer';
+export type ThemeTab = 'notices' | 'seo' | 'header' | 'homepage' | 'sidebar' | 'listings' | 'design' | 'article' | 'footer';
 
 type Base = { key: string; tab: ThemeTab; group: string; label: string; help?: string };
 export type ThemeField =
@@ -41,6 +41,17 @@ export const THEME_FIELDS: ThemeField[] = [
   s('notices', 'Cookie notice', 'cookiePos', 'Position', 'bottom', [['bottom', 'Full-width bar at the bottom'], ['left', 'Small box, bottom left']], 'Links to Policy pages → Cookie policy when that page has text.'),
   b('notices', 'Maintenance mode', 'maintOn', 'Readers see a “back soon” page; signed-in staff see the site as normal', false, 'Readers see it at once. Within 10 minutes Google is also told the site is down for a short while (status 503), so rankings are kept.'),
   t('notices', 'Maintenance mode', 'maintText', 'Message', 'साइट पर काम चल रहा है। हम जल्द लौटेंगे।', 300),
+  // SEO and feeds (applied in src/utils/head.ts applySeo and server/seo.ts)
+  t('seo', 'Search and sharing', 'seoHomeTitle', 'Homepage title', '', 70, 'What Google shows for the homepage. Empty: the site name and tagline.'),
+  t('seo', 'Search and sharing', 'seoHomeDesc', 'Homepage description', '', 160, 'Empty: the standard description.'),
+  s('seo', 'Search and sharing', 'seoSep', 'Title separator', '|', [['|', 'ख़बर | साइट'], ['-', 'ख़बर - साइट'], ['—', 'ख़बर — साइट'], ['·', 'ख़बर · साइट']]),
+  t('seo', 'Search and sharing', 'seoShareImg', 'Default share image', '', 300, 'Shown on WhatsApp and Facebook when a story has no photo. https://… or /…; empty uses the logo. 1200×630 works best.'),
+  t('seo', 'Search and sharing', 'seoX', 'X (Twitter) handle', '', 16, 'For example @khabridost. Added to share cards.'),
+  t('seo', 'Search and sharing', 'seoFbApp', 'Facebook App ID', '', 20, 'Optional, digits only. Lets Facebook Insights count shares.'),
+  t('seo', 'Search and sharing', 'seoNewsName', 'Google News publication name', '', 80, 'Must match the name in Google Publisher Center. Empty: the site name.'),
+  b('seo', 'Search and sharing', 'seoHide', 'Hide the whole site from Google', false, 'For a new or test domain only. Every page says noindex and robots.txt blocks crawling.'),
+  s('seo', 'Feeds and sitemap', 'rssCount', 'Stories in the RSS feed', '50', [['20', '20'], ['50', '50'], ['100', '100']]),
+  b('seo', 'Feeds and sitemap', 'sitemapCats', 'Category pages in the sitemap'),
   // Header
   b('header', 'Top strip (desktop)', 'showDate', "Today's date"),
   b('header', 'Top strip (desktop)', 'headerSocial', 'Social icons (from Social links)'),
@@ -72,6 +83,7 @@ export const THEME_FIELDS: ThemeField[] = [
   // Listings
   s('listings', 'Category and search pages', 'listLayout', 'Layout', 'grid', [['grid', 'Grid of cards'], ['list', 'List (photo beside the headline)']]),
   s('listings', 'Category and search pages', 'listColumns', 'Grid columns on desktop', '3', [['2', '2'], ['3', '3'], ['4', '4']]),
+  s('listings', 'Category and search pages', 'pageSize', 'Stories per page', '20', [['12', '12'], ['18', '18'], ['20', '20'], ['24', '24'], ['30', '30']]),
   b('listings', 'Category and search pages', 'listLead', 'Big lead story on page 1'),
   b('listings', 'Category and search pages', 'listSummary', 'Summary under the headline'),
   n('listings', 'Category and search pages', 'summaryWords', 'Summary length in words (10–60)', 30, 10, 60),

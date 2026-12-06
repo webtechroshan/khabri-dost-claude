@@ -366,7 +366,14 @@ function NewsPortalMain() {
     window.history[replace ? 'replaceState' : 'pushState'](null, '', currentPath);
   }, [currentPath, pendingArticleId]);
 
-  useDocumentHead(currentPath, currentView === 'article' ? activeArticle : null, currentView === 'not-found', portalSettings.headerFooter?.categoryDescriptions);
+  useDocumentHead(
+    currentPath,
+    currentView === 'article' ? activeArticle : null,
+    currentView === 'not-found',
+    portalSettings.headerFooter?.categoryDescriptions,
+    theme,
+    portalSettings.headerFooter?.logoUrl || ''
+  );
 
   // Every view change starts at the top of the page.
   useEffect(() => {

@@ -269,20 +269,20 @@ Google Analytics, Search Console and feeds stay on the SEO & sitemaps screen (Bu
 
 | Option | What it does | Default | Status |
 |---|---|---|---|
-| Homepage title | Title Google shows for the homepage | site name + tagline | PR 2 |
-| Homepage description | Description Google shows for the homepage | about text | PR 2 |
-| Title separator | "ख़बर \| साइट" or "ख़बर - साइट" | \| | PR 2 |
-| Default share image | Used on WhatsApp/Facebook when a story has no photo | logo | PR 2 |
-| X (Twitter) handle | Added to share cards | — | PR 2 |
-| Google News publication name | Used in news sitemap | site name | PR 2 |
-| Organisation data for Google | Built from the name, logo and social links above; no new typing | on | PR 2 |
+| Homepage title | Title Google shows for the homepage | site name + tagline | Built (PR 2b) |
+| Homepage description | Description Google shows for the homepage | about text | Built (PR 2b) |
+| Title separator | "ख़बर \| साइट" or "ख़बर - साइट" | \| | Built (PR 2b) |
+| Default share image | Used on WhatsApp/Facebook when a story has no photo | logo | Built (PR 2b) |
+| X (Twitter) handle | Added to share cards | — | Built (PR 2b) |
+| Google News publication name | Used in news sitemap | site name | Built (PR 2b) |
+| Organisation data for Google | Built from the name, logo and social links above; no new typing | on | Built (always on; no switch needed) |
 
 ## Tab 12. Feeds and sitemap
 | Option | Default | Status |
 |---|---|---|
-| Stories in the RSS feed (20 / 50 / 100) | as today | PR 2 |
-| Full story or summary in the feed | summary | PR 2 |
-| Category pages in the sitemap | on | PR 2 |
+| Stories in the RSS feed (20 / 50 / 100) | as today | Built (PR 2b) |
+| Full story or summary in the feed | summary | Not built: the server has no HTML cleaner for stored story HTML, and full-text feeds let copy sites take whole stories. Summary stays. |
+| Category pages in the sitemap | on | Built (PR 2b) |
 
 ## Tab 13. Media and uploads
 | Option | What it does | Default | Status |
@@ -356,7 +356,7 @@ The owner's own WordPress site runs the Foxiz theme (134 option sections) with R
 | Story text size (17–20 px) and headline size (S / M / L) | new 6.1 Design | Typography (sizes only; fonts stay fixed) | PR 1 |
 | Summary length on cards (words) and hide summary on phones | 5.1 Layout | Blog designs → Excerpt | PR 1 |
 | Columns on category pages (2 / 3 / 4) | 5.1 Layout | Category → Columns | PR 1 |
-| Stories per page (12 / 18 / 24 / 30) | 5.1 Layout | Category → Posts per Page; WordPress Reading | PR 2 (server pages) |
+| Stories per page (12 / 18 / 24 / 30) | 5.1 Layout | Category → Posts per Page; WordPress Reading | Built (PR 2b; 12 / 18 / 20 / 24 / 30) |
 | Breadcrumb on/off per page type | 5.1 Layout, 7.1 | Breadcrumb Bar | PR 1 |
 | Back-to-top on phones on/off | 8 Footer | Back to Top → Mobile | PR 1 |
 | Footer columns, footer social icons, centred footer | 8 Footer | Footer → Layout, Social Icons, Centered Mode | PR 1 |
@@ -374,11 +374,11 @@ The owner's own WordPress site runs the Foxiz theme (134 option sections) with R
 | Popup: show after scrolling N% | 3.4 Popup | Popup Newsletter → Distance of Scroll | PR 2 |
 | Cookie notice position (bottom / bottom-left) | 1.4 Cookie notice | Privacy Notice → Position | PR 2 |
 | More social links: LinkedIn, Pinterest, Threads, own RSS link | 9 Social links | Social Profiles | PR 1 |
-| Google: sitelinks search box, show updated date, Facebook App ID | 11 SEO | SEO Optimized | PR 2 |
+| Google: sitelinks search box, show updated date, Facebook App ID | 11 SEO | SEO Optimized | Facebook App ID built (PR 2b). Not built: sitelinks search box (Google retired it in November 2024); hiding the updated date (Google asks for the true update date). |
 | AdSense auto ads code | 14 Ads extras | Adsense - Auto Ads | PR 2 |
 | Sticky bottom ad on phones | 14 Ads extras | Footer Slide Up | PR 2 |
 | 12 or 24 hour time | 7.1 Byline and dates | WordPress General → Time Format | PR 1 |
-| Hide the whole site from Google (for a new or test domain) | 11 SEO | WordPress Reading → Search engine visibility | PR 2 (useful for white-label setups) |
+| Hide the whole site from Google (for a new or test domain) | 11 SEO | WordPress Reading → Search engine visibility | Built (PR 2b) |
 | Export / import all settings as a file | Batch E | Restore and Backup Settings | Batch E |
 
 ### Already covered here

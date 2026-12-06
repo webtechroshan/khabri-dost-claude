@@ -4,10 +4,12 @@
  * so no request reads Firestore directly. Staff call /api/content/changed after publishing.
  */
 import type { Express, Request, Response } from 'express';
-import { listPublishedArticles, clearContentCache, type PublicArticle } from './content';
+import { listPublishedArticles, clearContentCache, getPublicSettings, type PublicArticle } from './content';
+import { themeOf } from '../src/utils/themeOptions';
 import { requireRole } from './auth';
 import { rateLimiter } from './security';
 
+/** Default stories per page; Settings → Category & search pages can change it. */
 export const PAGE_SIZE = 20;
 /** How many published articles listings and search cover (newest first). */
 export const LISTING_LIMIT = 1000;
@@ -64,8 +66,9 @@ export function registerListingRoutes(app: Express) {
     };
     const page = Math.min(500, Math.max(1, Math.floor(Number(req.query.page)) || 1));
     const all = filterArticles(await listPublishedArticles(LISTING_LIMIT), query);
+    const size = Number(themeOf((await getPublicSettings()) as any).pageSize) || PAGE_SIZE;
     res.setHeader('Cache-Control', 'public, max-age=60');
-    res.json({ items: all.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), total: all.length, page, pageSize: PAGE_SIZE });
+    res.json({ items: all.slice((page - 1) * size, page * size), total: all.length, page, pageSize: size });
   });
 
   // The newsroom calls this after publishing, unpublishing or deleting so listings, sitemaps and RSS update.

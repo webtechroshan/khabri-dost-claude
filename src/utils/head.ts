@@ -84,7 +84,36 @@ export interface HeadData {
   published?: string;
   modified?: string;
   section?: string;
+  /** @handle for twitter:site (Settings → SEO & feeds). */
+  twitterSite?: string;
+  fbAppId?: string;
   structured: unknown[];
+}
+
+/**
+ * Settings → SEO & feeds, applied the same way by the server and the browser: homepage title and
+ * description, title separator, fallback share image, X handle, Facebook App ID, hide from Google.
+ * `th` is the resolved theme (themeOf); values are checked here because they are typed by staff.
+ */
+export function applySeo(h: HeadData, route: Route, th: Record<string, unknown>, logoUrl = '', siteBase = DEFAULT_SITE_URL): HeadData {
+  const out = { ...h };
+  const txt = (k: string) => (typeof th[k] === 'string' ? (th[k] as string).trim() : '');
+  const suffix = ` | ${SITE_NAME}`;
+  const sep = txt('seoSep');
+  if (sep && sep !== '|' && out.title.endsWith(suffix)) out.title = `${out.title.slice(0, -suffix.length)} ${sep} ${SITE_NAME}`;
+  if (route.page === 'home') {
+    if (txt('seoHomeTitle')) out.title = txt('seoHomeTitle');
+    if (txt('seoHomeDesc')) out.description = txt('seoHomeDesc');
+  }
+  // https:// or a path on this site; never data: or protocol-relative.
+  const okImg = (u: string) => (/^https:\/\/\S+$/i.test(u) || /^\/(?!\/)\S*$/.test(u) ? u : '');
+  const img = okImg(txt('seoShareImg')) || okImg(logoUrl.trim());
+  if (!out.image && img) out.image = absoluteFor(siteBase)(img);
+  const x = txt('seoX').replace(/^@/, '');
+  if (/^\w{1,15}$/.test(x)) out.twitterSite = `@${x}`;
+  if (/^\d{5,20}$/.test(txt('seoFbApp'))) out.fbAppId = txt('seoFbApp');
+  if (th.seoHide === true) out.robots = 'noindex, nofollow';
+  return out;
 }
 
 const organizationFor = (base: string) => ({

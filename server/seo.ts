@@ -5,7 +5,7 @@ import { SUBCATEGORIES } from '../src/utils/subcategories';
  */
 import type { Express, Request, Response } from 'express';
 import { parseRoute, legacyRedirect, buildPath, POLICY_PATHS, CATEGORY_IDS, type Route } from '../src/utils/routes';
-import { headFor as sharedHeadFor, SITE_NAME, SITE_NAME_EN, CATEGORY_LABELS, DEFAULT_DESCRIPTION, clip, type HeadData } from '../src/utils/head';
+import { headFor as sharedHeadFor, applySeo, SITE_NAME, SITE_NAME_EN, CATEGORY_LABELS, DEFAULT_DESCRIPTION, clip, type HeadData } from '../src/utils/head';
 import { siteUrl } from './config';
 import { listPublishedArticles, getPublishedArticle, listLiveBlogs, listAuthors, getPublicSettings, type PublicArticle, type PublicLiveBlog, type PublicAuthor } from './content';
 import { organizationPolicyLinks } from '../src/utils/policies';
@@ -48,6 +48,8 @@ export function renderHead(h: HeadData): string {
     h.modified ? `<meta property="article:modified_time" content="${escapeHtml(h.modified)}" />` : '',
     h.section ? `<meta property="article:section" content="${escapeHtml(h.section)}" />` : '',
     `<meta name="twitter:card" content="${h.image ? 'summary_large_image' : 'summary'}" />`,
+    h.twitterSite ? `<meta name="twitter:site" content="${escapeHtml(h.twitterSite)}" />` : '',
+    h.fbAppId ? `<meta property="fb:app_id" content="${escapeHtml(h.fbAppId)}" />` : '',
     ...h.structured.map(jsonLd),
   ];
   return tags.filter(Boolean).join('\n    ');
@@ -120,9 +122,10 @@ export async function resolvePage(pathname: string, search: string): Promise<Pag
   if (page.redirect || page.status !== 200) return page;
   const [settings, authors] = await Promise.all([getPublicSettings(), listAuthors()]);
   const route = parseRoute(pathname, search);
+  const th = themeOf(settings as any);
   let head = { ...page.head, structured: enrichStructured(page.head.structured, settings, authors) };
   // Maintenance mode: tell crawlers the site is down for a short while, so nothing is dropped from the index.
-  if (themeOf(settings as any).maintOn) return { ...page, status: 503, head: { ...head, robots: 'noindex, nofollow' } };
+  if (th.maintOn) return { ...page, status: 503, head: { ...head, robots: 'noindex, nofollow' } };
   if (route.page === 'author') {
     const a = authors.find((x) => normName(x.name) === normName(route.value || ''));
     if (a) {
@@ -141,7 +144,7 @@ export async function resolvePage(pathname: string, search: string): Promise<Pag
     if (!any) head = { ...head, robots: 'noindex, follow' };
   }
   if (route.page === 'team') head = { ...head, description: `${SITE_NAME} की संपादकीय टीम: रिपोर्टर और संपादक।` };
-  return { ...page, head };
+  return { ...page, head: applySeo(head, route, th, String(settings?.headerFooter?.logoUrl || ''), siteUrl()) };
 }
 
 async function resolveBasePage(pathname: string, search: string): Promise<PageResult> {
@@ -203,14 +206,14 @@ export function liveBlogJsonLd(blog: PublicLiveBlog, base = siteUrl()) {
 
 const day = (iso: string) => (iso && !Number.isNaN(Date.parse(iso)) ? new Date(iso).toISOString() : new Date().toISOString());
 
-export function buildSitemap(articles: PublicArticle[]): string {
+export function buildSitemap(articles: PublicArticle[], categories = true): string {
   const now = new Date().toISOString();
   const urls: Array<{ loc: string; lastmod: string }> = [
     { loc: `${siteUrl()}/`, lastmod: articles[0]?.updatedAt ? day(articles[0].updatedAt) : now },
-    ...CATEGORY_IDS.filter((c) => c !== 'trending').map((c) => ({ loc: `${siteUrl()}/category/${c}`, lastmod: now })),
+    ...(categories ? CATEGORY_IDS : []).filter((c) => c !== 'trending').map((c) => ({ loc: `${siteUrl()}/category/${c}`, lastmod: now })),
     // Only sub-category pages that have articles (empty ones would look thin to search engines).
     ...Object.entries(SUBCATEGORIES).flatMap(([c, subs]) =>
-      subs.filter((s) => articles.some((a) => a.category === c && a.subcategory === s.id)).map((s) => ({ loc: `${siteUrl()}/category/${c}/${s.id}`, lastmod: now }))
+      subs.filter((s) => categories && articles.some((a) => a.category === c && a.subcategory === s.id)).map((s) => ({ loc: `${siteUrl()}/category/${c}/${s.id}`, lastmod: now }))
     ),
     ...['/live', '/epaper', '/archive', '/shorts', '/about', '/team', '/contact', '/submit-news', ...Object.values(POLICY_PATHS)].map((p) => ({
       loc: `${siteUrl()}${p}`,
@@ -225,7 +228,7 @@ export function buildSitemap(articles: PublicArticle[]): string {
   );
 }
 
-export function buildNewsSitemap(articles: PublicArticle[], nowMs = Date.now()): string {
+export function buildNewsSitemap(articles: PublicArticle[], nowMs = Date.now(), name = SITE_NAME): string {
   const cutoff = nowMs - 48 * 3600_000;
   const recent = articles.filter((a) => Date.parse(a.createdAt) >= cutoff).slice(0, 1000);
   return (
@@ -235,7 +238,7 @@ export function buildNewsSitemap(articles: PublicArticle[], nowMs = Date.now()):
       .map(
         (a) =>
           `  <url><loc>${escapeXml(`${siteUrl()}/article/${encodeURIComponent(a.id)}`)}</loc><news:news>` +
-          `<news:publication><news:name>${escapeXml(SITE_NAME)}</news:name><news:language>hi</news:language></news:publication>` +
+          `<news:publication><news:name>${escapeXml(name)}</news:name><news:language>hi</news:language></news:publication>` +
           `<news:publication_date>${day(a.createdAt)}</news:publication_date><news:title>${escapeXml(a.title)}</news:title>` +
           `</news:news></url>`
       )
@@ -244,8 +247,8 @@ export function buildNewsSitemap(articles: PublicArticle[], nowMs = Date.now()):
   );
 }
 
-export function buildRss(articles: PublicArticle[]): string {
-  const items = articles.slice(0, 50).map((a) => {
+export function buildRss(articles: PublicArticle[], count = 50): string {
+  const items = articles.slice(0, count).map((a) => {
     const link = `${siteUrl()}/article/${encodeURIComponent(a.id)}`;
     return (
       `    <item>\n      <title>${escapeXml(a.title)}</title>\n      <link>${escapeXml(link)}</link>\n` +
@@ -265,8 +268,10 @@ export function buildRss(articles: PublicArticle[]): string {
   );
 }
 
-export const buildRobots = () =>
-  `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /login\nDisallow: /search\nDisallow: /api/\n\n` +
+export const buildRobots = (hide = false) =>
+  hide
+    ? `User-agent: *\nDisallow: /\n`
+    : `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /login\nDisallow: /search\nDisallow: /api/\n\n` +
   `Sitemap: ${siteUrl()}/sitemap.xml\nSitemap: ${siteUrl()}/news-sitemap.xml\n`;
 
 export function registerSeoRoutes(app: Express) {
@@ -275,11 +280,14 @@ export function registerSeoRoutes(app: Express) {
     res.setHeader('Cache-Control', `public, max-age=${maxAge}`);
     res.status(200).send(body);
   };
-  app.get('/sitemap.xml', async (_req: Request, res: Response) => xml(res, buildSitemap(await listPublishedArticles()), 1800));
-  app.get('/news-sitemap.xml', async (_req: Request, res: Response) => xml(res, buildNewsSitemap(await listPublishedArticles(100)), 600));
-  app.get('/rss.xml', async (_req: Request, res: Response) => xml(res, buildRss(await listPublishedArticles(100)), 900));
-  app.get('/robots.txt', (_req: Request, res: Response) => {
+  const theme = async () => themeOf((await getPublicSettings()) as any);
+  app.get('/sitemap.xml', async (_req: Request, res: Response) => xml(res, buildSitemap(await listPublishedArticles(), (await theme()).sitemapCats !== false), 1800));
+  app.get('/news-sitemap.xml', async (_req: Request, res: Response) =>
+    xml(res, buildNewsSitemap(await listPublishedArticles(100), Date.now(), String((await theme()).seoNewsName || '') || SITE_NAME), 600)
+  );
+  app.get('/rss.xml', async (_req: Request, res: Response) => xml(res, buildRss(await listPublishedArticles(100), Number((await theme()).rssCount) || 50), 900));
+  app.get('/robots.txt', async (_req: Request, res: Response) => {
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-    res.send(buildRobots());
+    res.send(buildRobots((await theme()).seoHide === true));
   });
 }
