@@ -5182,3 +5182,106 @@ button.kd-stat:hover {
     background: var(--kd-surface-2);
   }
 }
+
+/* Settings → Notices: announcement bar, cookie notice, maintenance page. */
+.kd-ann {
+  background: var(--kd-brand);
+  color: #fff;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.kd-ann--dark {
+  background: var(--kd-ink);
+}
+.kd-ann--yellow {
+  background: #ffe58a;
+  color: var(--kd-ink);
+}
+.kd-ann__in {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 40px;
+  padding-block: 6px;
+  text-align: center;
+}
+.kd-ann a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+}
+.kd-ann__x {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.kd-ann__x:focus-visible {
+  outline: 2px solid currentColor;
+}
+.kd-cookie {
+  position: fixed;
+  z-index: 60;
+  bottom: 0;
+  inset-inline: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  background: var(--kd-surface, #fff);
+  border-top: 1px solid var(--kd-line);
+  box-shadow: 0 -4px 16px rgb(0 0 0 / 8%);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.kd-cookie p {
+  margin: 0;
+}
+.kd-cookie--left {
+  inset-inline: 16px auto;
+  bottom: 16px;
+  max-width: 360px;
+  border: 1px solid var(--kd-line);
+  border-radius: 8px;
+  justify-content: flex-start;
+}
+@media (max-width: 767px) {
+  .kd-cookie {
+    bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+  .kd-cookie--left {
+    inset-inline: 8px;
+    max-width: none;
+  }
+}
+.kd-maint {
+  display: grid;
+  place-content: center;
+  gap: 16px;
+  min-height: 100vh;
+  padding: 24px;
+  text-align: center;
+}
+.kd-maint h1 {
+  max-width: 32ch;
+  margin: 0 auto;
+  font-size: 24px;
+  line-height: 1.5;
+}
+.kd-maint__logo {
+  max-height: 56px;
+  margin: 0 auto;
+}
+.kd-maint__name {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+}

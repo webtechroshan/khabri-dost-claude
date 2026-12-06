@@ -5,7 +5,7 @@ import type { PortalSettings } from '../types/news';
  * One list drives both the admin form and the resolver, so a stored value is always clamped to what the form allows.
  * See docs/SETTINGS_MAP.md.
  */
-export type ThemeTab = 'header' | 'homepage' | 'sidebar' | 'listings' | 'design' | 'article' | 'footer';
+export type ThemeTab = 'notices' | 'header' | 'homepage' | 'sidebar' | 'listings' | 'design' | 'article' | 'footer';
 
 type Base = { key: string; tab: ThemeTab; group: string; label: string; help?: string };
 export type ThemeField =
@@ -29,6 +29,18 @@ const s = (tab: ThemeTab, group: string, key: string, label: string, def: string
 const t = (tab: ThemeTab, group: string, key: string, label: string, def: string, max: number, help?: string): ThemeField => ({ tab, group, key, label, type: 'text', def, max, help });
 
 export const THEME_FIELDS: ThemeField[] = [
+  // Notices
+  b('notices', 'Announcement bar', 'annOn', 'Show a thin bar above the header', false),
+  t('notices', 'Announcement bar', 'annText', 'Text', '', 120, 'For example “चुनाव नतीजे लाइव”. The bar stays hidden while this is empty.'),
+  t('notices', 'Announcement bar', 'annLink', 'Link (optional)', '', 300, 'A page on this site (/…) or https://…'),
+  s('notices', 'Announcement bar', 'annColor', 'Colour', 'brand', [['brand', 'Brand colour'], ['dark', 'Dark'], ['yellow', 'Yellow']]),
+  b('notices', 'Announcement bar', 'annClose', 'Readers can close it (it comes back when the text changes)'),
+  b('notices', 'Announcement bar', 'annHomeOnly', 'Homepage only', false),
+  b('notices', 'Cookie notice', 'cookieOn', 'Show a cookie notice until the reader accepts', false),
+  t('notices', 'Cookie notice', 'cookieText', 'Text', 'यह साइट कुकीज़ का इस्तेमाल करती है, ताकि साइट ठीक चले और विज्ञापन दिखाए जा सकें।', 200),
+  s('notices', 'Cookie notice', 'cookiePos', 'Position', 'bottom', [['bottom', 'Full-width bar at the bottom'], ['left', 'Small box, bottom left']], 'Links to Policy pages → Cookie policy when that page has text.'),
+  b('notices', 'Maintenance mode', 'maintOn', 'Readers see a “back soon” page; signed-in staff see the site as normal', false, 'Readers see it at once. Within 10 minutes Google is also told the site is down for a short while (status 503), so rankings are kept.'),
+  t('notices', 'Maintenance mode', 'maintText', 'Message', 'साइट पर काम चल रहा है। हम जल्द लौटेंगे।', 300),
   // Header
   b('header', 'Top strip (desktop)', 'showDate', "Today's date"),
   b('header', 'Top strip (desktop)', 'headerSocial', 'Social icons (from Social links)'),
@@ -44,6 +56,7 @@ export const THEME_FIELDS: ThemeField[] = [
   b('homepage', 'Top slider', 'sliderAuto', 'Moves to the next story by itself'),
   n('homepage', 'Top slider', 'sliderSeconds', 'Seconds per story (3–15)', 6, 3, 15),
   n('homepage', 'Top slider', 'briefCount', 'Headlines in the “संक्षेप में” list (5–15)', 10, 5, 15),
+  n('homepage', 'Popup timing', 'popupScroll', 'Open the homepage popup after scrolling (% of the page)', 0, 0, 90, '0 = use the delay in seconds set under Homepage popup.'),
   n('homepage', 'More', 'categoryBlocks', 'Category blocks (3–9)', 9, 3, 9, 'In navigation order; categories with no stories are skipped.'),
   n('homepage', 'More', 'feedStep', 'Stories added by each “और देखें” tap (3–12)', 6, 3, 12),
   s('homepage', 'More', 'homeMaxAgeDays', 'Stories on the homepage', '0', [['0', 'Any age'], ['7', 'Last 7 days'], ['30', 'Last 30 days'], ['90', 'Last 90 days']], 'Older stories stay on category pages and in search.'),

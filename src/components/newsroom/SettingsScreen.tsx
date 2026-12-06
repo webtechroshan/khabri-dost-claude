@@ -11,9 +11,10 @@ import { DEFAULT_ARTICLE_META_SETTINGS, DEFAULT_POPUP_CONFIG } from '../../data/
 import { POPUP_KICKERS } from '../../utils/readerTools';
 import { TRENDING_STYLES, trendingSettings } from '../../utils/homeSections';
 
-type Section = 'branding' | 'header' | 'navigation' | 'homepage' | 'sidebar' | 'listings' | 'design' | 'article' | 'footer' | 'contact' | 'social' | 'policies' | 'epaper';
+type Section = 'branding' | 'notices' | 'header' | 'navigation' | 'homepage' | 'sidebar' | 'listings' | 'design' | 'article' | 'footer' | 'contact' | 'social' | 'policies' | 'epaper';
 const SECTIONS: Array<{ id: Section; label: string }> = [
   { id: 'branding', label: 'Branding' },
+  { id: 'notices', label: 'Notices' },
   { id: 'header', label: 'Header' },
   { id: 'navigation', label: 'Navigation' },
   { id: 'homepage', label: 'Homepage' },
@@ -26,7 +27,7 @@ const SECTIONS: Array<{ id: Section; label: string }> = [
   { id: 'social', label: 'Social links' },
   { id: 'policies', label: 'Policy pages' },
 ];
-const THEME_ONLY: Section[] = ['header', 'sidebar', 'listings', 'design', 'footer'];
+const THEME_ONLY: Section[] = ['notices', 'header', 'sidebar', 'listings', 'design', 'footer'];
 
 const POLICY_FIELDS: Array<{ key: string; label: string }> = [
   { key: 'editorialEthics', label: 'Editorial policy' },

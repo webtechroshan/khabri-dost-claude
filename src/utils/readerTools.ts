@@ -29,7 +29,7 @@ export function speechChunks(text: string, max = 220): string[] {
 /** A Hindi voice if the device has one; without it the "सुनें" button stays hidden. */
 export const hindiVoice = (voices: Array<Pick<SpeechSynthesisVoice, 'lang'>>) => voices.find((v) => /^hi([-_]|$)/i.test(v.lang));
 
-const safeLink = (u?: string) => !!u && /^(https:\/\/|\/(?!\/))/.test(u.trim());
+export const safeLink = (u?: string) => !!u && /^(https:\/\/|\/(?!\/))/.test(u.trim());
 
 /** The homepage popup to show, or null: needs to be on, have a title, and use only https or on-site links. */
 export function popupToShow(cfg?: Partial<PortalPopupConfig> | null): PortalPopupConfig | null {

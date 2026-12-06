@@ -13,6 +13,7 @@ import { NotFoundView } from './components/NotFoundView';
 import { useDocumentHead } from './hooks/useDocumentHead';
 import { SiteHeader } from './components/site/SiteHeader';
 import { SiteFooter } from './components/site/SiteFooter';
+import { AnnouncementBar, CookieNotice, MaintenancePage } from './components/site/Notices';
 import { ShortsView } from './components/site/Media';
 import { AdPlacement, StickyAdDock, adKind } from './components/site/AdPlacement';
 const TeamPage = lazy(() => import('./components/site/TeamPage').then((m) => ({ default: m.TeamPage })));
@@ -472,8 +473,49 @@ function NewsPortalMain() {
     return { breaking: breaking.length > 0, items: [...breaking, ...rest].slice(0, 6), trending };
   }, [articles]);
 
+  const staffLoginModal = showStaffLogin && (
+        <StaffLoginModal
+          isOpen={showStaffLogin}
+          onClose={() => {
+            setShowStaffLogin(false);
+            if (
+              window.location.hash.toLowerCase().includes('login') ||
+              window.location.hash.toLowerCase().includes('staff') ||
+              window.location.hash.toLowerCase().includes('admin') ||
+              window.location.pathname.toLowerCase().includes('/login')
+            ) {
+              window.history.replaceState(null, '', '/');
+            }
+          }}
+          onLoginSuccess={() => {
+            setShowStaffLogin(false);
+            if (
+              window.location.hash.toLowerCase().includes('login') ||
+              window.location.hash.toLowerCase().includes('staff') ||
+              window.location.hash.toLowerCase().includes('admin') ||
+              window.location.pathname.toLowerCase().includes('/login')
+            ) {
+              window.history.replaceState(null, '', '/');
+            }
+            setShowAdminBackend(true);
+          }}
+        />
+      );
+
+  // Settings → Notices → Maintenance mode: readers get a "back soon" page; staff (and the sign-in box) still work.
+  if (theme.maintOn && !authLoading && !isStaff) {
+    const hf = portalSettings.headerFooter;
+    return (
+      <div className="kd-app">
+        <MaintenancePage th={theme} name={hf?.siteTitleHindi || 'खबरी दोस्त'} logoUrl={hf?.logoUrl} />
+        {staffLoginModal}
+      </div>
+    );
+  }
+
   return (
     <div className="kd-app">
+      <AnnouncementBar th={theme} isHome={currentView === 'home' && !searchQuery} />
       {/* 1. Primary Header */}
       <SiteHeader
         settings={portalSettings}
@@ -684,40 +726,13 @@ function NewsPortalMain() {
         />
       )}
 
-      {/* Staff Login Modal */}
-      {showStaffLogin && (
-        <StaffLoginModal
-          isOpen={showStaffLogin}
-          onClose={() => {
-            setShowStaffLogin(false);
-            if (
-              window.location.hash.toLowerCase().includes('login') ||
-              window.location.hash.toLowerCase().includes('staff') ||
-              window.location.hash.toLowerCase().includes('admin') ||
-              window.location.pathname.toLowerCase().includes('/login')
-            ) {
-              window.history.replaceState(null, '', '/');
-            }
-          }}
-          onLoginSuccess={() => {
-            setShowStaffLogin(false);
-            if (
-              window.location.hash.toLowerCase().includes('login') ||
-              window.location.hash.toLowerCase().includes('staff') ||
-              window.location.hash.toLowerCase().includes('admin') ||
-              window.location.pathname.toLowerCase().includes('/login')
-            ) {
-              window.history.replaceState(null, '', '/');
-            }
-            setShowAdminBackend(true);
-          }}
-        />
-      )}
+      {staffLoginModal}
 
       {/* Footer */}
       </Suspense>
 
       <SiteFooter settings={portalSettings} categories={navCategories} />
+      <CookieNotice th={theme} hasPolicy={!!portalSettings.headerFooter?.legalPolicies?.cookiePolicy?.trim()} />
       <StickyAdDock slot={portalSettings.sidebarAdsConfig?.stickySlot} adsenseClient={portalSettings.googleServices?.adsenseClientId} />
       <Suspense fallback={null}>
 

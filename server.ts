@@ -69,6 +69,7 @@ async function sendPage(req: Request, res: Response, template: string) {
     res.redirect(301, page.redirect);
     return;
   }
+  if (page.status === 503) res.set('Retry-After', '3600');
   const nonce = res.locals.cspNonce as string | undefined;
   const html = injectHead(template, renderHead(page.head));
   res

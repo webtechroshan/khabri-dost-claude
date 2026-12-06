@@ -37,6 +37,17 @@ describe('themeOf', () => {
   });
 });
 
+describe('notices', () => {
+  it('are all off by default and keep their values in range', () => {
+    const th = themeOf({ themeOptions: { annText: '  लाइव  ', annColor: 'pink', popupScroll: 500, cookiePos: 'left' } });
+    expect([th.annOn, th.cookieOn, th.maintOn]).toEqual([false, false, false]);
+    expect(th.annText).toBe('लाइव');
+    expect(th.annColor).toBe('brand');
+    expect(th.popupScroll).toBe(90);
+    expect(th.cookiePos).toBe('left');
+  });
+});
+
 describe('text helpers', () => {
   it('reading time is at least a minute', () => {
     expect(readingMinutes('<p>एक दो</p>')).toBe(1);

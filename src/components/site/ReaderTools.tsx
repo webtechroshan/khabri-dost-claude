@@ -96,7 +96,7 @@ export const ListenButton: React.FC<{ title: string; html: string }> = ({ title,
 };
 
 /** Homepage popup set in Newsroom → Settings → Homepage. Off by default; once per browser session unless set otherwise. */
-export const HomePopup: React.FC<{ config?: Partial<PortalPopupConfig> }> = ({ config }) => {
+export const HomePopup: React.FC<{ config?: Partial<PortalPopupConfig>; scrollPct?: number }> = ({ config, scrollPct = 0 }) => {
   const cfg = popupToShow(config);
   const ref = useRef<HTMLDialogElement>(null);
   const key = cfg ? `kd-popup:${cfg.title}` : '';
@@ -104,12 +104,26 @@ export const HomePopup: React.FC<{ config?: Partial<PortalPopupConfig> }> = ({ c
   useEffect(() => {
     if (!cfg) return;
     if (cfg.showFrequency === 'once_session' && sessionStorage.getItem(key)) return;
-    const t = window.setTimeout(() => {
+    const open = () => {
+      if (ref.current?.open) return;
       ref.current?.showModal();
       if (cfg.showFrequency === 'once_session') sessionStorage.setItem(key, '1');
-    }, cfg.delaySeconds * 1000);
+    };
+    if (scrollPct > 0) {
+      // Settings → Homepage → Popup timing: open once the reader has scrolled this far down the page.
+      const onScroll = () => {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        if (max > 0 && (window.scrollY / max) * 100 >= scrollPct) {
+          window.removeEventListener('scroll', onScroll);
+          open();
+        }
+      };
+      window.addEventListener('scroll', onScroll, { passive: true });
+      return () => window.removeEventListener('scroll', onScroll);
+    }
+    const t = window.setTimeout(open, cfg.delaySeconds * 1000);
     return () => window.clearTimeout(t);
-  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [key, scrollPct]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!cfg) return null;
   const close = () => ref.current?.close();

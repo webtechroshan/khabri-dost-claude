@@ -9,6 +9,7 @@ import { headFor as sharedHeadFor, SITE_NAME, SITE_NAME_EN, CATEGORY_LABELS, DEF
 import { siteUrl } from './config';
 import { listPublishedArticles, getPublishedArticle, listLiveBlogs, listAuthors, getPublicSettings, type PublicArticle, type PublicLiveBlog, type PublicAuthor } from './content';
 import { organizationPolicyLinks } from '../src/utils/policies';
+import { themeOf } from '../src/utils/themeOptions';
 
 export const escapeHtml = (s: string) =>
   String(s ?? '')
@@ -120,6 +121,8 @@ export async function resolvePage(pathname: string, search: string): Promise<Pag
   const [settings, authors] = await Promise.all([getPublicSettings(), listAuthors()]);
   const route = parseRoute(pathname, search);
   let head = { ...page.head, structured: enrichStructured(page.head.structured, settings, authors) };
+  // Maintenance mode: tell crawlers the site is down for a short while, so nothing is dropped from the index.
+  if (themeOf(settings as any).maintOn) return { ...page, status: 503, head: { ...head, robots: 'noindex, nofollow' } };
   if (route.page === 'author') {
     const a = authors.find((x) => normName(x.name) === normName(route.value || ''));
     if (a) {

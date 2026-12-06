@@ -314,7 +314,7 @@ export const HomeView: React.FC<Props> = ({ articles, filtered, categories, cate
       <Spotlight slides={slides} stack={stack} briefs={briefs} onOpen={onOpen} autoPlay={!!th.sliderAuto} seconds={Number(th.sliderSeconds)} />
       <TrendingSection items={trending} style={trend.style} title={trend.title} onOpen={onOpen} />
       {on('states') && <StatesBar articles={home} />}
-      <HomePopup config={settings.popupConfig} />
+      <HomePopup config={settings.popupConfig} scrollPct={Number(th.popupScroll)} />
 
       <div className="kd-layout" style={{ marginTop: 32 }}>
         <div className="kd-main-col">
