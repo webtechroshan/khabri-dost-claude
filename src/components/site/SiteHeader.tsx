@@ -336,6 +336,8 @@ const MenuDrawer: React.FC<{
     };
   }, [onClose]);
 
+  // Accordion: one category's sub-sections open at a time.
+  const [openCat, setOpenCat] = useState<string | null>(null);
   // Any link inside closes the menu (navigation is handled by the app).
   const onClick = (e: React.MouseEvent) => {
     if ((e.target as Element).closest('a')) onClose();
@@ -383,23 +385,38 @@ const MenuDrawer: React.FC<{
           <ul className="kd-drawer__list">
             {categories.map((c) => (
               <li key={c.id}>
-                <a href={categoryHref(c.id)}>{c.label}</a>
-                {subcategoriesOf(c.id).length > 0 && (
-                  <details className="kd-drawer__more">
-                    <summary>सभी {c.label}</summary>
-                    <ul className="kd-drawer__sub">
-                      {subcategoriesOf(c.id).map((s) => (
-                        <li key={s.id}>
-                          <a href={`${categoryHref(c.id)}/${s.id}`}>{s.label}</a>
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
+                <div className="kd-drawer__row">
+                  <a href={categoryHref(c.id)}>{c.label}</a>
+                  {subcategoriesOf(c.id).length > 0 && (
+                    <button
+                      type="button"
+                      className="kd-drawer__toggle"
+                      aria-expanded={openCat === c.id}
+                      aria-controls={`dsub-${c.id}`}
+                      aria-label={`${c.label}: उप-श्रेणियाँ`}
+                      onClick={() => setOpenCat((o) => (o === c.id ? null : c.id))}
+                    >
+                      <ChevronDown size={18} aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+                {subcategoriesOf(c.id).length > 0 && openCat === c.id && (
+                  <ul className="kd-drawer__sub" id={`dsub-${c.id}`}>
+                    {subcategoriesOf(c.id).map((s) => (
+                      <li key={s.id}>
+                        <a href={`${categoryHref(c.id)}/${s.id}`}>{s.label}</a>
+                      </li>
+                    ))}
+                  </ul>
                 )}
               </li>
             ))}
           </ul>
-          <h2 className="kd-drawer__title">जानकारी</h2>
+          <details className="kd-drawer__acc">
+          <summary>
+            <h2 className="kd-drawer__title">जानकारी</h2>
+            <ChevronDown size={18} aria-hidden="true" />
+          </summary>
           <ul className="kd-drawer__list kd-drawer__list--info">
             <li>
               <a href="/about">हमारे बारे में</a>
@@ -414,6 +431,7 @@ const MenuDrawer: React.FC<{
               <a href={POLICY_PATHS.corrections}>सुधार नीति</a>
             </li>
           </ul>
+          </details>
           {socials.length > 0 && (
             <>
               <h2 className="kd-drawer__title">हमें फ़ॉलो करें</h2>

@@ -557,6 +557,12 @@ export interface ArticleMetaSettings {
   showAuthorAvatar: boolean;
   showAuthorName: boolean;
   showAuthorRole: boolean;
+  /** Text before the author's name, e.g. "Edited By:" or "लेखक:". Empty shows the name alone. */
+  showPublisher?: boolean;
+  bylineLabel?: string;
+  /** Language of the date labels and format: "प्रकाशित: 6 दिसंबर 2026, 8:03 pm IST" or "Published on: Dec 06, 2026 8:03 PM IST". */
+  metaLanguage?: 'hi' | 'en';
+  showUpdatedDate?: boolean;
   showAuthorBox?: boolean; // Control whether bottom author biographical card is shown after article content
   showPublishDate: boolean;
   showRelativeTime: boolean;
@@ -576,6 +582,7 @@ export interface ArticleMetaSettings {
     telegram: boolean;
     twitter: boolean;
     facebook: boolean;
+    linkedin?: boolean;
     copyLink: boolean;
   };
 }

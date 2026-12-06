@@ -1440,6 +1440,52 @@ a.kd-kicker:hover {
   padding: 0;
   list-style: none;
 }
+/* Category row: link + chevron that opens its sub-sections (accordion) */
+.kd-drawer__row {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--kd-line);
+}
+.kd-drawer__list .kd-drawer__row > a {
+  flex: 1;
+  border-bottom: 0;
+}
+.kd-drawer__toggle {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--kd-ink-3);
+  cursor: pointer;
+}
+.kd-drawer__toggle svg {
+  transition: transform 0.15s;
+}
+.kd-drawer__toggle[aria-expanded='true'] {
+  color: var(--kd-brand-ink);
+}
+.kd-drawer__toggle[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.kd-drawer__list > li > .kd-drawer__sub {
+  margin: 10px 0 12px;
+}
+.kd-drawer__acc > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  list-style: none;
+  cursor: pointer;
+  color: var(--kd-ink-3);
+}
+.kd-drawer__acc > summary::-webkit-details-marker {
+  display: none;
+}
+.kd-drawer__acc[open] > summary svg {
+  transform: rotate(180deg);
+}
 .kd-drawer__more summary {
   display: flex;
   align-items: center;
@@ -3691,10 +3737,130 @@ button.kd-stat:hover {
   border-left: 1px solid var(--kd-line-2);
   border-radius: 0;
 }
-.kd-meta__views {
+/* Byline meta: "Published on: … | Updated on: … | 📍 place | 👁 1,234" */
+.kd-byline__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 0;
+}
+.kd-byline__meta > span {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
+}
+.kd-byline__meta > span + span::before {
+  content: '|';
+  margin: 0 8px;
+  color: var(--kd-line-2);
+}
+.kd-byline__label {
+  color: var(--kd-ink-2);
+  font-weight: 600;
+}
+.kd-byline .kd-byline__name {
+  gap: 4px;
+  font-size: 14px;
+}
+.kd-byline__name a {
+  color: var(--kd-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.kd-byline__logo {
+  object-fit: contain;
+  background: #fff;
+  border: 1px solid var(--kd-line);
+}
+.kd-byline .kd-byline__meta {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  line-height: 1.7;
+}
+/* One flowing line on every width: items wrap as whole words, not as columns */
+.kd-byline .kd-byline__meta > span {
+  display: inline;
+}
+.kd-byline .kd-byline__meta svg {
+  display: inline-block;
+  vertical-align: -2px;
+}
+.kd-byline .kd-byline__meta > span:has(svg) {
+  white-space: nowrap;
+}
+.kd-byline .kd-byline__meta time {
+  white-space: nowrap;
+}
+.kd-byline .kd-byline__meta > span + span::before {
+  margin: 0 6px;
+}
+@media (max-width: 599px) {
+  .kd-sharemenu > summary {
+    padding: 0 4px;
+  }
+  .kd-sharemenu > summary > span:first-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+}
+.kd-article .kd-byline {
+  flex-wrap: wrap;
+  align-items: flex-start;
+  margin-top: 12px;
+  padding-top: 0;
+  border-top: 0;
+}
+/* Single share pill; menu opens below it */
+.kd-sharemenu {
+  position: relative;
+  flex: none;
+}
+.kd-sharemenu > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 4px 0 14px;
+  border: 1px solid var(--kd-line-2);
+  border-radius: 999px;
+  background: #fff;
+  font: 600 13px/1 var(--kd-font);
+  cursor: pointer;
+  list-style: none;
+}
+.kd-sharemenu > summary::-webkit-details-marker {
+  display: none;
+}
+.kd-sharemenu__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--kd-ink-2);
+  color: #fff;
+}
+.kd-sharemenu__pop {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 30;
+  width: max-content;
+  max-width: min(320px, 90vw);
+  padding: 10px;
+  border: 1px solid var(--kd-line);
+  border-radius: var(--kd-r3);
+  background: #fff;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+}
+.kd-sharemenu .kd-share {
+  display: flex;
+  margin: 0;
 }
 .kd-sizer button:disabled {
   color: var(--kd-ink-3);

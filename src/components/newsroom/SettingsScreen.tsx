@@ -3,16 +3,17 @@ import React, { useState } from 'react';
 import { useNewsroom, PageHead, Field, Denied } from './context';
 import { CATEGORY_IDS } from '../../utils/routes';
 import { CATEGORY_LABELS } from '../../utils/head';
-import type { HeaderFooterSettings, PortalPopupConfig, PortalSettings, TrendingSectionConfig } from '../../types/news';
-import { DEFAULT_POPUP_CONFIG } from '../../data/portalDefaults';
+import type { ArticleMetaSettings, HeaderFooterSettings, PortalPopupConfig, PortalSettings, TrendingSectionConfig } from '../../types/news';
+import { DEFAULT_ARTICLE_META_SETTINGS, DEFAULT_POPUP_CONFIG } from '../../data/portalDefaults';
 import { POPUP_KICKERS } from '../../utils/readerTools';
 import { TRENDING_STYLES, trendingSettings } from '../../utils/homeSections';
 
-type Section = 'branding' | 'navigation' | 'homepage' | 'contact' | 'social' | 'policies' | 'epaper';
+type Section = 'branding' | 'navigation' | 'homepage' | 'article' | 'contact' | 'social' | 'policies' | 'epaper';
 const SECTIONS: Array<{ id: Section; label: string }> = [
   { id: 'branding', label: 'Branding' },
   { id: 'navigation', label: 'Navigation' },
   { id: 'homepage', label: 'Homepage' },
+  { id: 'article', label: 'Article page' },
   { id: 'contact', label: 'Contact & legal' },
   { id: 'social', label: 'Social links' },
   { id: 'policies', label: 'Policy pages' },
@@ -41,6 +42,16 @@ const SOCIAL_FIELDS: Array<{ key: string; label: string }> = [
   { key: 'googleNews', label: 'Google News' },
 ];
 
+type MetaFlag = { [K in keyof ArticleMetaSettings]-?: ArticleMetaSettings[K] extends boolean | undefined ? K : never }[keyof ArticleMetaSettings];
+// Only switches the article page actually reads (ArticleView); others in the type are unused.
+const META_GROUPS: Array<{ title: string; items: Array<[MetaFlag, string]> }> = [
+  { title: 'Byline', items: [['showPublisher', 'Site name (and favicon) before the writer'], ['showAuthorAvatar', 'Writer photo (when there is no favicon)'], ['showAuthorName', 'Writer name'], ['showAuthorRole', 'Writer role (e.g. संवाददाता)']] },
+  { title: 'Date and stats line', items: [['showPublishDate', 'Published date and time'], ['showUpdatedDate', 'Show “Updated on” instead when the story was edited 5+ minutes after publishing'], ['showLocationBadge', 'Place'], ['showViewsCount', 'Views (eye icon + number)']] },
+  { title: 'Reader tools', items: [['showFontSizeControl', 'Text size A− / A+'], ['showPdfButton', 'Print / PDF'], ['showListenButton', 'सुनें (read aloud)']] },
+  { title: 'Sharing and writer box', items: [['showSocialIcons', 'Share button (opens WhatsApp, Facebook, X…)'], ['showNativeShare', 'Phone “Share” button'], ['showAuthorBox', 'About-the-writer box below the story']] },
+];
+const META_PLATFORMS: Array<[keyof ArticleMetaSettings['platforms'], string]> = [['whatsapp', 'WhatsApp'], ['facebook', 'Facebook'], ['twitter', 'X'], ['telegram', 'Telegram'], ['linkedin', 'LinkedIn'], ['copyLink', 'Copy link']];
+
 /** "a, #b , a" → ["a", "b"]: trimmed, no "#", no duplicates, at most 12 tags of 40 characters. */
 export const topicList = (text: string) =>
   Array.from(new Set(text.split(/[,،\n]/).map((t) => t.trim().replace(/^#+/, '').slice(0, 40)).filter(Boolean))).slice(0, 12);
@@ -54,6 +65,8 @@ export const SettingsScreen: React.FC<{ initialSection?: string }> = ({ initialS
   const [trend, setTrend] = useState<Partial<TrendingSectionConfig>>(() => ({ ...settings.trendingConfig }));
   const [popup, setPopup] = useState<PortalPopupConfig>(() => ({ ...DEFAULT_POPUP_CONFIG, ...settings.popupConfig }));
   const pop = (patch: Partial<PortalPopupConfig>) => (setPopup((p) => ({ ...p, ...patch })), setDirty(true));
+  const [meta, setMeta] = useState<ArticleMetaSettings>(() => ({ ...DEFAULT_ARTICLE_META_SETTINGS, ...settings.articleMetaSettings, platforms: { ...DEFAULT_ARTICLE_META_SETTINGS.platforms, ...settings.articleMetaSettings?.platforms } }));
+  const mt = (patch: Partial<ArticleMetaSettings>) => (setMeta((m) => ({ ...m, ...patch })), setDirty(true));
   const [policy, setPolicy] = useState('editorialEthics');
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -98,7 +111,7 @@ export const SettingsScreen: React.FC<{ initialSection?: string }> = ({ initialS
     }
     setSaving(true);
     try {
-      await saveSettings({ headerFooter: hf, trendingTopics: topicList(topics), trendingConfig: trend, popupConfig: popup } as Partial<PortalSettings>);
+      await saveSettings({ headerFooter: hf, trendingTopics: topicList(topics), trendingConfig: trend, popupConfig: popup, articleMetaSettings: { ...meta, bylineLabel: (meta.bylineLabel || '').trim().slice(0, 24) } } as Partial<PortalSettings>);
       setDirty(false);
       notify('Settings saved. The public site updates right away.');
     } catch {
@@ -227,6 +240,43 @@ export const SettingsScreen: React.FC<{ initialSection?: string }> = ({ initialS
               placeholder="बजट, चुनाव, मौसम"
             />
           </Field>
+        </section>
+      )}
+
+      {section === 'article' && (
+        <section className="kd-panel kd-form kd-form--2" aria-labelledby="s-meta-h">
+          <h2 id="s-meta-h" className="kd-span">
+            What every story page shows
+          </h2>
+          <Field label="Label before the writer's name" id="s-meta-label" help="Optional, e.g. “Edited By:” or “रिपोर्ट:”. Leave empty for the name alone.">
+            <input id="s-meta-label" className="kd-input kd-input--hi" value={meta.bylineLabel || ''} onChange={(e) => mt({ bylineLabel: e.target.value })} maxLength={24} placeholder="Edited By:" />
+          </Field>
+          <Field label="Date format" id="s-meta-lang">
+            <select id="s-meta-lang" className="kd-select" value={meta.metaLanguage || 'hi'} onChange={(e) => mt({ metaLanguage: e.target.value as 'hi' | 'en' })}>
+              <option value="hi">प्रकाशित: 6 दिसंबर 2026, 8:03 pm IST</option>
+              <option value="en">Published on: Dec 06, 2026 8:03 PM IST</option>
+            </select>
+          </Field>
+          {META_GROUPS.map((g) => (
+            <fieldset key={g.title} className="kd-span kd-fieldset">
+              <legend>{g.title}</legend>
+              {g.items.map(([k, label]) => (
+                <label key={k} className="kd-check">
+                  <input type="checkbox" checked={meta[k] !== false} onChange={(e) => mt({ [k]: e.target.checked } as Partial<ArticleMetaSettings>)} />
+                  <span>{label}</span>
+                </label>
+              ))}
+            </fieldset>
+          ))}
+          <fieldset className="kd-span kd-fieldset" disabled={meta.showSocialIcons === false}>
+            <legend>Share buttons to show</legend>
+            {META_PLATFORMS.map(([k, label]) => (
+              <label key={k} className="kd-check">
+                <input type="checkbox" checked={meta.platforms[k] !== false} onChange={(e) => mt({ platforms: { ...meta.platforms, [k]: e.target.checked } })} />
+                <span>{label}</span>
+              </label>
+            ))}
+          </fieldset>
         </section>
       )}
 

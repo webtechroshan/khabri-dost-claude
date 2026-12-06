@@ -1,7 +1,8 @@
 import { subLabel } from '../../utils/subcategories';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Share2, Link2, Check, Mail, Printer, ChevronLeft, ChevronRight, MapPin, Eye, ArrowLeft, Camera } from 'lucide-react';
-import type { NewsArticle, PortalSettings } from '../../types/news';
+import type { ArticleMetaSettings, NewsArticle, PortalSettings } from '../../types/news';
+import { DEFAULT_ARTICLE_META_SETTINGS } from '../../data/portalDefaults';
 import { splitArticleContent, renderArticleBlock } from '../../utils/articleContentParser';
 import { getAuthorPhoto } from '../../data/seedNews';
 import { incrementArticleViews } from '../../services/newsService';
@@ -15,7 +16,7 @@ const SHARE_LOGO: Record<string, string> = { whatsapp: 'whatsappChannel', facebo
 import { SidebarWidgets } from './Widgets';
 import { AdPlacement, adKind } from './AdPlacement';
 import { ListenButton } from './ReaderTools';
-import { articleHref, authorHref, categoryHref, categoryLabel, fullDate, tagHref } from './format';
+import { articleHref, authorHref, categoryHref, categoryLabel, fullDate, metaDate, tagHref } from './format';
 
 interface Props {
   article: NewsArticle;
@@ -39,7 +40,7 @@ type Scale = (typeof SCALES)[number];
 
 const viewed = new Set<string>();
 
-const ShareButtons: React.FC<{ url: string; title: string; compact?: boolean }> = ({ url, title, compact }) => {
+const ShareButtons: React.FC<{ url: string; title: string; compact?: boolean; meta: ArticleMetaSettings }> = ({ url, title, compact, meta }) => {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try {
@@ -59,7 +60,7 @@ const ShareButtons: React.FC<{ url: string; title: string; compact?: boolean }> 
   };
   return (
     <div className={compact ? 'kd-sharebar__row' : 'kd-share'} aria-label="शेयर करें" role="group">
-      {SHARE_TARGETS.filter((s) => !compact || s.id !== 'linkedin').map((s) => (
+      {SHARE_TARGETS.filter((s) => (!compact || s.id !== 'linkedin') && (meta.platforms as Record<string, boolean | undefined>)[s.id] !== false).map((s) => (
         <a key={s.id} className={`kd-share__btn kd-share__btn--${s.id}`} href={s.url(url, title)} target="_blank" rel="noopener noreferrer">
           {SHARE_LOGO[s.id] && (
             <span style={{ display: 'inline-flex', color: BRAND_ICONS[SHARE_LOGO[s.id]].color }}>
@@ -75,16 +76,45 @@ const ShareButtons: React.FC<{ url: string; title: string; compact?: boolean }> 
         <span>ईमेल</span>
       </a>
       )}
+      {meta.platforms?.copyLink !== false && (
       <button type="button" className="kd-share__btn" onClick={copy} aria-live="polite">
         {copied ? <Check size={16} aria-hidden="true" /> : <Link2 size={16} aria-hidden="true" />}
         <span className="kd-share__label">{copied ? 'कॉपी हुआ' : 'लिंक'}</span>
       </button>
-      {typeof navigator !== 'undefined' && 'share' in navigator && (
+      )}
+      {meta.showNativeShare !== false && typeof navigator !== 'undefined' && 'share' in navigator && (
         <button type="button" className="kd-share__btn" onClick={native} aria-label="और विकल्प">
           <Share2 size={16} aria-hidden="true" />
         </button>
       )}
     </div>
+  );
+};
+
+/** One "शेयर" pill next to the byline; the share targets open in a small menu. */
+const ShareMenu: React.FC<{ url: string; title: string; meta: ArticleMetaSettings }> = (props) => {
+  const ref = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const close = (e: Event) => {
+      if (ref.current?.open && !ref.current.contains(e.target as Node)) ref.current.open = false;
+    };
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && ref.current && (ref.current.open = false);
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', esc);
+    return () => (document.removeEventListener('pointerdown', close), document.removeEventListener('keydown', esc));
+  }, []);
+  return (
+    <details ref={ref} className="kd-sharemenu">
+      <summary>
+        <span>शेयर</span>
+        <span className="kd-sharemenu__icon" aria-hidden="true">
+          <Share2 size={14} />
+        </span>
+      </summary>
+      <div className="kd-sharemenu__pop">
+        <ShareButtons {...props} />
+      </div>
+    </details>
   );
 };
 
@@ -143,6 +173,11 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
   const updated = a.updatedAt && a.updatedAt !== publishedTime(a) && Date.parse(a.updatedAt) - Date.parse(publishedTime(a)) > 5 * 60_000;
   const ads = settings.sidebarAdsConfig;
   const client = settings.googleServices?.adsenseClientId;
+  // What the byline and toolbar show: Newsroom → Settings → Article page.
+  const m: ArticleMetaSettings = { ...DEFAULT_ARTICLE_META_SETTINGS, ...settings.articleMetaSettings, platforms: { ...DEFAULT_ARTICLE_META_SETTINGS.platforms, ...settings.articleMetaSettings?.platforms } };
+  const en = m.metaLanguage === 'en';
+  const siteName = settings.headerFooter?.siteTitleHindi || 'खबरी दोस्त';
+  const siteIcon = settings.headerFooter?.faviconUrl || '';
   const highlights = (a.highlights || []).map((h) => (h || '').trim()).filter((h) => h.length > 3).slice(0, 5);
   const authorPhoto = a.authorPhotoUrl && !/images\.unsplash\.com/.test(a.authorPhotoUrl) ? a.authorPhotoUrl : getAuthorPhoto(a.authorName);
 
@@ -203,64 +238,84 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
               {subLabel(a.category, a.subcategory) || label}
             </a>
             {/* One compact toolbar: text size, print, listen. */}
+            {(m.showFontSizeControl !== false || m.showPdfButton !== false || m.showListenButton !== false) && (
             <div className="kd-article__tools kd-sizer" role="group" aria-label="पढ़ने के विकल्प">
-              <button type="button" onClick={() => step(-1)} disabled={scale === 'normal'} aria-label="अक्षर छोटे करें" title="अक्षर छोटे करें">
-                A−
-              </button>
-              <button type="button" onClick={() => step(1)} disabled={scale === 'xlarge'} aria-label="अक्षर बड़े करें" title="अक्षर बड़े करें">
-                A+
-              </button>
-              <button type="button" onClick={() => window.print()} aria-label="प्रिंट / PDF" title="प्रिंट / PDF">
-                <Printer size={16} aria-hidden="true" />
-              </button>
-              <ListenButton title={a.title} html={a.content || ''} />
+              {m.showFontSizeControl !== false && (
+                <>
+                  <button type="button" onClick={() => step(-1)} disabled={scale === 'normal'} aria-label="अक्षर छोटे करें" title="अक्षर छोटे करें">
+                    A−
+                  </button>
+                  <button type="button" onClick={() => step(1)} disabled={scale === 'xlarge'} aria-label="अक्षर बड़े करें" title="अक्षर बड़े करें">
+                    A+
+                  </button>
+                </>
+              )}
+              {m.showPdfButton !== false && (
+                <button type="button" onClick={() => window.print()} aria-label="प्रिंट / PDF" title="प्रिंट / PDF">
+                  <Printer size={16} aria-hidden="true" />
+                </button>
+              )}
+              {m.showListenButton !== false && <ListenButton title={a.title} html={a.content || ''} />}
             </div>
+            )}
           </div>
           <h1 id="article-title" className="kd-article__title">
             {a.title}
           </h1>
           {deck && <p className="kd-article__deck">{deck}</p>}
 
+
+          <ArticleGallery a={a} />
+
+          {/* "Site | Edited By: name · role | Updated on: date IST | place | 👁 n" + one share button; Settings → Article page. */}
           <div className="kd-byline">
-            <img src={authorPhoto} alt="" width={40} height={40} className="kd-avatar kd-avatar--sm" />
-            <div className="kd-byline__text">
-              {a.authorName && (
-                <p className="kd-byline__name">
-                  <a href={authorHref(a.authorName)}>{a.authorName}</a>
-                  {a.authorRole && <span className="kd-byline__role"> · {a.authorRole}</span>}
-                </p>
-              )}
-              <p className="kd-meta">
-                {a.location && <span>{a.location} · </span>}
-                {(a.viewsCount || 0) > 0 && (
-                  <>
-                    <span className="kd-meta__views">
-                      <Eye size={13} aria-hidden="true" /> {a.viewsCount.toLocaleString('hi-IN')} बार पढ़ी गई
-                    </span>{' '}
-                    ·{' '}
-                  </>
-                )}
-                <span>
-                  प्रकाशित: <time dateTime={publishedTime(a)}>{fullDate(publishedTime(a), true)}</time>
+            {m.showPublisher !== false && siteIcon ? (
+              <img src={siteIcon} alt="" width={36} height={36} className="kd-avatar kd-avatar--sm kd-byline__logo" />
+            ) : (
+              m.showAuthorAvatar && a.authorName && <img src={authorPhoto} alt="" width={36} height={36} className="kd-avatar kd-avatar--sm" />
+            )}
+            <p className="kd-meta kd-byline__meta">
+              {m.showPublisher !== false && (
+                <span className="kd-byline__name">
+                  <a href="/">{siteName}</a>
                 </span>
-                {updated && (
+              )}
+              {m.showAuthorName && a.authorName && (
+                <span className="kd-byline__name">
+                  {m.bylineLabel?.trim() && <span className="kd-byline__label">{m.bylineLabel.trim()} </span>}
+                  <a href={authorHref(a.authorName)}>{a.authorName}</a>
+                  {m.showAuthorRole && a.authorRole && <span className="kd-byline__role"> · {a.authorRole}</span>}
+                </span>
+              )}
+              {m.showUpdatedDate !== false && updated ? (
+                <span>
+                  {en ? 'Updated on' : 'अपडेट'}: <time dateTime={a.updatedAt}>{metaDate(a.updatedAt, m.metaLanguage)}</time>
+                </span>
+              ) : (
+                m.showPublishDate && (
                   <span>
-                    {' '}
-                    · अपडेट: <time dateTime={a.updatedAt}>{fullDate(a.updatedAt, true)}</time>
+                    {en ? 'Published on' : 'प्रकाशित'}: <time dateTime={publishedTime(a)}>{metaDate(publishedTime(a), m.metaLanguage)}</time>
                   </span>
-                )}
-              </p>
-            </div>
+                )
+              )}
+              {m.showLocationBadge && a.location && (
+                <span>
+                  <MapPin size={13} aria-hidden="true" /> {a.location}
+                </span>
+              )}
+              {m.showViewsCount && (a.viewsCount || 0) > 0 && (
+                <span title={en ? 'Views' : 'कितनी बार पढ़ी गई'} aria-label={`${a.viewsCount} ${en ? 'views' : 'बार पढ़ी गई'}`}>
+                  <Eye size={14} aria-hidden="true" /> {a.viewsCount.toLocaleString(en ? 'en-IN' : 'hi-IN')}
+                </span>
+              )}
+            </p>
+            {m.showSocialIcons !== false && <ShareMenu url={url} title={a.title} meta={m} />}
             {onEdit && (
               <button type="button" className="kd-btn kd-btn--secondary kd-byline__edit" onClick={() => onEdit(a)} lang="en">
                 Edit
               </button>
             )}
           </div>
-
-          <ShareButtons url={url} title={a.title} />
-
-          <ArticleGallery a={a} />
 
           {highlights.length > 0 && (
             <aside className="kd-keyfacts" aria-labelledby="keyfacts">
@@ -308,7 +363,7 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
             </ul>
           )}
 
-          {a.authorName && (a.authorBio || a.authorRole) && (
+          {m.showAuthorBox !== false && a.authorName && (a.authorBio || a.authorRole) && (
             <section className="kd-authorbox" aria-labelledby="author-box">
               <img src={authorPhoto} alt="" width={64} height={64} className="kd-avatar" style={{ width: 64, height: 64 }} />
               <div>
@@ -356,7 +411,7 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
       </div>
       {/* Phones: one bottom bar — sharing replaces the navigation bar on articles. */}
       <div className="kd-sharebar">
-        <ShareButtons url={url} title={a.title} compact />
+        <ShareButtons url={url} title={a.title} compact meta={m} />
       </div>
     </div>
   );

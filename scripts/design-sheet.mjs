@@ -55,7 +55,7 @@ const PUBLIC = [
   ['prose', 'Article', 'Body text (prose)', S + 'ArticleView.tsx', '/article/demo_01', '.kd-prose', 'md', { maxH: 700 }],
   ['tags', 'Article', 'Tags', S + 'ArticleView.tsx', '/article/demo_01', '.kd-tags', 'md'],
   ['authorbox', 'Article', 'Author box (E-E-A-T)', S + 'ArticleView.tsx, ' + S + 'AuthorCard.tsx', '/article/demo_01', '.kd-authorbox', 'md'],
-  ['share', 'Article', 'Share buttons', S + 'ArticleView.tsx', '/article/demo_01', '.kd-share', 'd'],
+  ['share', 'Article', 'Share button', S + 'ArticleView.tsx', '/article/demo_01', '.kd-sharemenu', 'd'],
   ['sharebar', 'Article', 'Phone share bar (sticky bottom)', S + 'ArticleView.tsx', '/article/demo_01', '.kd-sharebar', 'm'],
   ['related', 'Article', 'Related stories', S + 'ArticleView.tsx', '/article/demo_01', '.kd-related', 'md'],
   ['live', 'Other pages', 'Live coverage: head + timeline', 'src/components/LiveFeedPageView.tsx', '/live', '.kd-live', 'md', { maxH: 1100 }],

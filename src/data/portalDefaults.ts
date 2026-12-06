@@ -269,7 +269,11 @@ export const DEFAULT_SPOTLIGHT_LAYOUT: SpotlightLayoutSettings = {
 export const DEFAULT_ARTICLE_META_SETTINGS: ArticleMetaSettings = {
   showAuthorAvatar: true,
   showAuthorName: true,
-  showAuthorRole: false,
+  showAuthorRole: true,
+  showPublisher: true,
+  bylineLabel: '',
+  metaLanguage: 'hi',
+  showUpdatedDate: true,
   showAuthorBox: true,
   showPublishDate: true,
   showRelativeTime: true,
@@ -289,6 +293,7 @@ export const DEFAULT_ARTICLE_META_SETTINGS: ArticleMetaSettings = {
     telegram: true,
     twitter: true,
     facebook: true,
+    linkedin: true,
     copyLink: true,
   },
 };
