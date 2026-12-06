@@ -121,6 +121,22 @@ service cloud.firestore {
       allow delete: if isEditor() || (isStaff() && existing().uid == request.auth.uid);
     }
 
+    // Activity log: members add entries about their own actions (server time); nobody edits or deletes them.
+    // Actions must match ACTIVITY_LABELS in src/utils/activity.ts.
+    match /activity/{entryId} {
+      allow read: if isAdmin();
+      allow create: if validId(entryId) && isStaff() &&
+                       incoming().keys().hasOnly(['action', 'target', 'targetId', 'byUid', 'byName', 'at']) &&
+                       incoming().byUid == request.auth.uid && incoming().at == request.time &&
+                       incoming().action in ['created', 'edited', 'submitted', 'published', 'scheduled', 'unpublished',
+                                             'trashed', 'restored', 'deleted', 'staff_added', 'staff_role',
+                                             'staff_suspended', 'staff_activated', 'staff_removed', 'settings_saved',
+                                             'ads_saved', 'media_uploaded', 'media_removed'] &&
+                       shortString(incoming().byName, 120) && shortString(incoming().get('target', ''), 300) &&
+                       shortString(incoming().get('targetId', ''), 128);
+      allow update, delete: if false;
+    }
+
     // Comments, bookmarks and read-later lists have no UI; the default deny above covers them.
 
     // ---------- Reader profiles (private; roles live in `staff`) ----------

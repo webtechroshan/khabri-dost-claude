@@ -900,3 +900,41 @@ export const writeEditMarker = (articleId: string, by: { uid: string; name: stri
   setDoc(doc(db, 'locks', articleId), { uid: by.uid, name: by.name.slice(0, 120), at: serverTimestamp() });
 
 export const clearEditMarker = (articleId: string) => deleteDoc(doc(db, 'locks', articleId));
+
+/* Activity log (`activity`): written by the newsroom for the member's own actions, read by administrators. */
+export interface ActivityEntry {
+  id: string;
+  action: string;
+  target: string;
+  targetId: string;
+  byUid: string;
+  byName: string;
+  at: number;
+}
+
+/** Fire and forget: a missing log line must never block the work itself. */
+export function logActivity(action: string, by: { uid: string; name: string }, target = '', targetId = ''): void {
+  const id = `a_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  setDoc(doc(db, 'activity', id), {
+    action,
+    target: target.slice(0, 300),
+    targetId: targetId.slice(0, 128),
+    byUid: by.uid,
+    byName: by.name.slice(0, 120),
+    at: serverTimestamp(),
+  }).catch(() => undefined);
+}
+
+export function subscribeActivity(onEntries: (e: ActivityEntry[]) => void, onError?: (e: unknown) => void) {
+  return onSnapshot(
+    query(collection(db, 'activity'), orderBy('at', 'desc'), limit(300)),
+    (snap) =>
+      onEntries(
+        snap.docs.map((d) => {
+          const x = d.data();
+          return { id: d.id, action: x.action, target: x.target || '', targetId: x.targetId || '', byUid: x.byUid, byName: x.byName, at: ms(x.at) || Date.now() };
+        })
+      ),
+    onError
+  );
+}

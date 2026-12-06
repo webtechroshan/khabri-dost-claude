@@ -14,9 +14,12 @@ import { Audience } from './Audience';
 import { LiveScreen, MediaScreen } from './Embedded';
 import { ProfileScreen } from './ProfileScreen';
 import { TagsScreen } from './TagsScreen';
+import { ActivityScreen } from './ActivityScreen';
+import { logActivity } from '../../services/newsService';
+import { articleAction } from '../../utils/activity';
 import { ROLE_LABELS } from '../../utils/roles';
 
-export type ScreenId = 'dashboard' | 'news' | 'editor' | 'live' | 'media' | 'inbox' | 'ads' | 'audience' | 'seo' | 'users' | 'settings' | 'widgets' | 'profile' | 'tags';
+export type ScreenId = 'dashboard' | 'news' | 'editor' | 'live' | 'media' | 'inbox' | 'ads' | 'audience' | 'seo' | 'users' | 'settings' | 'widgets' | 'profile' | 'tags' | 'activity';
 
 type NavItem = { id: ScreenId; label: string; badge?: number; need?: 'editor' | 'admin' };
 
@@ -50,13 +53,13 @@ const LEGACY_TABS: Record<string, ScreenId> = {
 };
 
 /**
- * The newsroom: 14 screens in one shell (replaces the old 29-tab panel).
+ * The newsroom: 15 screens in one shell (replaces the old 29-tab panel).
  * English interface; what each person can do follows their role.
  */
 export const NewsroomApp: React.FC<Props> = ({ initialScreen, onClose, onSignOut, ...data }) => {
   const [startName, startArg] = (initialScreen || '').split(':');
   const start = (LEGACY_TABS[startName] || (startName as ScreenId)) as ScreenId;
-  const [screen, setScreen] = useState<ScreenId>(['dashboard', 'news', 'editor', 'live', 'media', 'inbox', 'ads', 'audience', 'seo', 'users', 'settings', 'widgets', 'profile', 'tags'].includes(start) ? start : 'dashboard');
+  const [screen, setScreen] = useState<ScreenId>(['dashboard', 'news', 'editor', 'live', 'media', 'inbox', 'ads', 'audience', 'seo', 'users', 'settings', 'widgets', 'profile', 'tags', 'activity'].includes(start) ? start : 'dashboard');
   const [arg, setArg] = useState<string | undefined>(startArg || undefined);
   const [navOpen, setNavOpen] = useState(false);
   const [notice, setNotice] = useState<{ text: string; tone: 'ok' | 'error' } | null>(null);
@@ -134,6 +137,7 @@ export const NewsroomApp: React.FC<Props> = ({ initialScreen, onClose, onSignOut
           { id: 'profile', label: 'My profile' },
           { id: 'audience', label: 'Audience', need: 'admin' },
           { id: 'users', label: 'Users & roles', need: 'admin' },
+          { id: 'activity', label: 'Activity log', need: 'admin' },
         ],
       },
     ],
@@ -142,7 +146,39 @@ export const NewsroomApp: React.FC<Props> = ({ initialScreen, onClose, onSignOut
 
   const allowed = (n: NavItem) => !n.need || (n.need === 'admin' ? me.isAdmin : me.isEditor);
 
-  const ctx: NewsroomData = { ...data, notify, setUnsaved, viewArticle: (a) => mayLeave() && data.viewArticle(a) };
+  // Every change made through the newsroom is written to the activity log here, in one place.
+  const by = { uid: me.uid, name: me.name };
+  const staffName = (id: string) => data.staff.find((u) => u.id === id)?.name || id;
+  const ctx: NewsroomData = {
+    ...data,
+    notify,
+    setUnsaved,
+    viewArticle: (a) => mayLeave() && data.viewArticle(a),
+    saveArticle: async (a) => {
+      const prev = a.id ? data.articles.find((x) => x.id === a.id) : undefined;
+      const id = await data.saveArticle(a);
+      logActivity(articleAction(prev, a), by, a.title || prev?.title || '', id);
+      return id;
+    },
+    deleteArticle: async (id) => {
+      const title = data.articles.find((x) => x.id === id)?.title || '';
+      await data.deleteArticle(id);
+      logActivity('deleted', by, title, id);
+    },
+    addStaff: (u) => (data.addStaff(u), logActivity('staff_added', by, `${u.name} (${ROLE_LABELS[u.role] || u.role})`)),
+    updateStaff: (u) => {
+      data.updateStaff(u);
+      if (u.role) logActivity('staff_role', by, `${staffName(u.id)} → ${ROLE_LABELS[u.role] || u.role}`);
+      if (u.status) logActivity(u.status === 'active' ? 'staff_activated' : 'staff_suspended', by, staffName(u.id));
+    },
+    deleteStaff: (id) => (logActivity('staff_removed', by, staffName(id)), data.deleteStaff(id)),
+    saveSettings: async (patch) => {
+      await data.saveSettings(patch);
+      logActivity('sidebarAdsConfig' in patch ? 'ads_saved' : 'settings_saved', by);
+    },
+    addMedia: (m) => (data.addMedia(m), logActivity('media_uploaded', by, m.title || m.url)),
+    deleteMedia: (id) => (logActivity('media_removed', by, data.media.find((m) => m.id === id)?.title || id), data.deleteMedia(id)),
+  };
 
   return (
     <NewsroomProvider value={ctx}>
@@ -204,6 +240,7 @@ export const NewsroomApp: React.FC<Props> = ({ initialScreen, onClose, onSignOut
           {screen === 'settings' && <SettingsScreen initialSection={arg} />}
           {screen === 'widgets' && <WidgetsScreen />}
           {screen === 'tags' && <TagsScreen />}
+          {screen === 'activity' && <ActivityScreen go={go} />}
         </main>
 
         {notice && (

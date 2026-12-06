@@ -1,10 +1,10 @@
 # Newsroom admin vs a WordPress news site: gap plan
 
-The owner asked for the admin, editorial, media, staff and settings screens to have "full options, like WordPress news sites". This note lists what the newsroom has today, what WordPress-style news admins have that we lack, and batches to build it. Batches A, B and C are built; the owner picks the order of the rest.
+The owner asked for the admin, editorial, media, staff and settings screens to have "full options, like WordPress news sites". This note lists what the newsroom has today, what WordPress-style news admins have that we lack, and batches to build it. Batches A to D are built; the owner picks the order of the rest.
 
 Rule kept from `CLAUDE.md`: show only settings that change the public site. WordPress options with no effect here (permalinks, themes and plugins, admin colour schemes, "discourage search engines", timezone; the site is fixed to IST) are left out on purpose.
 
-## What exists today (14 screens)
+## What exists today (15 screens)
 
 | Area | Screen | Has |
 |---|---|---|
@@ -13,7 +13,8 @@ Rule kept from `CLAUDE.md`: show only settings that change the public site. Word
 | Editorial | Live | Live blogs |
 | Editorial | Inbox | Reader submissions |
 | Media | Media library | Image upload and pick |
-| Staff | Users & roles | Google-account staff, 11 roles (super admin → analyst) |
+| Staff | Users & roles | Google-account staff, 11 roles (super admin → analyst), Active/Suspended, what each role can do |
+| Staff | Activity log | The newest 300 actions (administrators) |
 | Money | Ads | Ad slots, AdSense, ads.txt |
 | Readers | Audience | Newsletter signups |
 | Search | SEO & sitemaps | Google Analytics, Search Console, feeds, stories that need fixing |
@@ -39,10 +40,10 @@ Rule kept from `CLAUDE.md`: show only settings that change the public site. Word
 - "Used in N stories" (the newest 200 the newsroom loads), plus a note when site settings or a live blog use the file. Remove is off for files in use and deletes only the library entry; files stay on disk.
 - MP4/WebM upload up to 50 MB, checked by its bytes and saved as sent (no transcoding). Stories have a Video field (YouTube link or library video); the article page plays it in place of the lead photo.
 
-### Batch D: staff and audit
-- Activity log: who published, edited or deleted what, and when.
-- Deactivate a staff member without deleting their stories.
-- A read-only table of what each role can do.
+### Batch D: staff and audit (built)
+- Activity log (administrators): who created, edited, submitted, published, scheduled, unpublished, trashed, restored or deleted which story; staff, settings, ads and media changes. Entries are write-once (`activity` in `firestore.rules`: the writer must be the signed-in member, the time is the server's, nobody can edit or delete). Written by the newsroom in the browser, so it records what the newsroom app does, not edits made outside it.
+- Deactivate: already there as the Active/Suspended switch on Users & roles; the rules block a suspended member, and their stories stay.
+- "What each role can do" table on Users & roles, built from the same role levels the rules use.
 
 ### Batch E: site tools
 - 301 redirects manager (old URL → new URL), for moved or renamed stories.
@@ -55,5 +56,15 @@ Rule kept from `CLAUDE.md`: show only settings that change the public site. Word
 - **"Add as preferred source on Google" button** in the byline (seen in the reference screenshot): a real Google feature; needs the site's live domain.
 - **Bookmarks**: kept in the reader's browser only, or not at all.
 
+### Asked for by the owner (Dec 2026), not built yet
+- **White-label**: run one copy of the site per domain, like a WordPress theme. Brand name, domain, owner emails and logos come from setup, not code.
+- **Categories**: add, rename and remove categories from the admin (today the list is fixed in code).
+- **Pages**: create and manage static pages (About, Contact and others) in bulk.
+- **Theme options**: WordPress news-theme style sub-settings (header layout, homepage blocks, article layout, typography, colours). Only options that change the public site. Dark mode conflicts with the light-only rule in `CLAUDE.md`; the owner decides.
+- **Advanced SEO**: per-category and per-tag titles, redirects, schema options.
+- **Social media**: auto-post to Telegram, Facebook, X (needs the owner's own bot or account tokens).
+- **Import / export and backup**: stories, media list and settings as JSON/CSV; import from WordPress.
+- **Code and speed tidy-up**.
+
 ## Suggested order
-D → white-label → E, one pull request per batch, each with tests and screenshots.
+White-label (with categories) → theme options → E (backup, import/export, redirects, site health) → pages → SEO, social. One pull request per batch, each with tests and screenshots.

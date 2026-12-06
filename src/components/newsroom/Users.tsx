@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNewsroom, PageHead, Field, Denied } from './context';
-import { ROLE_LABELS, staffDocId, isOwnerEmail } from '../../utils/roles';
+import { ROLE_LABELS, staffDocId, isOwnerEmail, roleAllows, type RoleLevel } from '../../utils/roles';
 import type { EditorialUser, StaffRole } from '../../types/news';
 
 const ROLE_HELP: Record<string, string> = {
@@ -16,6 +16,48 @@ const ROLE_HELP: Record<string, string> = {
   seo_manager: 'Write own drafts and submit them for review.',
   analyst: 'Write own drafts and submit them for review.',
 };
+
+/** What each level allows; the table below reads the same role lists the app and the rules use. */
+const CAPABILITIES: Array<[string, RoleLevel]> = [
+  ['Write own drafts, upload media, send for review', 'staff'],
+  ['Edit any story; publish, schedule, unpublish', 'editor'],
+  ['Trash and restore stories; tags; live coverage; inbox', 'editor'],
+  ['Delete stories for good; users, ads, settings, activity log', 'admin'],
+];
+
+/** Read-only table: each role and what it can do. */
+const RoleTable: React.FC = () => (
+  <details className="kd-panel">
+    <summary>
+      <strong>What each role can do</strong>
+    </summary>
+    <div className="kd-table-wrap">
+      <table className="kd-table" id="role-table">
+        <thead>
+          <tr>
+            <th scope="col">Role</th>
+            {CAPABILITIES.map(([c]) => (
+              <th scope="col" key={c}>
+                {c}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {(Object.keys(ROLE_LABELS) as StaffRole[]).map((r) => (
+            <tr key={r}>
+              <th scope="row">{ROLE_LABELS[r]}</th>
+              {CAPABILITIES.map(([c, level]) => (
+                <td key={c}>{roleAllows(r, level) ? 'Yes' : '—'}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p className="kd-help">Suspended members cannot open the newsroom; their stories stay on the site.</p>
+  </details>
+);
 
 /** Users & roles: who can open the newsroom. Access is enforced by Firestore rules. */
 export const Users: React.FC = () => {
@@ -154,6 +196,7 @@ export const Users: React.FC = () => {
           </tbody>
         </table>
       </div>
+      <RoleTable />
       <p className="kd-help">
         Owner accounts{isOwnerEmail(me.email) ? ' (including yours)' : ''} always have full access. Only owners can create or change administrators.
       </p>

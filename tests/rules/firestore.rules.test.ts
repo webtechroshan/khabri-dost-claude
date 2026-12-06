@@ -127,6 +127,22 @@ describe('editorial workflow', () => {
   });
 });
 
+describe('activity log', () => {
+  const entry = (byUid: string, action = 'published') => ({ action, target: 'ख़बर', targetId: 'pub', byUid, byName: 'X', at: serverTimestamp() });
+  it('members log their own actions; only admins read; nobody edits or deletes', async () => {
+    await assertSucceeds(setDoc(doc(REPORTER(), 'activity', 'a1'), entry('rep1', 'submitted')));
+    await assertSucceeds(setDoc(doc(EDITOR(), 'activity', 'a2'), entry('ed1')));
+    await assertFails(setDoc(doc(REPORTER(), 'activity', 'a3'), entry('ed1')));
+    await assertFails(setDoc(doc(EDITOR(), 'activity', 'a4'), { ...entry('ed1'), at: '2020-01-01' }));
+    await assertFails(setDoc(doc(EDITOR(), 'activity', 'a5'), entry('ed1', 'hacked')));
+    await assertFails(setDoc(doc(READER(), 'activity', 'a6'), entry('reader1')));
+    await assertFails(getDocs(collection(EDITOR(), 'activity')));
+    await assertSucceeds(getDocs(collection(ADMIN(), 'activity')));
+    await assertFails(updateDoc(doc(ADMIN(), 'activity', 'a2'), { action: 'edited' }));
+    await assertFails(deleteDoc(doc(ADMIN(), 'activity', 'a2')));
+  });
+});
+
 describe('staff and users', () => {
   it('members read their own record; only admins list', async () => {
     await assertSucceeds(getDoc(doc(REPORTER(), 'staff', 'reporter@example.com')));

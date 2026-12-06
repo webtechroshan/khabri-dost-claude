@@ -106,7 +106,7 @@ for (const width of [1366, 390]) {
   const { p, errors } = await open('admin@example.test', width);
   await p.waitForSelector('.kd-nr', { timeout: 15000 });
   const screens = ['Dashboard', 'News', 'Write article', 'Live coverage', 'Inbox', 'Media', 'Advertisements', 'SEO & sitemaps', 'Settings', 'Audience', 'My profile', 'Users & roles', 'Daily widgets'];
-  expect((await nav(p)).length === 14, `admin@${width}: expected 14 screens`);
+  expect((await nav(p)).length === 15, `admin@${width}: expected 15 screens`);
   for (const s of screens) {
     await go(p, s);
     expect((await p.$$('.kd-nr__main h1')).length === 1, `admin@${width} ${s}: one h1`);
@@ -300,7 +300,7 @@ for (const width of [1366, 390]) {
     // Staff search by name.
     await go(p, 'Users & roles');
     await p.fill('#u-find', 'New Member');
-    const rows = await p.$$eval('.kd-table tbody tr', (r) => r.length);
+    const rows = await p.$$eval('.kd-table:not(#role-table) tbody tr', (r) => r.length);
     expect(rows === 1, `admin: staff search shows ${rows} rows`);
 
     // Unsaved changes: Cancel keeps the editor open; leaving asks first.
@@ -340,6 +340,14 @@ for (const width of [1366, 390]) {
     await go(p, 'Inbox');
     await p.click('.kd-tabs [role="tab"]:nth-child(2)');
     expect(await seen(contactSubject), 'admin: contact message visible in Inbox');
+
+    // Activity log records the bulk unpublish and the restore above.
+    await go(p, 'Activity log');
+    expect(await seen('Unpublished a story'), 'admin: activity log shows the unpublish');
+    expect(await seen('Restored a story'), 'admin: activity log shows the restore');
+    await p.selectOption('#ac-what', 'restored');
+    const kinds = await p.$$eval('.kd-table tbody tr td:nth-child(3)', (c) => c.map((x) => x.textContent));
+    expect(kinds.length > 0 && kinds.every((k) => k === 'Restored a story'), `admin: activity filter by action (${kinds.join(', ')})`);
   }
   expect(errors.length === 0, `admin@${width}: page errors ${errors.join(' | ')}`);
   await p.close();
@@ -350,7 +358,7 @@ for (const width of [1366, 390]) {
   const { p, errors } = await open('reporter@example.test', 390);
   await p.waitForSelector('.kd-nr', { timeout: 15000 });
   const n = await nav(p);
-  expect(!n.includes('Advertisements') && !n.includes('Users & roles') && !n.includes('Inbox') && !n.includes('Live coverage'), `reporter: restricted nav (${n.join(', ')})`);
+  expect(!n.includes('Advertisements') && !n.includes('Users & roles') && !n.includes('Inbox') && !n.includes('Live coverage') && !n.includes('Activity log'), `reporter: restricted nav (${n.join(', ')})`);
   await go(p, 'Write article');
   const buttons = await p.$$eval('.kd-editor__side button', (b) => b.map((x) => x.textContent.trim()));
   expect(!buttons.includes('Publish now'), 'reporter: no publish button');
