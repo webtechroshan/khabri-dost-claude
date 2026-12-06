@@ -2,6 +2,8 @@ import { DEFAULT_HEADER_FOOTER_SETTINGS } from '../../data/portalDefaults';
 import React, { useState } from 'react';
 import { useNewsroom, PageHead, Field, Denied } from './context';
 import { ImageField } from './ImageField';
+import { ThemeFields, HomeBlocksEditor } from './ThemeFields';
+import type { ThemeTab } from '../../utils/themeOptions';
 import { CATEGORY_IDS } from '../../utils/routes';
 import { CATEGORY_LABELS } from '../../utils/head';
 import type { ArticleMetaSettings, HeaderFooterSettings, PortalPopupConfig, PortalSettings, TrendingSectionConfig } from '../../types/news';
@@ -9,16 +11,22 @@ import { DEFAULT_ARTICLE_META_SETTINGS, DEFAULT_POPUP_CONFIG } from '../../data/
 import { POPUP_KICKERS } from '../../utils/readerTools';
 import { TRENDING_STYLES, trendingSettings } from '../../utils/homeSections';
 
-type Section = 'branding' | 'navigation' | 'homepage' | 'article' | 'contact' | 'social' | 'policies' | 'epaper';
+type Section = 'branding' | 'header' | 'navigation' | 'homepage' | 'sidebar' | 'listings' | 'design' | 'article' | 'footer' | 'contact' | 'social' | 'policies' | 'epaper';
 const SECTIONS: Array<{ id: Section; label: string }> = [
   { id: 'branding', label: 'Branding' },
+  { id: 'header', label: 'Header' },
   { id: 'navigation', label: 'Navigation' },
   { id: 'homepage', label: 'Homepage' },
+  { id: 'sidebar', label: 'Sidebar' },
+  { id: 'listings', label: 'Category & search pages' },
+  { id: 'design', label: 'Cards & design' },
   { id: 'article', label: 'Article page' },
+  { id: 'footer', label: 'Footer' },
   { id: 'contact', label: 'Contact & legal' },
   { id: 'social', label: 'Social links' },
   { id: 'policies', label: 'Policy pages' },
 ];
+const THEME_ONLY: Section[] = ['header', 'sidebar', 'listings', 'design', 'footer'];
 
 const POLICY_FIELDS: Array<{ key: string; label: string }> = [
   { key: 'editorialEthics', label: 'Editorial policy' },
@@ -68,6 +76,8 @@ export const SettingsScreen: React.FC<{ initialSection?: string }> = ({ initialS
   const pop = (patch: Partial<PortalPopupConfig>) => (setPopup((p) => ({ ...p, ...patch })), setDirty(true));
   const [meta, setMeta] = useState<ArticleMetaSettings>(() => ({ ...DEFAULT_ARTICLE_META_SETTINGS, ...settings.articleMetaSettings, platforms: { ...DEFAULT_ARTICLE_META_SETTINGS.platforms, ...settings.articleMetaSettings?.platforms } }));
   const mt = (patch: Partial<ArticleMetaSettings>) => (setMeta((m) => ({ ...m, ...patch })), setDirty(true));
+  const [theme, setTheme] = useState<Record<string, unknown>>(() => ({ ...(settings.themeOptions || {}) }));
+  const tp = (patch: Record<string, unknown>) => (setTheme((t) => ({ ...t, ...patch })), setDirty(true));
   const [policy, setPolicy] = useState('editorialEthics');
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -94,7 +104,7 @@ export const SettingsScreen: React.FC<{ initialSection?: string }> = ({ initialS
   const urlOk = (u?: string) => !u || /^https?:\/\//.test(u) || u.startsWith('/');
   const save = async () => {
     const links = (hf.socialLinks || {}) as unknown as Record<string, string>;
-    const bad = [hf.logoUrl, hf.faviconUrl, ...Object.values(links)].filter((u) => !urlOk(u));
+    const bad = [hf.logoUrl, hf.mobileLogoUrl, hf.footerLogoUrl, hf.faviconUrl, ...Object.values(links)].filter((u) => !urlOk(u));
     if ([popup.imageUrl, popup.ctaLink].some((u) => u && !/^(https:\/\/|\/(?!\/))/.test(u))) {
       notify('Popup image and button links must start with https:// or /.', 'error');
       return;
@@ -113,7 +123,7 @@ export const SettingsScreen: React.FC<{ initialSection?: string }> = ({ initialS
     }
     setSaving(true);
     try {
-      await saveSettings({ headerFooter: hf, trendingTopics: topicList(topics), trendingConfig: trend, popupConfig: popup, articleMetaSettings: { ...meta, bylineLabel: (meta.bylineLabel || '').trim().slice(0, 24) } } as Partial<PortalSettings>);
+      await saveSettings({ headerFooter: hf, trendingTopics: topicList(topics), trendingConfig: trend, popupConfig: popup, articleMetaSettings: { ...meta, bylineLabel: (meta.bylineLabel || '').trim().slice(0, 24) }, themeOptions: theme } as Partial<PortalSettings>);
       setDirty(false);
       notify('Settings saved. The public site updates right away.');
     } catch {
@@ -126,9 +136,9 @@ export const SettingsScreen: React.FC<{ initialSection?: string }> = ({ initialS
   const policies = ((hf as any).legalPolicies || {}) as Record<string, string>;
 
   return (
-    <div className="kd-nr__page">
+    <div className="kd-nr__page kd-settings">
       <PageHead title="Settings" sub="Only settings that change the public site are shown here." />
-      <div className="kd-tabs" role="tablist">
+      <div className="kd-tabs kd-tabs--wrap" role="tablist">
         {SECTIONS.map((s) => (
           <button key={s.id} type="button" role="tab" aria-selected={section === s.id} onClick={() => setSection(s.id)}>
             {s.label}
@@ -146,6 +156,14 @@ export const SettingsScreen: React.FC<{ initialSection?: string }> = ({ initialS
           </Field>
           <ImageField label="Logo" id="s-logo" help="PNG or WebP with a transparent background, about 220×56px." value={hf.logoUrl || ''} onChange={(v) => set({ logoUrl: v })} />
           <ImageField label="Favicon (browser tab icon)" id="s-fav" help="Square, at least 48×48px." value={hf.faviconUrl || ''} onChange={(v) => set({ faviconUrl: v })} />
+          <ImageField label="Phone logo (optional)" id="s-mlogo" help="A smaller or square logo for screens under 768px. Empty uses the main logo." value={hf.mobileLogoUrl || ''} onChange={(v) => set({ mobileLogoUrl: v })} />
+          <ImageField label="Footer logo (optional)" id="s-flogo" help="For example a version that reads well on the footer. Empty shows the site name." value={hf.footerLogoUrl || ''} onChange={(v) => set({ footerLogoUrl: v })} />
+          <Field label="Logo height on desktop (32–56 px)" id="s-logoh">
+            <input id="s-logoh" className="kd-input" type="number" min={32} max={56} value={hf.headerLogoHeight || 48} onChange={(e) => set({ headerLogoHeight: Math.min(56, Math.max(32, Number(e.target.value) || 48)) })} />
+          </Field>
+          <Field label="Tagline (optional)" id="s-tagline" help="A short line under the logo on large screens.">
+            <input id="s-tagline" className="kd-input kd-input--hi" value={hf.siteTagline || ''} maxLength={80} onChange={(e) => set({ siteTagline: e.target.value })} />
+          </Field>
           <Field label="Brand colour" id="s-color" help="Used for links, buttons and section rules. Darker shades are calculated for readable text.">
             <input id="s-color" className="kd-input" value={hf.primaryBrandColor || '#dc2626'} onChange={(e) => set({ primaryBrandColor: e.target.value })} />
           </Field>
@@ -367,6 +385,15 @@ export const SettingsScreen: React.FC<{ initialSection?: string }> = ({ initialS
           </Field>
         </section>
       )}
+
+      {section === 'homepage' && (
+        <>
+          <HomeBlocksEditor value={theme} onChange={tp} />
+          <ThemeFields tab="homepage" value={theme} onChange={tp} />
+        </>
+      )}
+      {section === 'article' && <ThemeFields tab="article" value={theme} onChange={tp} />}
+      {THEME_ONLY.includes(section) && <ThemeFields tab={section as ThemeTab} value={theme} onChange={tp} />}
 
       {section === 'contact' && (
         <section className="kd-panel kd-form kd-form--2">

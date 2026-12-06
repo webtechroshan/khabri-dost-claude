@@ -2,6 +2,7 @@ import React from 'react';
 import type { NewsArticle } from '../../types/news';
 import { publishedTime } from '../../utils/articleVisibility';
 import { articleHref, categoryHref, categoryLabel, cardImage, timeAgo } from './format';
+import { clipWords } from '../../utils/themeOptions';
 
 export type StoryVariant = 'lead' | 'standard' | 'row' | 'text';
 
@@ -12,6 +13,8 @@ interface Props {
   headingLevel?: 2 | 3;
   showSummary?: boolean;
   showKicker?: boolean;
+  /** Cut the summary to this many words (Settings → Listings). */
+  summaryWords?: number;
   priority?: boolean;
   onOpen: (a: NewsArticle) => void;
 }
@@ -26,6 +29,7 @@ export const StoryCard: React.FC<Props> = ({
   headingLevel = 3,
   showSummary = variant === 'lead',
   showKicker = true,
+  summaryWords,
   priority = false,
   onOpen,
 }) => {
@@ -67,7 +71,7 @@ export const StoryCard: React.FC<Props> = ({
             {a.title}
           </a>
         </H>
-        {showSummary && a.summary && <p className="kd-card__sum">{a.summary}</p>}
+        {showSummary && a.summary && <p className="kd-card__sum">{summaryWords ? clipWords(a.summary, summaryWords) : a.summary}</p>}
         <p className="kd-card__meta">
           <time dateTime={publishedTime(a)}>{timeAgo(publishedTime(a))}</time>
           {a.location && <span>{a.location}</span>}

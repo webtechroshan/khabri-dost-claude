@@ -836,6 +836,7 @@ export interface HeaderFooterSettings {
   secondaryBrandColor?: string; // Hex color for secondary brand accents
   siteTitleHindi?: string; // Hindi/Devanagari localized site title
   footerLogoUrl?: string; // Dedicated logo URL for footer
+  mobileLogoUrl?: string; // Smaller logo for the phone top bar
   faviconUrl?: string;
   contactEmail: string;
   contactAddress: string;
@@ -1023,6 +1024,8 @@ export interface PortalSettings {
     cardStyle: 'compact' | 'standard';
   };
   articleMetaSettings?: ArticleMetaSettings;
+  /** Settings → theme tabs; resolved with themeOf() in src/utils/themeOptions.ts. */
+  themeOptions?: Record<string, unknown>;
   sidebarWidgets?: ArticleSidebarWidgets;
   typography: TypographySettings;
   sharePlatforms: {

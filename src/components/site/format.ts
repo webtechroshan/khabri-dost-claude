@@ -36,14 +36,14 @@ export function fullDate(iso?: string, withTime = false): string {
  * Article date in India time with an "IST" suffix.
  * hi: "6 दिसंबर 2026, 8:03 pm IST"; en: "Dec 06, 2026 8:03 PM IST".
  */
-export function metaDate(iso: string | undefined, lang: 'hi' | 'en' = 'hi'): string {
+export function metaDate(iso: string | undefined, lang: 'hi' | 'en' = 'hi', hour12 = true): string {
   const t = Date.parse(iso || '');
   if (Number.isNaN(t)) return '';
   const d = new Date(t);
   const tz = 'Asia/Kolkata';
   const locale = lang === 'en' ? 'en-US' : 'hi-IN';
   const date = d.toLocaleDateString(locale, lang === 'en' ? { month: 'short', day: '2-digit', year: 'numeric', timeZone: tz } : { day: 'numeric', month: 'long', year: 'numeric', timeZone: tz });
-  const time = d.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: tz });
+  const time = d.toLocaleTimeString(locale, { hour: hour12 ? 'numeric' : '2-digit', minute: '2-digit', hour12, timeZone: tz });
   return lang === 'en' ? `${date} ${time} IST` : `${date}, ${time} IST`;
 }
 

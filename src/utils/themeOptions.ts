@@ -1,0 +1,168 @@
+import type { PortalSettings } from '../types/news';
+
+/**
+ * Theme options (Settings → Header, Homepage, Sidebar, Listings, Cards & design, Article page, Footer).
+ * One list drives both the admin form and the resolver, so a stored value is always clamped to what the form allows.
+ * See docs/SETTINGS_MAP.md.
+ */
+export type ThemeTab = 'header' | 'homepage' | 'sidebar' | 'listings' | 'design' | 'article' | 'footer';
+
+type Base = { key: string; tab: ThemeTab; group: string; label: string; help?: string };
+export type ThemeField =
+  | (Base & { type: 'bool'; def: boolean })
+  | (Base & { type: 'num'; def: number; min: number; max: number })
+  | (Base & { type: 'select'; def: string; options: Array<[string, string]> })
+  | (Base & { type: 'text'; def: string; max: number });
+
+export const HOME_BLOCKS: Array<{ id: string; label: string; title?: string }> = [
+  { id: 'states', label: 'States bar' },
+  { id: 'feed', label: 'Category tabs feed' },
+  { id: 'categories', label: 'Category blocks', title: 'श्रेणियों की ख़बरें' },
+  { id: 'videos', label: 'Videos', title: 'वीडियो' },
+  { id: 'shorts', label: 'Shorts', title: 'शॉर्ट्स: एक मिनट में ख़बर' },
+  { id: 'photos', label: 'Photo gallery', title: 'फ़ोटो गैलरी' },
+];
+
+const b = (tab: ThemeTab, group: string, key: string, label: string, def = true, help?: string): ThemeField => ({ tab, group, key, label, type: 'bool', def, help });
+const n = (tab: ThemeTab, group: string, key: string, label: string, def: number, min: number, max: number, help?: string): ThemeField => ({ tab, group, key, label, type: 'num', def, min, max, help });
+const s = (tab: ThemeTab, group: string, key: string, label: string, def: string, options: Array<[string, string]>, help?: string): ThemeField => ({ tab, group, key, label, type: 'select', def, options, help });
+const t = (tab: ThemeTab, group: string, key: string, label: string, def: string, max: number, help?: string): ThemeField => ({ tab, group, key, label, type: 'text', def, max, help });
+
+export const THEME_FIELDS: ThemeField[] = [
+  // Header
+  b('header', 'Top strip (desktop)', 'showDate', "Today's date"),
+  b('header', 'Top strip (desktop)', 'headerSocial', 'Social icons (from Social links)'),
+  b('header', 'Search', 'showSearch', 'Search button and box'),
+  b('header', 'Category bar', 'stickyNav', 'Stays at the top while scrolling (desktop)'),
+  b('header', 'Category bar', 'smartSticky', 'Smart sticky: hides while scrolling down, comes back when scrolling up', false),
+  b('header', 'Tickers', 'breakingTicker', 'Breaking / latest headline ticker'),
+  b('header', 'Tickers', 'trendingTicker', 'Trending ticker'),
+  s('header', 'Tickers', 'tickerSpeed', 'Ticker speed', 'normal', [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']], 'Readers who ask their phone for less motion always get a still list.'),
+  b('header', 'Phones', 'phoneBottomBar', 'Bottom menu bar on phones'),
+  // Homepage
+  n('homepage', 'Top slider', 'sliderCount', 'Stories in the slider (3–8)', 5, 3, 8, 'Pinned and top stories come first.'),
+  b('homepage', 'Top slider', 'sliderAuto', 'Moves to the next story by itself'),
+  n('homepage', 'Top slider', 'sliderSeconds', 'Seconds per story (3–15)', 6, 3, 15),
+  n('homepage', 'Top slider', 'briefCount', 'Headlines in the “संक्षेप में” list (5–15)', 10, 5, 15),
+  n('homepage', 'More', 'categoryBlocks', 'Category blocks (3–9)', 9, 3, 9, 'In navigation order; categories with no stories are skipped.'),
+  n('homepage', 'More', 'feedStep', 'Stories added by each “और देखें” tap (3–12)', 6, 3, 12),
+  s('homepage', 'More', 'homeMaxAgeDays', 'Stories on the homepage', '0', [['0', 'Any age'], ['7', 'Last 7 days'], ['30', 'Last 30 days'], ['90', 'Last 90 days']], 'Older stories stay on category pages and in search.'),
+  // Sidebar
+  s('sidebar', 'Layout', 'sidebarSide', 'Sidebar position (desktop)', 'right', [['right', 'Right'], ['left', 'Left']]),
+  b('sidebar', 'Layout', 'stickySidebar', 'Last sidebar ad stays in view while scrolling'),
+  b('sidebar', 'Latest', 'sideLatest', '“ताज़ा ख़बरें” list'),
+  n('sidebar', 'Latest', 'sideLatestCount', 'Number of stories (5–10)', 8, 5, 10),
+  t('sidebar', 'Latest', 'sideLatestTitle', 'Heading', 'ताज़ा ख़बरें', 40),
+  b('sidebar', 'Most read', 'sideMostRead', '“सबसे ज़्यादा पढ़ी गईं” list'),
+  s('sidebar', 'Most read', 'mostReadDays', 'Counted over', '7', [['1', 'Last 24 hours'], ['7', 'Last 7 days'], ['30', 'Last 30 days']]),
+  t('sidebar', 'Most read', 'sideMostReadTitle', 'Heading', 'सबसे ज़्यादा पढ़ी गईं', 40),
+  // Listings
+  s('listings', 'Category and search pages', 'listLayout', 'Layout', 'grid', [['grid', 'Grid of cards'], ['list', 'List (photo beside the headline)']]),
+  s('listings', 'Category and search pages', 'listColumns', 'Grid columns on desktop', '3', [['2', '2'], ['3', '3'], ['4', '4']]),
+  b('listings', 'Category and search pages', 'listLead', 'Big lead story on page 1'),
+  b('listings', 'Category and search pages', 'listSummary', 'Summary under the headline'),
+  n('listings', 'Category and search pages', 'summaryWords', 'Summary length in words (10–60)', 30, 10, 60),
+  b('listings', 'Category and search pages', 'summaryOnPhones', 'Show summaries on phones'),
+  b('listings', 'Category and search pages', 'breadcrumbs', 'Breadcrumb (होम › श्रेणी) on category and story pages'),
+  // Cards and design
+  b('design', 'Story cards', 'cardCategory', 'Category label above the headline'),
+  b('design', 'Story cards', 'cardTime', 'Time (“2 घंटे पहले”)'),
+  b('design', 'Story cards', 'cardVideoBadge', '“वीडियो” badge on stories with a video'),
+  s('design', 'Story cards', 'cardRatio', 'Photo shape', '16/9', [['16/9', '16:9 (wide)'], ['4/3', '4:3']]),
+  b('design', 'Story cards', 'roundCorners', 'Rounded corners on cards and photos'),
+  s('design', 'Page', 'pageWidth', 'Page width (desktop)', '1280', [['1200', '1200 px'], ['1280', '1280 px'], ['1360', '1360 px']]),
+  s('design', 'Page', 'headingStyle', 'Section heading style', 'rule', [['rule', 'Line above'], ['box', 'Coloured box'], ['underline', 'Short underline']]),
+  s('design', 'Text', 'bodySize', 'Story text size', '18', [['17', '17 px'], ['18', '18 px'], ['19', '19 px'], ['20', '20 px']]),
+  s('design', 'Text', 'headlineSize', 'Headline size', 'm', [['s', 'Small'], ['m', 'Medium'], ['l', 'Large']]),
+  // Article page
+  b('article', 'Byline and dates', 'readingTime', 'Reading time (“3 मिनट में पढ़ें”)', false),
+  s('article', 'Byline and dates', 'clock', 'Time format', '12', [['12', '8:03 pm'], ['24', '20:03']]),
+  b('article', 'Reading tools', 'progressBar', 'Reading progress bar at the top', false),
+  b('article', 'Reading tools', 'dropCap', 'Large first letter', false),
+  s('article', 'Reading tools', 'textWidth', 'Text width', 'normal', [['narrow', 'Narrow (easier to read)'], ['normal', 'Normal']]),
+  b('article', 'Sharing', 'shareEmail', 'Email'),
+  b('article', 'Sharing', 'sharePinterest', 'Pinterest', false),
+  b('article', 'Sharing', 'shareReddit', 'Reddit', false),
+  b('article', 'After the story', 'articleTags', 'Tags'),
+  b('article', 'After the story', 'followBox', 'Follow box (WhatsApp channel, Google News, Telegram from Social links)', false),
+  b('article', 'After the story', 'articleNewsletter', 'Newsletter signup', false),
+  b('article', 'After the story', 'nextPrev', 'Previous / next story in the same category'),
+  n('article', 'After the story', 'relatedCount', 'Related stories (0 hides them)', 4, 0, 8),
+  t('article', 'After the story', 'relatedTitle', 'Related stories heading', 'यह भी पढ़ें', 40),
+  s('article', 'After the story', 'relatedFrom', 'Related stories come from', 'category', [['category', 'The same category'], ['tags', 'Stories sharing a tag first']]),
+  // Footer
+  t('footer', 'About', 'footerAboutHeading', 'About heading', '', 40, 'Empty uses the site name.'),
+  b('footer', 'Columns', 'footerCategories', 'Category links'),
+  b('footer', 'Columns', 'footerNewsletter', 'Newsletter signup'),
+  b('footer', 'Columns', 'footerSocial', 'Social icons'),
+  b('footer', 'Columns', 'footerCentered', 'Centre the bottom line', false),
+  t('footer', 'Bottom line', 'copyright', 'Text after “© year”', '', 120, 'Empty uses the footer name.'),
+  b('footer', 'Back to top', 'backToTop', 'Back-to-top button on desktop'),
+  b('footer', 'Back to top', 'backToTopPhones', 'Back-to-top button on phones', false),
+];
+
+
+/** Every option with its stored value clamped to what the form allows; unknown values fall back to the default. */
+export type Theme = Record<string, boolean | number | string> & { homeOrder: string[]; homeOn: Record<string, boolean>; homeTitle: Record<string, string> };
+
+export function themeOf(settings?: Pick<PortalSettings, 'themeOptions'> | null): Theme {
+  const raw = (settings?.themeOptions || {}) as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  for (const f of THEME_FIELDS) {
+    const v = raw[f.key];
+    if (f.type === 'bool') out[f.key] = typeof v === 'boolean' ? v : f.def;
+    else if (f.type === 'num') out[f.key] = Number.isFinite(Number(v)) && v !== '' && v !== null ? Math.min(f.max, Math.max(f.min, Math.round(Number(v)))) : f.def;
+    else if (f.type === 'select') out[f.key] = f.options.some(([id]) => id === v) ? v : f.def;
+    else out[f.key] = typeof v === 'string' ? v.trim().slice(0, f.max) || f.def : f.def;
+  }
+  const ids = HOME_BLOCKS.map((x) => x.id);
+  const saved = Array.isArray(raw.homeOrder) ? (raw.homeOrder as unknown[]).filter((x): x is string => typeof x === 'string' && ids.includes(x)) : [];
+  out.homeOrder = [...new Set([...saved, ...ids])];
+  const on = (raw.homeOn || {}) as Record<string, unknown>;
+  const titles = (raw.homeTitle || {}) as Record<string, unknown>;
+  out.homeOn = Object.fromEntries(ids.map((id) => [id, on[id] !== false]));
+  out.homeTitle = Object.fromEntries(HOME_BLOCKS.map((x) => [x.id, (typeof titles[x.id] === 'string' && (titles[x.id] as string).trim().slice(0, 60)) || x.title || '']));
+  return out as Theme;
+}
+
+/** Root data attributes and CSS variables for the options that are pure styling (set once on <html>). */
+export function themeRootAttrs(th: Theme): { data: Record<string, string>; vars: Record<string, string> } {
+  const on = (k: string) => (th[k] ? 'on' : 'off');
+  return {
+    data: {
+      kdDate: on('showDate'),
+      kdHsocial: on('headerSocial'),
+      kdSearch: on('showSearch'),
+      kdSticky: th.stickyNav ? (th.smartSticky ? 'smart' : 'on') : 'off',
+      kdBnav: on('phoneBottomBar'),
+      kdSide: String(th.sidebarSide),
+      kdSidesticky: on('stickySidebar'),
+      kdCrumbs: on('breadcrumbs'),
+      kdSumphone: on('summaryOnPhones'),
+      kdKicker: on('cardCategory'),
+      kdCardtime: on('cardTime'),
+      kdBadge: on('cardVideoBadge'),
+      kdRound: on('roundCorners'),
+      kdHeading: String(th.headingStyle),
+      kdHeadline: String(th.headlineSize),
+      kdDropcap: on('dropCap'),
+      kdWidth: String(th.textWidth),
+      kdFcenter: on('footerCentered'),
+      kdTop: `${on('backToTop')}-${on('backToTopPhones')}`,
+    },
+    vars: {
+      '--kd-container': `${th.pageWidth}px`,
+      '--kd-fs-prose': `${th.bodySize}px`,
+      '--kd-card-ratio': String(th.cardRatio).replace('/', ' / '),
+    },
+  };
+}
+
+/** Words a reader needs at about 200 words a minute, at least 1. */
+export const readingMinutes = (html: string) => Math.max(1, Math.round((html.replace(/<[^>]*>/g, ' ').trim().split(/\s+/).filter(Boolean).length || 0) / 200));
+
+/** First N words, with an ellipsis when cut. */
+export const clipWords = (text: string, words: number) => {
+  const w = (text || '').trim().split(/\s+/);
+  return w.length <= words ? (text || '').trim() : `${w.slice(0, words).join(' ')}…`;
+};

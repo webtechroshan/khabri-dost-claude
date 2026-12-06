@@ -15,6 +15,7 @@ import { usePublicList } from '../../hooks/usePublicList';
 import { HomePopup } from './ReaderTools';
 import { buildPath } from '../../utils/routes';
 import { subcategoriesOf, subLabel } from '../../utils/subcategories';
+import { themeOf } from '../../utils/themeOptions';
 
 interface Props {
   /** All published articles (newest first). */
@@ -107,15 +108,24 @@ export const HomeView: React.FC<Props> = ({ articles, filtered, categories, cate
   const hrefFor = (page: number) =>
     isSearch ? buildPath({ page: 'search', value: searchQuery.trim(), pageNumber: page }) : buildPath({ page: 'category', value: category, sub: subCategory || undefined, pageNumber: page });
 
+  const th = themeOf(settings);
   const sorted = useMemo(() => [...articles].sort(byNewest), [articles]);
-  const latest = sorted.slice(0, 8);
+  const latest = sorted.slice(0, Number(th.sideLatestCount));
+  const mostReadDays = Number(th.mostReadDays);
   const mostRead = useMemo(() => {
-    const weekAgo = Date.now() - 7 * 86400_000;
+    const since = Date.now() - mostReadDays * 86400_000;
     return sorted
-      .filter((a) => (a.viewsCount || 0) > 0 && (Date.parse(publishedTime(a)) || 0) >= weekAgo)
+      .filter((a) => (a.viewsCount || 0) > 0 && (Date.parse(publishedTime(a)) || 0) >= since)
       .sort((a, b) => (b.viewsCount || 0) - (a.viewsCount || 0))
       .slice(0, 5);
-  }, [sorted]);
+  }, [sorted, mostReadDays]);
+  const cols = `kd-grid--${th.listColumns}`;
+  const listCard = (a: NewsArticle, kicker: boolean) =>
+    th.listLayout === 'list' ? (
+      <StoryCard article={a} variant="row" showSummary={!!th.listSummary} summaryWords={Number(th.summaryWords)} showKicker={kicker} onOpen={onOpen} headingLevel={2} />
+    ) : (
+      <StoryCard article={a} showSummary={!!th.listSummary} summaryWords={Number(th.summaryWords)} showKicker={kicker} onOpen={onOpen} headingLevel={2} />
+    );
 
   const trend = trendingSettings(settings.trendingConfig);
   const trending = useMemo(() => (trend.enabled ? pickTrending(sorted, trend.count) : []), [sorted, trend.enabled, trend.count]);
@@ -126,18 +136,18 @@ export const HomeView: React.FC<Props> = ({ articles, filtered, categories, cate
   const sidebar = (
     <aside className="kd-aside" aria-label="साइडबार">
       <AdPlacement slot={ads?.topSlot} adsenseClient={client} size="336x280" />
-      {!isSearch && (
+      {!isSearch && th.sideLatest && (
         <section aria-labelledby="sb-latest">
           <h2 id="sb-latest" className="kd-widget__title">
-            ताज़ा ख़बरें
+            {String(th.sideLatestTitle)}
           </h2>
           <LatestList items={latest} onOpen={onOpen} />
         </section>
       )}
-      {mostRead.length > 0 && !(isHome && trending.length > 0) && (
+      {th.sideMostRead && mostRead.length > 0 && !(isHome && trending.length > 0) && (
         <section aria-labelledby="sb-most">
           <h2 id="sb-most" className="kd-widget__title">
-            सबसे ज़्यादा पढ़ी गईं
+            {String(th.sideMostReadTitle)}
           </h2>
           <RankedList items={mostRead} onOpen={onOpen} />
         </section>
@@ -176,7 +186,7 @@ export const HomeView: React.FC<Props> = ({ articles, filtered, categories, cate
               <ul className="kd-grid" role="list">
                 {results.map((a) => (
                   <li key={a.id} className="kd-rowitem">
-                    <StoryCard article={a} variant="row" showSummary onOpen={onOpen} />
+                    <StoryCard article={a} variant="row" showSummary={!!th.listSummary} summaryWords={Number(th.summaryWords)} onOpen={onOpen} />
                   </li>
                 ))}
               </ul>
@@ -196,8 +206,8 @@ export const HomeView: React.FC<Props> = ({ articles, filtered, categories, cate
     const subs = subcategoriesOf(category);
     const list = pageItems;
     // Page 1 opens with a lead story; later pages are a plain grid.
-    const lead = pageNumber === 1 ? list[0] : undefined;
-    const rest = pageNumber === 1 ? list.slice(1) : list;
+    const lead = pageNumber === 1 && th.listLead ? list[0] : undefined;
+    const rest = lead ? list.slice(1) : list;
     return (
       <div className="kd-container kd-page">
         <nav className="kd-crumbs" aria-label="ब्रेडक्रम्ब">
@@ -243,10 +253,10 @@ export const HomeView: React.FC<Props> = ({ articles, filtered, categories, cate
           <div className="kd-layout" style={{ marginTop: 20 }}>
             <div className="kd-main-col">
               {lead && <StoryCard article={lead} variant="lead" headingLevel={2} priority showKicker={false} onOpen={onOpen} />}
-              <ul className="kd-grid kd-grid--3" role="list">
+              <ul className={th.listLayout === 'list' ? 'kd-grid' : `kd-grid ${cols}`} role="list">
                 {rest.map((a) => (
-                  <li key={a.id}>
-                    <StoryCard article={a} showKicker={false} onOpen={onOpen} headingLevel={2} />
+                  <li key={a.id} className={th.listLayout === 'list' ? 'kd-rowitem' : undefined}>
+                    {listCard(a, false)}
                   </li>
                 ))}
               </ul>
@@ -272,40 +282,50 @@ export const HomeView: React.FC<Props> = ({ articles, filtered, categories, cate
     );
   }
 
-  const pinned = sorted.filter((a) => a.isPinned || a.isTopStory);
-  const slides = [...pinned, ...sorted.filter((a) => !pinned.includes(a))].slice(0, 5);
-  const stack = sorted.filter((a) => !slides.includes(a)).slice(0, 4);
+  // Settings → Homepage → "Stories on the homepage": older stories stay on category pages and in search.
+  const maxAge = Number(th.homeMaxAgeDays);
+  const fresh = maxAge ? sorted.filter((a) => (Date.parse(publishedTime(a)) || 0) >= Date.now() - maxAge * 86400_000) : sorted;
+  const home = fresh.length > 0 ? fresh : sorted;
+  const pinned = home.filter((a) => a.isPinned || a.isTopStory);
+  const slides = [...pinned, ...home.filter((a) => !pinned.includes(a))].slice(0, Number(th.sliderCount));
+  const stack = home.filter((a) => !slides.includes(a)).slice(0, 4);
   const used = new Set([...slides, ...stack].map((a) => a.id));
   // The brief ticker is a headline list: it may repeat stories shown further down.
-  const briefs = sorted.filter((a) => !used.has(a.id)).slice(0, 10);
-  const feed = sorted.filter((a) => !used.has(a.id));
-  const videos = sorted.filter((a) => a.videoUrl).slice(0, 6);
+  const briefs = home.filter((a) => !used.has(a.id)).slice(0, Number(th.briefCount));
+  const feed = home.filter((a) => !used.has(a.id));
+  const videos = home.filter((a) => a.videoUrl).slice(0, 6);
   const blocks = categories
-    .map((c) => ({ c, items: sorted.filter((a) => a.category === c.id && !slides.includes(a)).slice(0, 3) }))
+    .map((c) => ({ c, items: home.filter((a) => a.category === c.id && !slides.includes(a)).slice(0, 3) }))
     .filter((b) => b.items.length > 0)
-    .slice(0, 9);
+    .slice(0, Number(th.categoryBlocks));
+  const on = (id: string) => th.homeOn[id];
+  const below: Record<string, React.ReactNode> = {
+    categories: on('categories') && <TopCategories key="categories" blocks={blocks} onOpen={onOpen} title={th.homeTitle.categories} />,
+    videos: on('videos') && <VideoStudio key="videos" videos={videos} onOpen={onOpen} title={th.homeTitle.videos} />,
+    shorts: on('shorts') && <ShortsRow key="shorts" items={home.slice(0, 10)} title={th.homeTitle.shorts} />,
+    photos: on('photos') && <PhotoGallery key="photos" items={home.slice(0, 40)} onOpen={onOpen} title={th.homeTitle.photos} />,
+  };
+  // States bar and the feed sit above the fold with the sidebar; the rest follow in the saved order.
+  const order = th.homeOrder.filter((id) => id in below);
 
   return (
     <div className="kd-container kd-page">
       <h1 className="sr-only">खबरी दोस्त — ताज़ा हिंदी ख़बरें</h1>
-      <Spotlight slides={slides} stack={stack} briefs={briefs} onOpen={onOpen} />
+      <Spotlight slides={slides} stack={stack} briefs={briefs} onOpen={onOpen} autoPlay={!!th.sliderAuto} seconds={Number(th.sliderSeconds)} />
       <TrendingSection items={trending} style={trend.style} title={trend.title} onOpen={onOpen} />
-      <StatesBar articles={sorted} />
+      {on('states') && <StatesBar articles={home} />}
       <HomePopup config={settings.popupConfig} />
 
       <div className="kd-layout" style={{ marginTop: 32 }}>
         <div className="kd-main-col">
-          <FeedTabs stories={feed} categories={categories} onOpen={onOpen} />
+          {on('feed') && <FeedTabs stories={feed} categories={categories} onOpen={onOpen} step={Number(th.feedStep)} />}
 
           <AdPlacement slot={ads?.bottomSlot} adsenseClient={client} size="728x90" className="kd-ad--wide" />
 
         </div>
         {sidebar}
       </div>
-      <TopCategories blocks={blocks} onOpen={onOpen} />
-      <VideoStudio videos={videos} onOpen={onOpen} />
-      <ShortsRow items={sorted.slice(0, 10)} />
-      <PhotoGallery items={sorted.slice(0, 40)} onOpen={onOpen} />
+      {order.map((id) => below[id])}
     </div>
   );
 };

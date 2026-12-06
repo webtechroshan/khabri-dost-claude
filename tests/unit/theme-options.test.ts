@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest';
+import { THEME_FIELDS, themeOf, themeRootAttrs, readingMinutes, clipWords, HOME_BLOCKS } from '../../src/utils/themeOptions';
+
+describe('themeOf', () => {
+  it('gives every field its default when nothing is saved', () => {
+    const th = themeOf({});
+    for (const f of THEME_FIELDS) expect(th[f.key]).toBe(f.def);
+    expect(th.homeOrder).toEqual(HOME_BLOCKS.map((b) => b.id));
+    expect(Object.values(th.homeOn).every(Boolean)).toBe(true);
+    expect(th.homeTitle.videos).toBe('वीडियो');
+  });
+
+  it('clamps numbers, rejects unknown choices and wrong types', () => {
+    const th = themeOf({ themeOptions: { sliderCount: 99, briefCount: '7', relatedCount: -3, tickerSpeed: 'warp', showDate: 'no', sideLatestTitle: '   ', pageWidth: '1360' } });
+    expect(th.sliderCount).toBe(8);
+    expect(th.briefCount).toBe(7);
+    expect(th.relatedCount).toBe(0);
+    expect(th.tickerSpeed).toBe('normal');
+    expect(th.showDate).toBe(true);
+    expect(th.sideLatestTitle).toBe('ताज़ा ख़बरें');
+    expect(th.pageWidth).toBe('1360');
+  });
+
+  it('keeps the saved section order, drops unknown ids and appends missing ones', () => {
+    const th = themeOf({ themeOptions: { homeOrder: ['photos', 'bogus', 'feed', 'photos'], homeOn: { shorts: false }, homeTitle: { photos: ' तस्वीरें ' } } });
+    expect(th.homeOrder).toEqual(['photos', 'feed', 'states', 'categories', 'videos', 'shorts']);
+    expect(th.homeOn.shorts).toBe(false);
+    expect(th.homeOn.videos).toBe(true);
+    expect(th.homeTitle.photos).toBe('तस्वीरें');
+  });
+
+  it('turns styling options into root attributes and CSS variables', () => {
+    const { data, vars } = themeRootAttrs(themeOf({ themeOptions: { stickyNav: true, smartSticky: true, cardRatio: '4/3', bodySize: '20' } }));
+    expect(data.kdSticky).toBe('smart');
+    expect(vars['--kd-card-ratio']).toBe('4 / 3');
+    expect(vars['--kd-fs-prose']).toBe('20px');
+  });
+});
+
+describe('text helpers', () => {
+  it('reading time is at least a minute', () => {
+    expect(readingMinutes('<p>एक दो</p>')).toBe(1);
+    expect(readingMinutes('<p>' + 'शब्द '.repeat(1000) + '</p>')).toBe(5);
+  });
+  it('clipWords cuts long text only', () => {
+    expect(clipWords('a b c', 5)).toBe('a b c');
+    expect(clipWords('a b c d', 2)).toBe('a b…');
+  });
+});

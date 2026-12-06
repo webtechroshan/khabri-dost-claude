@@ -10,6 +10,9 @@ import { isArticlePubliclyVisible, publishedTime } from '../../utils/articleVisi
 import { StoryCard } from './StoryCard';
 import { BriefPanel } from './Spotlight';
 import { BrandIcon, BRAND_ICONS } from './BrandIcons';
+import { themeOf, readingMinutes } from '../../utils/themeOptions';
+import { socialLinksOf } from './SiteHeader';
+import { NewsletterSignup } from './NewsletterSignup';
 
 /** Share target id → official logo key in BRAND_ICONS (LinkedIn has no logo in simple-icons). */
 const SHARE_LOGO: Record<string, string> = { whatsapp: 'whatsappChannel', facebook: 'facebook', twitter: 'twitter', telegram: 'telegramChannel' };
@@ -35,7 +38,27 @@ const SHARE_TARGETS = [
   { id: 'twitter', label: 'X', url: (u: string, t: string) => `https://twitter.com/intent/tweet?url=${encodeURIComponent(u)}&text=${encodeURIComponent(t)}` },
   { id: 'telegram', label: 'Telegram', url: (u: string, t: string) => `https://t.me/share/url?url=${encodeURIComponent(u)}&text=${encodeURIComponent(t)}` },
   { id: 'linkedin', label: 'LinkedIn', url: (u: string) => `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(u)}` },
+  { id: 'pinterest', label: 'Pinterest', url: (u: string, t: string) => `https://www.pinterest.com/pin/create/button/?url=${encodeURIComponent(u)}&description=${encodeURIComponent(t)}` },
+  { id: 'reddit', label: 'Reddit', url: (u: string, t: string) => `https://www.reddit.com/submit?url=${encodeURIComponent(u)}&title=${encodeURIComponent(t)}` },
 ];
+
+/** Thin bar at the top showing how far down the story the reader is (Settings → Article page). */
+const ReadingProgress: React.FC = () => {
+  const [p, setP] = useState(0);
+  useEffect(() => {
+    const on = () => {
+      const el = document.querySelector('.kd-article__main');
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const total = r.height - window.innerHeight;
+      setP(total > 0 ? Math.min(1, Math.max(0, -r.top / total)) : 1);
+    };
+    on();
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, []);
+  return <div className="kd-progress" style={{ transform: `scaleX(${p})` }} aria-hidden="true" />;
+};
 const SCALES = ['normal', 'large', 'xlarge'] as const;
 type Scale = (typeof SCALES)[number];
 
@@ -61,7 +84,7 @@ const ShareButtons: React.FC<{ url: string; title: string; compact?: boolean; me
   };
   return (
     <div className={compact ? 'kd-sharebar__row' : 'kd-share'} aria-label="शेयर करें" role="group">
-      {SHARE_TARGETS.filter((s) => (!compact || s.id !== 'linkedin') && (meta.platforms as Record<string, boolean | undefined>)[s.id] !== false).map((s) => (
+      {SHARE_TARGETS.filter((s) => (!compact || !['linkedin', 'pinterest', 'reddit'].includes(s.id)) && (meta.platforms as Record<string, boolean | undefined>)[s.id] !== false).map((s) => (
         <a key={s.id} className={`kd-share__btn kd-share__btn--${s.id}`} href={s.url(url, title)} target="_blank" rel="noopener noreferrer">
           {SHARE_LOGO[s.id] && (
             <span style={{ display: 'inline-flex', color: BRAND_ICONS[SHARE_LOGO[s.id]].color }}>
@@ -71,7 +94,7 @@ const ShareButtons: React.FC<{ url: string; title: string; compact?: boolean; me
           <span className="kd-share__label">{s.label}</span>
         </a>
       ))}
-      {!compact && (
+      {!compact && (meta.platforms as Record<string, boolean | undefined>).email !== false && (
       <a className="kd-share__btn" href={`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(url)}`} aria-label="ईमेल से भेजें">
         <Mail size={16} aria-hidden="true" />
         <span>ईमेल</span>
@@ -175,7 +198,18 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
   const ads = settings.sidebarAdsConfig;
   const client = settings.googleServices?.adsenseClientId;
   // What the byline and toolbar show: Newsroom → Settings → Article page.
-  const m: ArticleMetaSettings = { ...DEFAULT_ARTICLE_META_SETTINGS, ...settings.articleMetaSettings, platforms: { ...DEFAULT_ARTICLE_META_SETTINGS.platforms, ...settings.articleMetaSettings?.platforms } };
+  const th = themeOf(settings);
+  const m: ArticleMetaSettings = {
+    ...DEFAULT_ARTICLE_META_SETTINGS,
+    ...settings.articleMetaSettings,
+    platforms: { ...DEFAULT_ARTICLE_META_SETTINGS.platforms, ...settings.articleMetaSettings?.platforms, email: !!th.shareEmail, pinterest: !!th.sharePinterest, reddit: !!th.shareReddit } as ArticleMetaSettings['platforms'],
+  };
+  const h12 = th.clock !== '24';
+  const savedTheme = (settings.themeOptions || {}) as Record<string, unknown>;
+  // Older sites saved these under Daily widgets; the theme option wins once it is saved.
+  const relatedCount = savedTheme.relatedCount !== undefined ? Number(th.relatedCount) : settings.sidebarWidgets?.relatedArticlesCount || 4;
+  const relatedTitle = savedTheme.relatedTitle ? String(th.relatedTitle) : settings.sidebarWidgets?.relatedHeadingTitle || String(th.relatedTitle);
+  const follow = socialLinksOf(settings).filter((l) => ['whatsappChannel', 'googleNews', 'telegramChannel'].includes(l.key));
   const en = m.metaLanguage === 'en';
   const siteName = settings.headerFooter?.siteTitleHindi || 'खबरी दोस्त';
   const siteIcon = settings.headerFooter?.faviconUrl || '';
@@ -190,14 +224,22 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
   }, [a.id, isPublic]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const blocks = useMemo(() => splitArticleContent(a.content || ''), [a.content]);
-  const related = useMemo(
-    () =>
-      allArticles
-        .filter((x) => x.id !== a.id && x.category === a.category)
-        .sort((x, y) => (Date.parse(publishedTime(y)) || 0) - (Date.parse(publishedTime(x)) || 0))
-        .slice(0, settings.sidebarWidgets?.relatedArticlesCount || 4),
-    [allArticles, a.id, a.category, settings.sidebarWidgets?.relatedArticlesCount]
-  );
+  const byTags = th.relatedFrom === 'tags';
+  const related = useMemo(() => {
+    const newest = (x: NewsArticle, y: NewsArticle) => (Date.parse(publishedTime(y)) || 0) - (Date.parse(publishedTime(x)) || 0);
+    const tags = new Set((a.tags || []).map((t) => t.toLowerCase()));
+    const shared = (x: NewsArticle) => (x.tags || []).filter((t) => tags.has(t.toLowerCase())).length;
+    const others = allArticles.filter((x) => x.id !== a.id);
+    const tagged = byTags && tags.size ? others.filter((x) => shared(x) > 0).sort((x, y) => shared(y) - shared(x) || newest(x, y)) : [];
+    const sameCat = others.filter((x) => x.category === a.category && !tagged.includes(x)).sort(newest);
+    return [...tagged, ...sameCat].slice(0, relatedCount);
+  }, [allArticles, a.id, a.category, a.tags, relatedCount, byTags]);
+  // Previous (older) and next (newer) story in the same category.
+  const [prevStory, nextStory] = useMemo(() => {
+    const list = allArticles.filter((x) => x.category === a.category).sort((x, y) => (Date.parse(publishedTime(x)) || 0) - (Date.parse(publishedTime(y)) || 0));
+    const i = list.findIndex((x) => x.id === a.id);
+    return i < 0 ? [undefined, undefined] : [list[i - 1], list[i + 1]];
+  }, [allArticles, a.id, a.category]);
   const latest = useMemo(
     () => allArticles.filter((x) => x.id !== a.id).sort((x, y) => (Date.parse(publishedTime(y)) || 0) - (Date.parse(publishedTime(x)) || 0)).slice(0, 10),
     [allArticles, a.id]
@@ -205,6 +247,7 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
 
   return (
     <div className={`kd-article-page kd-article--${scale}`}>
+      {th.progressBar && <ReadingProgress />}
       <div className="kd-crumbbar">
         <nav className="kd-container kd-crumbs" aria-label="ब्रेडक्रम्ब">
           <a href="/" className="kd-crumbs__home">
@@ -297,12 +340,12 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
               )}
               {m.showUpdatedDate !== false && updated ? (
                 <span>
-                  {en ? 'Updated on' : 'अपडेट'}: <time dateTime={a.updatedAt}>{metaDate(a.updatedAt, m.metaLanguage)}</time>
+                  {en ? 'Updated on' : 'अपडेट'}: <time dateTime={a.updatedAt}>{metaDate(a.updatedAt, m.metaLanguage, h12)}</time>
                 </span>
               ) : (
                 m.showPublishDate && (
                   <span>
-                    {en ? 'Published on' : 'प्रकाशित'}: <time dateTime={publishedTime(a)}>{metaDate(publishedTime(a), m.metaLanguage)}</time>
+                    {en ? 'Published on' : 'प्रकाशित'}: <time dateTime={publishedTime(a)}>{metaDate(publishedTime(a), m.metaLanguage, h12)}</time>
                   </span>
                 )
               )}
@@ -316,6 +359,7 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
                   <Eye size={14} aria-hidden="true" /> {a.viewsCount.toLocaleString(en ? 'en-IN' : 'hi-IN')}
                 </span>
               )}
+              {th.readingTime && <span>{en ? `${readingMinutes(a.content || '')} min read` : `${readingMinutes(a.content || '')} मिनट में पढ़ें`}</span>}
             </p>
             {m.showSocialIcons !== false && <ShareMenu url={url} title={a.title} meta={m} />}
             {onEdit && (
@@ -361,7 +405,7 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
 
           {a.sourceAttribution && <p className="kd-meta kd-article__source">स्रोत: {a.sourceAttribution}</p>}
 
-          {(a.tags || []).length > 0 && (
+          {th.articleTags && (a.tags || []).length > 0 && (
             <ul className="kd-tags" aria-label="टैग">
               {a.tags!.map((t) => (
                 <li key={t}>
@@ -387,12 +431,59 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
             </section>
           )}
 
+          {th.followBox && follow.length > 0 && (
+            <aside className="kd-follow" aria-labelledby="follow-us">
+              <h2 id="follow-us">ताज़ा ख़बरों के लिए फ़ॉलो करें</h2>
+              <ul>
+                {follow.map((l) => (
+                  <li key={l.key}>
+                    <a href={l.url} target="_blank" rel="noopener noreferrer" className="kd-follow__btn">
+                      <span style={{ display: 'inline-flex', color: BRAND_ICONS[l.key]?.color }}>
+                        <BrandIcon name={l.key} size={18} />
+                      </span>
+                      {l.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </aside>
+          )}
+
+          {th.articleNewsletter && (
+            <div className="kd-article__news">
+              <NewsletterSignup source="article_page" />
+            </div>
+          )}
+
+          {th.nextPrev && (prevStory || nextStory) && (
+            <nav className="kd-prevnext" aria-label="और ख़बरें">
+              {prevStory ? (
+                <a href={articleHref(prevStory)} onClick={(e) => { if (!e.metaKey && !e.ctrlKey) { e.preventDefault(); onOpen(prevStory); } }} className="kd-prevnext__prev">
+                  <span className="kd-meta">
+                    <ChevronLeft size={14} aria-hidden="true" /> पिछली ख़बर
+                  </span>
+                  <span>{prevStory.title}</span>
+                </a>
+              ) : (
+                <span />
+              )}
+              {nextStory && (
+                <a href={articleHref(nextStory)} onClick={(e) => { if (!e.metaKey && !e.ctrlKey) { e.preventDefault(); onOpen(nextStory); } }} className="kd-prevnext__next">
+                  <span className="kd-meta">
+                    अगली ख़बर <ChevronRight size={14} aria-hidden="true" />
+                  </span>
+                  <span>{nextStory.title}</span>
+                </a>
+              )}
+            </nav>
+          )}
+
           <AdPlacement slot={ads?.articleEndSlot} adsenseClient={client} size="336x280" className="kd-ad--inline" />
 
           {related.length > 0 && (
             <section aria-labelledby="related" className="kd-related">
               <h2 id="related" className="kd-section-title">
-                {settings.sidebarWidgets?.relatedHeadingTitle || 'यह भी पढ़ें'}
+                {relatedTitle}
               </h2>
               <ul className="kd-grid kd-grid--2" role="list">
                 {related.map((r) => (

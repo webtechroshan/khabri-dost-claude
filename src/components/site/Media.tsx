@@ -60,7 +60,7 @@ export const VideoPlayer: React.FC<{ a: NewsArticle }> = ({ a }) => {
 };
 
 /** FE-HOME-006: one player with a playlist. YouTube loads only after a click (privacy-enhanced embed). */
-export const VideoStudio: React.FC<{ videos: NewsArticle[]; onOpen: Open }> = ({ videos, onOpen }) => {
+export const VideoStudio: React.FC<{ videos: NewsArticle[]; onOpen: Open; title?: string }> = ({ videos, onOpen, title = 'वीडियो' }) => {
   const [i, setI] = useState(0);
   const list = videos.filter((a) => videoSource(a.videoUrl));
   if (list.length === 0) return null;
@@ -68,7 +68,7 @@ export const VideoStudio: React.FC<{ videos: NewsArticle[]; onOpen: Open }> = ({
   return (
     <section className="kd-vstudio" aria-labelledby="sec-video">
       <h2 id="sec-video" className="kd-section-title">
-        <a href="/videos">वीडियो</a>
+        <a href="/videos">{title}</a>
       </h2>
       <div className="kd-vstudio__grid">
         <div className="kd-vstudio__main">
@@ -104,13 +104,13 @@ export const VideoStudio: React.FC<{ videos: NewsArticle[]; onOpen: Open }> = ({
 };
 
 /** Homepage strip of vertical cards that open the /shorts reader at that story. */
-export const ShortsRow: React.FC<{ items: NewsArticle[] }> = ({ items }) => {
+export const ShortsRow: React.FC<{ items: NewsArticle[]; title?: string }> = ({ items, title = 'शॉर्ट्स: एक मिनट में ख़बर' }) => {
   const list = items.filter((a) => cardImage(a));
   if (list.length < 3) return null;
   return (
     <section className="kd-shortsrow" aria-labelledby="sec-shorts">
       <h2 id="sec-shorts" className="kd-section-title">
-        <a href="/shorts">शॉर्ट्स: एक मिनट में ख़बर</a>
+        <a href="/shorts">{title}</a>
       </h2>
       <ul role="list">
         {list.map((a) => (
@@ -186,14 +186,14 @@ export const Lightbox: React.FC<{ a: NewsArticle; start?: number; onClose: () =>
 };
 
 /** FE-HOME-007: stories with two or more photos; a card opens the lightbox. */
-export const PhotoGallery: React.FC<{ items: NewsArticle[]; onOpen: Open }> = ({ items, onOpen }) => {
+export const PhotoGallery: React.FC<{ items: NewsArticle[]; onOpen: Open; title?: string }> = ({ items, onOpen, title = 'फ़ोटो गैलरी' }) => {
   const [open, setOpen] = useState<NewsArticle | null>(null);
   const list = items.filter((a) => photosOf(a).length >= 2);
   if (list.length === 0) return null;
   return (
     <section className="kd-photos" aria-labelledby="sec-photos">
       <h2 id="sec-photos" className="kd-section-title">
-        फ़ोटो गैलरी
+        {title}
       </h2>
       <ul role="list">
         {list.map((a) => (

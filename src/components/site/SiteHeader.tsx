@@ -6,6 +6,7 @@ import { articleHref, categoryHref, categoryLabel } from './format';
 import { BrandIcon, BRAND_ICONS } from './BrandIcons';
 import { POLICY_PATHS, buildPath } from '../../utils/routes';
 import { subcategoriesOf } from '../../utils/subcategories';
+import { themeOf } from '../../utils/themeOptions';
 
 export interface NavCategory {
   id: string;
@@ -52,7 +53,16 @@ const Wordmark: React.FC<{ settings: PortalSettings; compact?: boolean }> = ({ s
   const hf = settings.headerFooter;
   const name = hf?.siteTitleHindi || 'खबरी दोस्त';
   if (hf?.logoUrl) {
-    return <img src={hf.logoUrl} alt={name} className="kd-logo__img" style={{ height: compact ? 32 : Math.min(hf.headerLogoHeight || 48, 56) }} />;
+    const img = <img src={hf.logoUrl} alt={name} className="kd-logo__img" style={{ height: compact ? 32 : Math.min(Math.max(hf.headerLogoHeight || 48, 32), 56) }} />;
+    // Phone logo (Settings → Branding): a smaller file for screens under 768px.
+    return hf.mobileLogoUrl ? (
+      <picture>
+        <source media="(max-width: 767px)" srcSet={hf.mobileLogoUrl} />
+        {img}
+      </picture>
+    ) : (
+      img
+    );
   }
   return (
     <span className="kd-logo__text">
@@ -86,6 +96,8 @@ export const SiteHeader: React.FC<Props> = ({
   const searchRef = useRef<HTMLInputElement>(null);
   const showEPaper = settings.headerFooter?.headerShowEPaper !== false;
   const socials = socialLinksOf(settings);
+  const th = themeOf(settings);
+  const speed = th.tickerSpeed === 'slow' ? 1.5 : th.tickerSpeed === 'fast' ? 0.65 : 1;
 
   useEffect(() => setQ(searchQuery), [searchQuery]);
   useEffect(() => {
@@ -153,8 +165,9 @@ export const SiteHeader: React.FC<Props> = ({
           <button type="button" className="kd-iconbtn" aria-label="मेनू खोलें" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>
             <Menu size={22} aria-hidden="true" />
           </button>
-          <a href="/" className="kd-logo" aria-label="खबरी दोस्त — होम">
+          <a href="/" className="kd-logo" aria-label={`${settings.headerFooter?.siteTitleHindi || 'खबरी दोस्त'} — होम`}>
             <Wordmark settings={settings} />
+            {settings.headerFooter?.siteTagline?.trim() && <span className="kd-logo__tag">{settings.headerFooter.siteTagline.trim()}</span>}
           </a>
           <form role="search" className="kd-mast__search" onSubmit={submit}>
             <Search size={16} aria-hidden="true" />
@@ -210,8 +223,8 @@ export const SiteHeader: React.FC<Props> = ({
         </div>
       </nav>
 
-      {ticker.items.length > 0 && !isArticle && <Ticker label={ticker.breaking ? 'ब्रेकिंग' : 'ताज़ा'} items={ticker.items} secondsPerItem={7} />}
-      {ticker.trending.length > 0 && !isArticle && <Ticker label="ट्रेंडिंग" items={ticker.trending} secondsPerItem={12} variant="trending" />}
+      {th.breakingTicker && ticker.items.length > 0 && !isArticle && <Ticker label={ticker.breaking ? 'ब्रेकिंग' : 'ताज़ा'} items={ticker.items} secondsPerItem={7 * speed} />}
+      {th.trendingTicker && ticker.trending.length > 0 && !isArticle && <Ticker label="ट्रेंडिंग" items={ticker.trending} secondsPerItem={12 * speed} variant="trending" />}
       {isHome && !activeCategory && (settings.trendingTopics || []).length > 0 && (
         <nav className="kd-hashtags" aria-label="ट्रेंडिंग विषय">
           <div className="kd-container">

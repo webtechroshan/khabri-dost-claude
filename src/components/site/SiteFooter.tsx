@@ -6,6 +6,25 @@ import { categoryHref } from './format';
 import { socialLinksOf, type NavCategory } from './SiteHeader';
 import { BrandIcon, BRAND_ICONS } from './BrandIcons';
 import { NewsletterSignup } from './NewsletterSignup';
+import { ArrowUp } from 'lucide-react';
+import { themeOf } from '../../utils/themeOptions';
+
+/** Round back-to-top button after the reader has scrolled a screen; Settings → Footer turns it on per screen size (CSS). */
+const BackToTop: React.FC = () => {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const on = () => setShown(window.scrollY > window.innerHeight);
+    on();
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, []);
+  if (!shown) return null;
+  return (
+    <button type="button" className="kd-totop" aria-label="ऊपर जाएँ" title="ऊपर जाएँ" onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}>
+      <ArrowUp size={20} aria-hidden="true" />
+    </button>
+  );
+};
 
 interface Props {
   settings: PortalSettings;
@@ -50,6 +69,7 @@ export const SiteFooter: React.FC<Props> = ({ settings, categories }) => {
   const name = hf?.siteTitleHindi || 'खबरी दोस्त';
   const about = (hf?.footerAboutText || '').trim();
   const wide = useWide();
+  const th = themeOf(settings);
   const pages: Array<[string, string]> = [
     ['/about', 'हमारे बारे में'],
     ['/team', 'हमारी टीम'],
@@ -63,17 +83,25 @@ export const SiteFooter: React.FC<Props> = ({ settings, categories }) => {
 
   return (
     <footer className="kd-foot">
-      <div className="kd-foot__news">
-        <div className="kd-container">
-          <NewsletterSignup source="footer" />
+      {th.footerNewsletter && (
+        <div className="kd-foot__news">
+          <div className="kd-container">
+            <NewsletterSignup source="footer" />
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="kd-container kd-foot__grid">
         <section className="kd-foot__brand" aria-labelledby="ft-about">
           <h2 id="ft-about" className="kd-foot__name">
-            <i aria-hidden="true" />
-            {name}
+            {hf?.footerLogoUrl ? (
+              <img src={hf.footerLogoUrl} alt={name} className="kd-foot__logo" height={40} />
+            ) : (
+              <>
+                <i aria-hidden="true" />
+                {String(th.footerAboutHeading) || name}
+              </>
+            )}
           </h2>
           {about && <p className="kd-foot__about">{about}</p>}
           <ul className="kd-foot__contact">
@@ -86,7 +114,7 @@ export const SiteFooter: React.FC<Props> = ({ settings, categories }) => {
             {hf?.contactAddress && <li>{hf.contactAddress}</li>}
             {hf?.showRniNumber && hf?.rniNumber && <li>RNI: {hf.rniNumber}</li>}
           </ul>
-          {socials.length > 0 && (
+          {th.footerSocial && socials.length > 0 && (
             <ul className="kd-foot__social" aria-label="हमें फ़ॉलो करें">
               {socials.map((s) => (
                 <li key={s.key}>
@@ -102,15 +130,17 @@ export const SiteFooter: React.FC<Props> = ({ settings, categories }) => {
           )}
         </section>
 
-        <FootGroup id="ft-sections" wide={wide} title="श्रेणियाँ" className="kd-foot__col--sections">
-          <ul>
-            {categories.map((c) => (
-              <li key={c.id}>
-                <a href={categoryHref(c.id)}>{c.label}</a>
-              </li>
-            ))}
-          </ul>
-        </FootGroup>
+        {th.footerCategories && (
+          <FootGroup id="ft-sections" wide={wide} title="श्रेणियाँ" className="kd-foot__col--sections">
+            <ul>
+              {categories.map((c) => (
+                <li key={c.id}>
+                  <a href={categoryHref(c.id)}>{c.label}</a>
+                </li>
+              ))}
+            </ul>
+          </FootGroup>
+        )}
 
         <FootGroup id="ft-more" wide={wide} title={name}>
           <ul>
@@ -136,7 +166,7 @@ export const SiteFooter: React.FC<Props> = ({ settings, categories }) => {
       <div className="kd-foot__bar">
         <div className="kd-container kd-foot__barrow">
           <span>
-            © {year} {hf?.footerBottomName || name}
+            © {year} {String(th.copyright) || hf?.footerBottomName || name}
           </span>
           {hf?.footerBrandingPartnerName && hf?.footerBrandingPartnerUrl && (
             <span>
@@ -148,6 +178,7 @@ export const SiteFooter: React.FC<Props> = ({ settings, categories }) => {
           )}
         </div>
       </div>
+      <BackToTop />
     </footer>
   );
 };

@@ -82,10 +82,8 @@ export const StatesBar: React.FC<{ articles: NewsArticle[] }> = ({ articles }) =
   );
 };
 
-const STEP = 6;
-
 /** FE-HOME-004: latest stories with category tabs and "load more". */
-export const FeedTabs: React.FC<{ stories: NewsArticle[]; categories: NavCategory[]; onOpen: Open }> = ({ stories, categories, onOpen }) => {
+export const FeedTabs: React.FC<{ stories: NewsArticle[]; categories: NavCategory[]; onOpen: Open; step?: number }> = ({ stories, categories, onOpen, step: STEP = 6 }) => {
   const [tab, setTab] = useState('all');
   const [shown, setShown] = useState(STEP);
   const tabs = [{ id: 'all', label: 'सभी' }, ...categories.filter((c) => stories.some((a) => a.category === c.id))];
@@ -136,12 +134,12 @@ export const FeedTabs: React.FC<{ stories: NewsArticle[]; categories: NavCategor
 };
 
 /** FE-HOME-005: up to 9 categories, 3 stories each, with a "सभी देखें" link. */
-export const TopCategories: React.FC<{ blocks: Array<{ c: NavCategory; items: NewsArticle[] }>; onOpen: Open }> = ({ blocks, onOpen }) => {
+export const TopCategories: React.FC<{ blocks: Array<{ c: NavCategory; items: NewsArticle[] }>; onOpen: Open; title?: string }> = ({ blocks, onOpen, title = 'श्रेणियों की ख़बरें' }) => {
   if (blocks.length === 0) return null;
   return (
     <section className="kd-topcats" aria-labelledby="sec-cats">
       <h2 id="sec-cats" className="kd-section-title">
-        श्रेणियों की ख़बरें
+        {title}
       </h2>
       <div className="kd-topcats__grid">
         {blocks.map(({ c, items }) => (

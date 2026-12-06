@@ -19,6 +19,7 @@ const TeamPage = lazy(() => import('./components/site/TeamPage').then((m) => ({ 
 import { HomeView } from './components/site/HomeView';
 import { ArticleView } from './components/site/ArticleView';
 import { categoryLabel } from './components/site/format';
+import { themeOf, themeRootAttrs } from './utils/themeOptions';
 import { isOwnerEmail } from './utils/roles';
 import { publishedTime, isArticlePubliclyVisible } from './utils/articleVisibility';
 import { fetchArticle } from './services/newsService';
@@ -157,6 +158,32 @@ function NewsPortalMain() {
       favicon.href = hf.faviconUrl;
     }
   }, [portalSettings?.headerFooter, currentView]);
+
+  // Theme options that are pure styling: data attributes and CSS variables on <html> (Settings → theme tabs).
+  const theme = useMemo(() => themeOf(portalSettings), [portalSettings?.themeOptions]);
+  useEffect(() => {
+    const root = document.documentElement;
+    const { data, vars } = themeRootAttrs(theme);
+    Object.entries(data).forEach(([k, v]) => (root.dataset[k] = v));
+    Object.entries(vars).forEach(([k, v]) => root.style.setProperty(k, v));
+  }, [theme]);
+  // Smart sticky: mark the scroll direction so CSS can slide the category bar away while reading down.
+  useEffect(() => {
+    if (!theme.stickyNav || !theme.smartSticky) return;
+    const root = document.documentElement;
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (Math.abs(y - last) < 8) return;
+      root.dataset.kdScroll = y > last && y > 240 ? 'down' : 'up';
+      last = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      delete root.dataset.kdScroll;
+    };
+  }, [theme.stickyNav, theme.smartSticky]);
 
   // Google Services injection
   useGoogleServices(portalSettings, {

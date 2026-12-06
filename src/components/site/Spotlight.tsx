@@ -13,9 +13,10 @@ interface Props {
   /** Headlines for the bottom-to-top brief ticker. */
   briefs: NewsArticle[];
   onOpen: (a: NewsArticle) => void;
+  /** Settings → Homepage → Top slider. */
+  autoPlay?: boolean;
+  seconds?: number;
 }
-
-const SLIDE_MS = 6000;
 
 /**
  * Homepage spotlight (original FE-HOME-001): hero slider | 4-story stack | "संक्षेप में" brief ticker.
@@ -26,6 +27,8 @@ export const Spotlight: React.FC<Props> = ({
   stack,
   briefs,
   onOpen,
+  autoPlay = true,
+  seconds = 6,
 }) => {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -33,14 +36,14 @@ export const Spotlight: React.FC<Props> = ({
   const count = slides.length;
 
   useEffect(() => {
-    if (count < 2 || paused || held) return;
+    if (count < 2 || paused || held || !autoPlay) return;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     const t = window.setTimeout(
       () => setIndex((i) => (i + 1) % count),
-      SLIDE_MS,
+      seconds * 1000,
     );
     return () => window.clearTimeout(t);
-  }, [index, count, paused, held]);
+  }, [index, count, paused, held, autoPlay, seconds]);
 
   const go = (step: number) => setIndex((i) => (i + step + count) % count);
   const hold = {
@@ -103,18 +106,20 @@ export const Spotlight: React.FC<Props> = ({
               <span className="sr-only" aria-live="polite">
                 {index + 1} / {count}
               </span>
-              <button
-                type="button"
-                className="kd-iconbtn"
-                onClick={() => setPaused((p) => !p)}
-                aria-label={paused ? "स्लाइड चलाएँ" : "स्लाइड रोकें"}
-              >
-                {paused ? (
-                  <Play size={16} aria-hidden="true" />
-                ) : (
-                  <Pause size={16} aria-hidden="true" />
-                )}
-              </button>
+              {autoPlay && (
+                <button
+                  type="button"
+                  className="kd-iconbtn"
+                  onClick={() => setPaused((p) => !p)}
+                  aria-label={paused ? "स्लाइड चलाएँ" : "स्लाइड रोकें"}
+                >
+                  {paused ? (
+                    <Play size={16} aria-hidden="true" />
+                  ) : (
+                    <Pause size={16} aria-hidden="true" />
+                  )}
+                </button>
+              )}
               <button
                 type="button"
                 className="kd-iconbtn"
