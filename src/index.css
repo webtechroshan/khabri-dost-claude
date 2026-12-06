@@ -3323,9 +3323,14 @@ button.kd-stat:hover {
   min-width: 0;
 }
 @media (min-width: 1100px) {
+  /* Sticky, but scrolls on its own when taller than the screen (notes, checklist, versions). */
   .kd-editor__side {
     position: sticky;
     top: 0;
+    align-self: start;
+    max-height: calc(100dvh - 72px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 }
 .kd-checklist {
