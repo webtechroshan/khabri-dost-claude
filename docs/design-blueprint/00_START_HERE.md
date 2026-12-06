@@ -10,6 +10,9 @@ application has been changed.** Phase 2 starts only after the written approval
 
 ## How to open the prototypes
 
+> **Older target.** The `visual/` prototypes are the Phase 1 target. The current design, from real screenshots, is
+> `docs/design-sheet/index.html`; where they differ, the design sheet is right.
+
 The prototypes are static HTML files. They need no build step and no server.
 
 1. Open `visual/index.html` in a desktop browser. It links to every page and component sheet.
