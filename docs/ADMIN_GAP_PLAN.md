@@ -1,10 +1,10 @@
 # Newsroom admin vs a WordPress news site: gap plan
 
-The owner asked for the admin, editorial, media, staff and settings screens to have "full options, like WordPress news sites". This note lists what the newsroom has today, what WordPress-style news admins have that we lack, and batches to build it. Batches A and C are built; the owner picks the order of the rest.
+The owner asked for the admin, editorial, media, staff and settings screens to have "full options, like WordPress news sites". This note lists what the newsroom has today, what WordPress-style news admins have that we lack, and batches to build it. Batches A, B and C are built; the owner picks the order of the rest.
 
 Rule kept from `CLAUDE.md`: show only settings that change the public site. WordPress options with no effect here (permalinks, themes and plugins, admin colour schemes, "discourage search engines", timezone; the site is fixed to IST) are left out on purpose.
 
-## What exists today (13 screens)
+## What exists today (14 screens)
 
 | Area | Screen | Has |
 |---|---|---|
@@ -29,10 +29,10 @@ Rule kept from `CLAUDE.md`: show only settings that change the public site. Word
 - Review queue: the In review tab lists the oldest submission first and shows how long each has waited.
 - Scheduled tab: a 14-day list by India date above the table.
 
-### Batch B: categories, tags and writers
-- Tags screen: rename, merge duplicates, delete unused.
-- Category descriptions (shown on category pages, good for SEO).
-- Writer profiles edited in one place: photo, bio, social links, role. Today these live on each article.
+### Batch B: categories, tags and writers (built)
+- Tags screen (editors): every tag on the newest 200 stories with counts and near-duplicate hints; rename, merge into an existing tag, or remove from every story. Only the `tags` field is written, so "Updated on" dates do not change.
+- Category descriptions in Settings → Navigation: shown under the category heading and used as the meta description.
+- Writers and editors table on the profile screen (editors): every saved profile with story count and missing items; Edit opens it in the form. Members appear after their profile is saved once.
 
 ### Batch C: media (built)
 - Find by title, alt text or credit; filter by type (images / videos) and month. Alt text and credit are edited on each file; picking a library image in the editor fills the photo credit.
@@ -56,4 +56,4 @@ Rule kept from `CLAUDE.md`: show only settings that change the public site. Word
 - **Bookmarks**: kept in the reader's browser only, or not at all.
 
 ## Suggested order
-B → D → E, one pull request per batch, each with tests and screenshots.
+D → white-label → E, one pull request per batch, each with tests and screenshots.
