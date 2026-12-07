@@ -4023,7 +4023,7 @@ button.kd-stat:hover {
   background: rgb(17 20 24 / 0.7);
   color: #fff;
 }
-.kd-lightbox {
+.kd-zoombox {
   width: 100vw;
   max-width: none;
   height: 100dvh;
@@ -4033,19 +4033,19 @@ button.kd-stat:hover {
   border: 0;
   background: rgb(10 12 16 / 0.94);
 }
-.kd-lightbox[open] {
+.kd-zoombox[open] {
   display: grid;
   place-items: center;
 }
-.kd-lightbox::backdrop {
+.kd-zoombox::backdrop {
   background: rgb(10 12 16 / 0.6);
 }
-.kd-lightbox img {
+.kd-zoombox img {
   max-width: 100%;
   max-height: 100dvh;
   object-fit: contain;
 }
-.kd-lightbox__close {
+.kd-zoombox__close {
   position: absolute;
   top: 12px;
   right: 12px;
@@ -4055,11 +4055,16 @@ button.kd-stat:hover {
   height: 44px;
   border: 0;
   border-radius: 50%;
-  background: rgb(255 255 255 / 0.16);
+  background: rgb(17 20 24 / 0.8);
   color: #fff;
   cursor: pointer;
 }
-.kd-lightbox__count {
+.kd-zoombox .kd-zoombox__nav,
+.kd-zoombox .kd-zoombox__close {
+  opacity: 1;
+  background: rgb(17 20 24 / 0.8);
+}
+.kd-zoombox__count {
   position: absolute;
   bottom: 16px;
   left: 50%;

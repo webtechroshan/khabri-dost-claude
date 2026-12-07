@@ -165,13 +165,13 @@ const ArticleGallery: React.FC<{ a: NewsArticle; zoom: boolean }> = ({ a, zoom }
     <figure className={`kd-figure kd-gallery${zoom ? ' kd-gallery--zoom' : ''}`} aria-roledescription={many ? 'carousel' : undefined} aria-label={many ? 'फ़ोटो गैलरी' : undefined}>
       {/* Settings → Article page → Photos and video: tap a photo to see it full screen. */}
       {zoom && (
-        <dialog ref={box} className="kd-lightbox" aria-label="फ़ोटो पूरी स्क्रीन पर" onClick={(e) => e.target === e.currentTarget && box.current?.close()}>
+        <dialog ref={box} className="kd-zoombox" aria-label="फ़ोटो पूरी स्क्रीन पर" onClick={(e) => e.target === e.currentTarget && box.current?.close()}>
           <img src={images[i]} alt={i === 0 ? a.imageAltText || '' : `${a.title} — फ़ोटो ${i + 1}`} decoding="async" />
-          <button type="button" className="kd-lightbox__close" onClick={() => box.current?.close()} aria-label="बंद करें">
+          <button type="button" className="kd-zoombox__close" onClick={() => box.current?.close()} aria-label="बंद करें">
             <X size={24} aria-hidden="true" />
           </button>
-          {nav(' kd-lightbox__nav')}
-          {many && <span className="kd-lightbox__count">{i + 1} / {images.length}</span>}
+          {nav(' kd-zoombox__nav')}
+          {many && <span className="kd-zoombox__count">{i + 1} / {images.length}</span>}
         </dialog>
       )}
       <div className="kd-gallery__frame">
