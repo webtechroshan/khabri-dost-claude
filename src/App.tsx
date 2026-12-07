@@ -42,6 +42,7 @@ import { CATEGORIES } from './data/seedNews';
 
 // Icons & Utilities
 import { useGoogleServices } from './utils/useGoogleServices';
+import { BreakingOptions, isBreakingNow } from './utils/breaking';
 
 /**
  * NewsPortalMain
@@ -162,6 +163,7 @@ function NewsPortalMain() {
 
   // Theme options that are pure styling: data attributes and CSS variables on <html> (Settings → theme tabs).
   const theme = useMemo(() => themeOf(portalSettings), [portalSettings?.themeOptions]);
+  const breakingOptions = useMemo(() => ({ label: String(theme.breakingLabel), hours: Number(theme.breakingHours) }), [theme]);
   const adOptions = useMemo(() => ({ label: String(theme.adLabel), hidden: theme.adHideStaff === true && isStaff }), [theme, isStaff]);
   useEffect(() => {
     const root = document.documentElement;
@@ -471,10 +473,9 @@ function NewsPortalMain() {
       .map((id) => ({ id, label: categoryLabel(id, hf?.customCategoryLabels as Record<string, string> | undefined) }));
   }, [portalSettings.headerFooter]);
 
-  // Ticker: real breaking stories from the last 24 hours first, then the latest headlines.
+  // Ticker: real breaking stories (at most 24 hours old) first, then the latest headlines.
   const ticker = useMemo(() => {
-    const recent = (a: NewsArticle) => Date.now() - (Date.parse(publishedTime(a)) || 0) < 86400_000;
-    const breaking = articles.filter((a) => a.isBreaking && recent(a));
+    const breaking = articles.filter((a) => isBreakingNow(a, Math.min(Number(theme.breakingHours) || 24, 24)));
     const rest = articles.filter((a) => !breaking.includes(a));
     // Trending: most read in the last 7 days (real view counts only).
     const weekAgo = Date.now() - 7 * 86400_000;
@@ -483,7 +484,7 @@ function NewsPortalMain() {
       .sort((a, b) => (b.viewsCount || 0) - (a.viewsCount || 0))
       .slice(0, 6);
     return { breaking: breaking.length > 0, items: [...breaking, ...rest].slice(0, 6), trending };
-  }, [articles]);
+  }, [articles, theme.breakingHours]);
 
   const staffLoginModal = showStaffLogin && (
         <StaffLoginModal
@@ -527,6 +528,7 @@ function NewsPortalMain() {
 
   return (
     <AdOptions.Provider value={adOptions}>
+    <BreakingOptions.Provider value={breakingOptions}>
     <div className="kd-app">
       <AnnouncementBar th={theme} isHome={currentView === 'home' && !searchQuery} />
       {/* 1. Primary Header */}
@@ -591,6 +593,7 @@ function NewsPortalMain() {
       ) : currentView === 'not-found' ? (
         <NotFoundView
           latest={articles}
+          th={theme}
           onSelectArticle={handleSelectArticle}
           onBackToHome={handleBackToHome}
           onSearch={(q) => {
@@ -757,6 +760,7 @@ function NewsPortalMain() {
 
       </Suspense>
     </div>
+    </BreakingOptions.Provider>
     </AdOptions.Provider>
   );
 }

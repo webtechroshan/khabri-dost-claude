@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useContext } from 'react';
 import type { NewsArticle } from '../../types/news';
 import { publishedTime } from '../../utils/articleVisibility';
 import { articleHref, categoryHref, categoryLabel, cardImage, timeAgo } from './format';
 import { clipWords } from '../../utils/themeOptions';
+import { BreakingOptions, isBreakingNow } from '../../utils/breaking';
 
 export type StoryVariant = 'lead' | 'standard' | 'row' | 'text';
 
@@ -33,6 +34,7 @@ export const StoryCard: React.FC<Props> = ({
   priority = false,
   onOpen,
 }) => {
+  const brk = useContext(BreakingOptions);
   const href = articleHref(a);
   const img = variant === 'text' ? '' : cardImage(a);
   const H = headingLevel === 2 ? 'h2' : 'h3';
@@ -62,7 +64,7 @@ export const StoryCard: React.FC<Props> = ({
       <div style={{ minWidth: 0, display: 'grid', gap: 6, alignContent: 'start' }}>
         {showKicker && (
           <a href={categoryHref(a.category)} className="kd-kicker">
-            {a.isBreaking ? 'ब्रेकिंग · ' : ''}
+            {isBreakingNow(a, brk.hours) ? `${brk.label} · ` : ''}
             {categoryLabel(a.category)}
           </a>
         )}

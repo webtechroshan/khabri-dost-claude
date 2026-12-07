@@ -1,5 +1,5 @@
 import { subLabel } from '../../utils/subcategories';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Share2, Link2, Check, Mail, Printer, ChevronLeft, ChevronRight, MapPin, Eye, ArrowLeft, Camera, X, Maximize2 } from 'lucide-react';
 import type { ArticleMetaSettings, NewsArticle, PortalSettings } from '../../types/news';
 import { DEFAULT_ARTICLE_META_SETTINGS } from '../../data/portalDefaults';
@@ -11,6 +11,7 @@ import { StoryCard } from './StoryCard';
 import { BriefPanel } from './Spotlight';
 import { BrandIcon, BRAND_ICONS } from './BrandIcons';
 import { themeOf, readingMinutes } from '../../utils/themeOptions';
+import { BreakingOptions, isBreakingNow } from '../../utils/breaking';
 import { socialLinksOf } from './SiteHeader';
 import { NewsletterSignup } from './NewsletterSignup';
 
@@ -112,6 +113,36 @@ const ShareButtons: React.FC<{ url: string; title: string; compact?: boolean; me
         </button>
       )}
     </div>
+  );
+};
+
+/** Settings → Article page → Table of contents: the story's subheadings (at least 3), read from the rendered text. */
+const Contents: React.FC<{ body: React.RefObject<HTMLDivElement | null>; content: unknown }> = ({ body, content }) => {
+  const [items, setItems] = useState<Array<{ id: string; text: string }>>([]);
+  useLayoutEffect(() => {
+    const hs = Array.from(body.current?.querySelectorAll<HTMLElement>('h2, h3') || []).filter((h) => h.textContent?.trim());
+    hs.forEach((h, i) => (h.id ||= `kd-s-${i + 1}`));
+    setItems(hs.length >= 3 ? hs.map((h) => ({ id: h.id, text: h.textContent!.trim() })) : []);
+  }, [body, content]);
+  if (!items.length) return null;
+  const jump = (e: React.MouseEvent, id: string) => {
+    e.preventDefault();
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById(id)?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+  };
+  return (
+    <nav className="kd-toc" aria-labelledby="kd-toc-title">
+      <h2 id="kd-toc-title">इस ख़बर में</h2>
+      <ol>
+        {items.map((x) => (
+          <li key={x.id}>
+            <a href={`#${x.id}`} onClick={(e) => jump(e, x.id)}>
+              {x.text}
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
   );
 };
 
@@ -223,6 +254,8 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
   const client = settings.googleServices?.adsenseClientId;
   // What the byline and toolbar show: Newsroom → Settings → Article page.
   const th = themeOf(settings);
+  const brk = useContext(BreakingOptions);
+  const prose = useRef<HTMLDivElement>(null);
   const m: ArticleMetaSettings = {
     ...DEFAULT_ARTICLE_META_SETTINGS,
     ...settings.articleMetaSettings,
@@ -304,7 +337,7 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
         <article className="kd-article__main" aria-labelledby="article-title">
           <div className="kd-article__top">
             <a href={subLabel(a.category, a.subcategory) ? `${categoryHref(a.category)}/${a.subcategory}` : categoryHref(a.category)} className="kd-badge-cat">
-              {a.isBreaking ? 'ब्रेकिंग · ' : ''}
+              {isBreakingNow(a, brk.hours) ? `${brk.label} · ` : ''}
               {subLabel(a.category, a.subcategory) || label}
             </a>
             {a.sponsored && <span className="kd-badge-sponsored">{String(th.sponsoredLabel)}</span>}
@@ -407,7 +440,8 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
             </aside>
           )}
 
-          <div className="kd-prose article-content-container">
+          {th.toc && <Contents body={prose} content={blocks} />}
+          <div className="kd-prose article-content-container" ref={prose}>
             {blocks.map((b, i) => (
               <React.Fragment key={i}>
                 {renderArticleBlock(b, `b${i}`)}

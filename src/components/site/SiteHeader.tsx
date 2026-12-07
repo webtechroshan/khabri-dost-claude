@@ -256,7 +256,9 @@ export const SiteHeader: React.FC<Props> = ({
         </div>
       </nav>
 
-      {th.breakingTicker && ticker.items.length > 0 && !isArticle && <Ticker label={ticker.breaking ? 'ब्रेकिंग' : 'ताज़ा'} items={ticker.items} secondsPerItem={7 * speed} />}
+      {th.breakingTicker && ticker.items.length > 0 && !isArticle && (
+        <Ticker label={ticker.breaking ? String(th.breakingLabel) : 'ताज़ा'} items={ticker.items} secondsPerItem={7 * speed} variant={ticker.breaking ? 'breaking' : undefined} />
+      )}
       {th.trendingTicker && ticker.trending.length > 0 && !isArticle && <Ticker label="ट्रेंडिंग" items={ticker.trending} secondsPerItem={12 * speed} variant="trending" />}
       {isHome && !activeCategory && (settings.trendingTopics || []).length > 0 && (
         <nav className="kd-hashtags" aria-label="ट्रेंडिंग विषय">
@@ -278,6 +280,7 @@ export const SiteHeader: React.FC<Props> = ({
           showEPaper={showEPaper}
           hasLive={hasLive}
           isStaff={isStaff}
+          signIn={th.staffLink === true}
           socials={socials}
           onClose={() => setMenuOpen(false)}
           onOpenNewsroom={() => {
@@ -293,6 +296,7 @@ export const SiteHeader: React.FC<Props> = ({
           showEPaper={showEPaper}
           hasLive={hasLive}
           isStaff={isStaff}
+          signIn={th.staffLink === true}
           onClose={() => setProfileOpen(false)}
           onOpenNewsroom={onOpenNewsroom}
         />
@@ -350,10 +354,11 @@ const MenuDrawer: React.FC<{
   showEPaper: boolean;
   hasLive: boolean;
   isStaff: boolean;
+  signIn: boolean;
   socials: Array<{ key: string; label: string; url: string }>;
   onClose: () => void;
   onOpenNewsroom: () => void;
-}> = ({ categories, showEPaper, hasLive, isStaff, socials, onClose, onOpenNewsroom }) => {
+}> = ({ categories, showEPaper, hasLive, isStaff, signIn, socials, onClose, onOpenNewsroom }) => {
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
@@ -496,9 +501,11 @@ const MenuDrawer: React.FC<{
                 Open newsroom
               </button>
             ) : (
-              <a href="/login" className="kd-btn kd-btn--ghost kd-btn--block">
-                <User size={16} aria-hidden="true" /> Newsroom sign in
-              </a>
+              signIn && (
+                <a href="/login" className="kd-btn kd-btn--ghost kd-btn--block">
+                  <User size={16} aria-hidden="true" /> Newsroom sign in
+                </a>
+              )
             )}
           </div>
         </nav>
@@ -511,7 +518,7 @@ const MenuDrawer: React.FC<{
  * Headline ticker: scrolls by itself, pauses on hover or keyboard focus, and stands still for readers who
  * ask for reduced motion (then it scrolls sideways by hand). The copy for the loop is hidden from screen readers.
  */
-const Ticker: React.FC<{ label: string; items: NewsArticle[]; secondsPerItem: number; variant?: 'trending' }> = ({ label, items, secondsPerItem, variant }) => {
+const Ticker: React.FC<{ label: string; items: NewsArticle[]; secondsPerItem: number; variant?: 'trending' | 'breaking' }> = ({ label, items, secondsPerItem, variant }) => {
   const list = (hidden?: boolean) => (
     <ul className="kd-ticker__list" aria-hidden={hidden || undefined}>
       {items.map((a) => (
@@ -524,7 +531,7 @@ const Ticker: React.FC<{ label: string; items: NewsArticle[]; secondsPerItem: nu
     </ul>
   );
   return (
-    <div className={`kd-ticker${label === 'ब्रेकिंग' ? ' kd-ticker--breaking' : ''}${variant ? ` kd-ticker--${variant}` : ''}`} role="region" aria-label={`${label} ख़बरें`}>
+    <div className={`kd-ticker${variant ? ` kd-ticker--${variant}` : ''}`} role="region" aria-label={`${label} ख़बरें`}>
       <div className="kd-container kd-ticker__row">
         <strong className="kd-ticker__label">{label}</strong>
         <div className="kd-ticker__viewport">

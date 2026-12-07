@@ -65,7 +65,7 @@ Settings is for administrators only. Other screens (Ads, SEO & sitemaps, Widgets
 | Today's date | India date on the left of the strip | on | PR 1 |
 | Social icons | Icons for the links filled in under Social links | on | PR 1 |
 | E-paper link | Link to the e-paper page | on | Built |
-| Staff login button | Opens the newsroom sign-in; staff can still use /admin | on | PR 3 |
+| Staff login button | "Newsroom sign in" link in the phone menu; staff can always use /login | on | Built (PR 3a: Header → Phones) |
 | Other language editions | Links to the owner's other sites (for example an English edition) | none | PR 3 |
 
 ### 2.2 Search
@@ -85,7 +85,7 @@ Settings is for administrators only. Other screens (Ads, SEO & sitemaps, Widgets
 | Option | What it does | Default | Status |
 |---|---|---|---|
 | Breaking / latest ticker | The scrolling headline strip under the header | on | PR 1 |
-| Breaking label | Text of the label ("ब्रेकिंग") | ब्रेकिंग | PR 3 (labels) |
+| Breaking label | Text of the label ("ब्रेकिंग") on the ticker, cards and story page | ब्रेकिंग | Built (PR 3a) |
 | Trending ticker | The second strip with trending stories | on | PR 1 |
 | Ticker speed | Slow / normal / fast; readers who ask for less motion get a still list | normal | PR 1 |
 | Trending tags row | #tag chips under the tickers | — | Built |
@@ -310,8 +310,8 @@ The Ads screen keeps slots and AdSense (Built).
 ## Tab 16. Live and breaking
 | Option | Default | Status |
 |---|---|---|
-| Breaking tag ends after 2 / 6 / 12 / 24 hours | never (manual) | PR 3 |
-| Live page refresh: 30 s / 1 min / 2 min | as today | PR 3 |
+| Breaking tag ends after 2 / 6 / 12 / 24 hours | never (manual) | Built (PR 3a: Header → Tickers; the ticker still drops them after 24 hours) |
+| Live page refresh: 30 s / 1 min / 2 min | as today | Not needed: the live page already updates the moment staff post |
 
 ## Tab 17. Text labels
 Every fixed word readers see, editable in one table: "ताज़ा ख़बरें", "सबसे ज़्यादा पढ़ी गईं", "यह भी पढ़ें", "ब्रेकिंग", "ट्रेंडिंग", "और देखें", "होम", "खोज", "पेज नहीं मिला", "विज्ञापन" and the rest. Empty keeps the default. Also the 404 page text. Status: **PR 3**. This is also part of white-label.
@@ -368,9 +368,9 @@ The owner's own WordPress site runs the Foxiz theme (134 option sections) with R
 | Pinterest and Reddit share buttons | 7.3 Sharing | Share on Socials | PR 1 |
 | Video keeps playing in a small window while scrolling | 7.5 Photos and video | Single Post → Floating | Built (PR 2d) |
 | "Sponsored" label for paid stories (per story, label text in settings) | 7.1, editor | Sponsored Post | Built (PR 2d; article page only, not on cards) |
-| Table of contents for long stories | 7.4 | Table of Contents | PR 3 |
+| Table of contents for long stories | 7.2 Reading tools | Table of Contents | Built (PR 3a; shown when a story has 3 or more subheadings) |
 | Select text to share it | 7.3 Sharing | Highlight Shares | PR 3 |
-| 404 page: search box on/off | 17 Text labels | 404 Page | PR 3 |
+| 404 page: heading, text, search box on/off | 15 Reader features | 404 Page | Built (PR 3a) |
 | Popup: show after scrolling N% | 3.4 Popup | Popup Newsletter → Distance of Scroll | PR 2 |
 | Cookie notice position (bottom / bottom-left) | 1.4 Cookie notice | Privacy Notice → Position | PR 2 |
 | More social links: LinkedIn, Pinterest, Threads, own RSS link | 9 Social links | Social Profiles | PR 1 |
@@ -404,3 +404,23 @@ Logos, favicon, header ticker, tagline, live search suggestions, alert bar, foot
 | Membership, default user role | Staff are added by email in Users & roles |
 | Post by email, mail server | Not used |
 | Default category for new stories | Admin-only convenience, not a public setting; can be added to the editor later |
+
+---
+
+## Audit, 7 December 2026: what is still missing
+
+Checked against WordPress (General, Reading, Discussion, Media, Permalinks, Privacy), news themes (Foxiz, Newspaper, JNews) and what a white-label news product needs. Everything in the tables above marked Built is in the admin. Still open:
+
+| Gap | Why it matters | Next step |
+|---|---|---|
+| English site name, and the name used in page titles and schema | `SITE_NAME` and `SITE_NAME_EN` are fixed in `src/utils/head.ts`; a second site cannot rename itself | White-label PR (waits for the owner) |
+| Per-category colour and header image | Category pages all look the same | PR 3b (Navigation screen) |
+| Writer pages on/off, writer social links | Small newsrooms may not want a team page | PR 3b |
+| Other text labels ("ताज़ा ख़बरें", "यह भी पढ़ें" are already editable; "ट्रेंडिंग", "और देखें", "होम", "खोज" are not) | Part of white-label and of a non-Hindi edition | PR 3b or the white-label PR |
+| Other language editions in the header | Links to the owner's other sites | PR 3b |
+| Select text to share it | Reader convenience | Later |
+| Export / import all settings | Moving a setup to a new domain (white-label) | Batch E |
+| Comments, reader accounts, push notifications | Need moderation or a service account | Owner decision |
+| Custom code in `<head>` / before `</body>` | Breaks the security policy (CSP) and the speed budget; Google tags already have their own fields | Not offered |
+| Redirects (old URL → new URL) | Useful after moving from WordPress | Owner decision: only if old links exist |
+

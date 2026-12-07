@@ -1,37 +1,41 @@
 import React, { useState } from 'react';
 import { NewsArticle } from '../types/news';
+import type { Theme } from '../utils/themeOptions';
 
 interface Props {
   latest: NewsArticle[];
+  th: Theme;
   onSelectArticle: (a: NewsArticle) => void;
   onSearch: (q: string) => void;
   onBackToHome: () => void;
 }
 
 /** Shown for unknown addresses and unpublished or deleted articles. The server answers HTTP 404. */
-export const NotFoundView: React.FC<Props> = ({ latest, onSelectArticle, onSearch, onBackToHome }) => {
+export const NotFoundView: React.FC<Props> = ({ latest, th, onSelectArticle, onSearch, onBackToHome }) => {
   const [q, setQ] = useState('');
   return (
     <div className="kd-container kd-page kd-notfound">
       <p className="kd-kicker">404</p>
-      <h1 className="kd-page-title">यह पेज नहीं मिला</h1>
-      <p className="kd-notfound__text">हो सकता है पता गलत हो, या ख़बर हटा दी गई हो। ख़बर खोजें या होमपेज पर जाएँ।</p>
-      <form
-        className="kd-search-row"
-        role="search"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (q.trim()) onSearch(q.trim());
-        }}
-      >
-        <label htmlFor="nf-search" className="sr-only">
-          ख़बर खोजें
-        </label>
-        <input id="nf-search" className="kd-input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ख़बर खोजें…" />
-        <button type="submit" className="kd-btn kd-btn--primary">
-          खोजें
-        </button>
-      </form>
+      <h1 className="kd-page-title">{String(th.nfTitle)}</h1>
+      <p className="kd-notfound__text">{String(th.nfText)}</p>
+      {th.nfSearch && (
+        <form
+          className="kd-search-row"
+          role="search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (q.trim()) onSearch(q.trim());
+          }}
+        >
+          <label htmlFor="nf-search" className="sr-only">
+            ख़बर खोजें
+          </label>
+          <input id="nf-search" className="kd-input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ख़बर खोजें…" />
+          <button type="submit" className="kd-btn kd-btn--primary">
+            खोजें
+          </button>
+        </form>
+      )}
       <button type="button" className="kd-btn kd-btn--secondary" onClick={onBackToHome}>
         होमपेज पर जाएँ
       </button>

@@ -2687,6 +2687,27 @@ a.kd-kicker:hover {
   line-height: 1.6;
   color: var(--kd-ink-3);
 }
+.kd-toc {
+  max-width: var(--kd-measure);
+  margin: 0 0 24px;
+  padding: 14px 18px;
+  border: 1px solid var(--kd-line);
+}
+.kd-toc h2 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+  line-height: 1.3;
+}
+.kd-toc ol {
+  margin: 0;
+  padding-left: 1.4em;
+  display: grid;
+  gap: 6px;
+  line-height: 1.6;
+}
+.kd-prose [id^='kd-s-'] {
+  scroll-margin-top: 96px;
+}
 .kd-keyfacts {
   max-width: var(--kd-measure);
   margin: 24px 0 0;

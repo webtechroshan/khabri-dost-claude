@@ -48,11 +48,12 @@ export const ChannelCards: React.FC<{ socials: Social[] }> = ({ socials }) => {
 };
 
 /** "प्रोफ़ाइल" bottom sheet: newsletter, channels and reader shortcuts. Nothing about the reader is stored here. */
-export const ProfileSheet: React.FC<{ socials: Social[]; showEPaper: boolean; hasLive: boolean; isStaff: boolean; onClose: () => void; onOpenNewsroom: () => void }> = ({
+export const ProfileSheet: React.FC<{ socials: Social[]; showEPaper: boolean; hasLive: boolean; isStaff: boolean; signIn: boolean; onClose: () => void; onOpenNewsroom: () => void }> = ({
   socials,
   showEPaper,
   hasLive,
   isStaff,
+  signIn,
   onClose,
   onOpenNewsroom,
 }) => {
@@ -113,9 +114,11 @@ export const ProfileSheet: React.FC<{ socials: Social[]; showEPaper: boolean; ha
             Open newsroom
           </button>
         ) : (
-          <a href="/login" className="kd-btn kd-btn--ghost kd-btn--block">
-            <User size={16} aria-hidden="true" /> Newsroom sign in
-          </a>
+          signIn && (
+            <a href="/login" className="kd-btn kd-btn--ghost kd-btn--block">
+              <User size={16} aria-hidden="true" /> Newsroom sign in
+            </a>
+          )
         )}
       </div>
     </dialog>

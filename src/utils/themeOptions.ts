@@ -65,6 +65,9 @@ export const THEME_FIELDS: ThemeField[] = [
   // Reader features
   b('readers', 'Reader features', 'submitOn', 'Readers can send news (“ख़बर भेजें” page and links)'),
   b('readers', 'Reader features', 'contactForm', 'Message form on the contact page', true, 'The grievance form on the grievance page always stays (IT Rules).'),
+  b('readers', 'Page not found (404)', 'nfSearch', 'Search box'),
+  t('readers', 'Page not found (404)', 'nfTitle', 'Heading', 'यह पेज नहीं मिला', 60),
+  t('readers', 'Page not found (404)', 'nfText', 'Text', 'हो सकता है पता गलत हो, या ख़बर हटा दी गई हो। ख़बर खोजें या होमपेज पर जाएँ।', 200),
   // Header
   b('header', 'Top strip (desktop)', 'showDate', "Today's date"),
   b('header', 'Top strip (desktop)', 'headerSocial', 'Social icons (from Social links)'),
@@ -74,8 +77,11 @@ export const THEME_FIELDS: ThemeField[] = [
   b('header', 'Category bar', 'smartSticky', 'Smart sticky: hides while scrolling down, comes back when scrolling up', false),
   b('header', 'Tickers', 'breakingTicker', 'Breaking / latest headline ticker'),
   b('header', 'Tickers', 'trendingTicker', 'Trending ticker'),
+  t('header', 'Tickers', 'breakingLabel', 'Breaking label', 'ब्रेकिंग', 20, 'On the ticker, story cards and story pages.'),
+  s('header', 'Tickers', 'breakingHours', 'Breaking tag ends after', '0', [['0', 'Never (staff untick it)'], ['2', '2 hours'], ['6', '6 hours'], ['12', '12 hours'], ['24', '24 hours']], 'Counted from the publish time. The ticker always drops breaking stories after 24 hours.'),
   s('header', 'Tickers', 'tickerSpeed', 'Ticker speed', 'normal', [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']], 'Readers who ask their phone for less motion always get a still list.'),
   b('header', 'Phones', 'phoneBottomBar', 'Bottom menu bar on phones'),
+  b('header', 'Phones', 'staffLink', '“Newsroom sign in” link in the phone menu', true, 'Off hides it from readers. Staff can always sign in at /login.'),
   // Homepage
   n('homepage', 'Top slider', 'sliderCount', 'Stories in the slider (3–8)', 5, 3, 8, 'Pinned and top stories come first.'),
   b('homepage', 'Top slider', 'sliderAuto', 'Moves to the next story by itself'),
@@ -119,6 +125,7 @@ export const THEME_FIELDS: ThemeField[] = [
   b('article', 'Reading tools', 'progressBar', 'Reading progress bar at the top', false),
   b('article', 'Reading tools', 'dropCap', 'Large first letter', false),
   b('article', 'Reading tools', 'linkUnderline', 'Underline links in the story', true, 'Off: links keep the brand colour and are underlined when pointed at.'),
+  b('article', 'Reading tools', 'toc', 'Table of contents in long stories', false, 'Lists the subheadings at the top when a story has at least 3; tapping one jumps to it.'),
   s('article', 'Reading tools', 'textWidth', 'Text width', 'normal', [['narrow', 'Narrow (easier to read)'], ['normal', 'Normal']]),
   b('article', 'Sharing', 'shareEmail', 'Email'),
   b('article', 'Sharing', 'sharePinterest', 'Pinterest', false),
