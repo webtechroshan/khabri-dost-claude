@@ -885,6 +885,10 @@ export interface HeaderFooterSettings {
   customCategoryLabels?: Record<string, string>; // ID -> custom heading label
   /** ID -> one or two sentences shown under the category heading and used as its search description. */
   categoryDescriptions?: Record<string, string>;
+  /** ID -> #rrggbb for the category label and section rules (only colours readable on white are used). */
+  categoryColors?: Record<string, string>;
+  /** ID -> image shown at the top of the category page. */
+  categoryImages?: Record<string, string>;
   // States sequence & enable/disable
   customStates?: string[]; // list of states in sequence
   disabledStates?: string[]; // hidden states

@@ -72,7 +72,7 @@ export const SiteFooter: React.FC<Props> = ({ settings, categories }) => {
   const th = themeOf(settings);
   const pages: Array<[string, string]> = [
     ['/about', 'हमारे बारे में'],
-    ['/team', 'हमारी टीम'],
+    ...(th.writerPages ? ([['/team', 'हमारी टीम']] as Array<[string, string]>) : []),
     ['/contact', 'संपर्क और विज्ञापन'],
     ['/submit-news', 'ख़बर भेजें'],
     ['/epaper', 'ई-पेपर'],

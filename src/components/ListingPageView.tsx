@@ -19,6 +19,8 @@ interface Props {
   pageNumber?: number;
   onSelectArticle: (a: NewsArticle) => void;
   onBackToHome: () => void;
+  /** Settings → Reader features → Writers: social links on the writer page. */
+  writerLinks?: boolean;
 }
 
 const key = (s: string) => s.replace(/^#/, '').trim().toLocaleLowerCase('hi');
@@ -28,7 +30,7 @@ const time = (a: NewsArticle) => Date.parse(a.publishedAt || a.createdAt) || 0;
  * Author pages (/author/:name), tag pages (/tag/:tag) and the video listing (/videos), page by page.
  * Author details come from what the newsroom saved on the author's own articles; nothing is added.
  */
-export const ListingPageView: React.FC<Props> = ({ kind, value, articles, pageNumber = 1, onSelectArticle, onBackToHome }) => {
+export const ListingPageView: React.FC<Props> = ({ kind, value, articles, pageNumber = 1, onSelectArticle, onBackToHome, writerLinks = true }) => {
   const k = key(value);
   const remote = usePublicList(kind === 'author' ? { author: value } : kind === 'tag' ? { tag: value } : { video: '1' }, pageNumber);
 
@@ -87,7 +89,7 @@ export const ListingPageView: React.FC<Props> = ({ kind, value, articles, pageNu
 
       {profile ? (
         <header className="kd-listing-head">
-          <AuthorCard profile={profile} full headingLevel={1} />
+          <AuthorCard profile={writerLinks ? profile : { ...profile, links: [], publicEmail: '' }} full headingLevel={1} />
         </header>
       ) : (
       <header className="kd-listing-head">

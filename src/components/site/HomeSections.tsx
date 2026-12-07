@@ -144,7 +144,7 @@ export const TopCategories: React.FC<{ blocks: Array<{ c: NavCategory; items: Ne
       <div className="kd-topcats__grid">
         {blocks.map(({ c, items }) => (
           <section key={c.id} className="kd-topcats__box" aria-labelledby={`cat-${c.id}`}>
-            <h3 id={`cat-${c.id}`} className="kd-topcats__head">
+            <h3 id={`cat-${c.id}`} className="kd-topcats__head" data-kd-cat={c.id}>
               <a href={categoryHref(c.id)}>{c.label}</a>
               <a className="kd-topcats__all" href={categoryHref(c.id)} aria-label={`${c.label}: सभी देखें`}>
                 सभी देखें ›

@@ -221,7 +221,10 @@ export const HomeView: React.FC<Props> = ({ articles, filtered, categories, cate
           ) : null}
           <span aria-current="page">{label}</span>
         </nav>
-        <h1 className="kd-page-title kd-page-title--rule">
+        {!subCategory && pageNumber === 1 && /^(https:\/\/|\/)/.test(settings.headerFooter?.categoryImages?.[category] || '') && (
+          <img className="kd-cat-hero" src={settings.headerFooter!.categoryImages![category]} alt="" width={1280} height={320} fetchPriority="high" decoding="async" />
+        )}
+        <h1 className="kd-page-title kd-page-title--rule" data-kd-cat={category}>
           {label}
           {pageNumber > 1 && <span className="kd-meta"> — पेज {pageNumber}</span>}
         </h1>

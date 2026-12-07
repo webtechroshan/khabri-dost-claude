@@ -395,7 +395,7 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
               {m.showAuthorName && a.authorName && (
                 <span className="kd-byline__name">
                   {m.bylineLabel?.trim() && <span className="kd-byline__label">{m.bylineLabel.trim()} </span>}
-                  <a href={authorHref(a.authorName)}>{a.authorName}</a>
+                  {th.writerPages ? <a href={authorHref(a.authorName)}>{a.authorName}</a> : a.authorName}
                   {m.showAuthorRole && a.authorRole && <span className="kd-byline__role"> · {a.authorRole}</span>}
                 </span>
               )}
@@ -482,13 +482,15 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
               <img src={authorPhoto} alt="" width={64} height={64} className="kd-avatar" style={{ width: 64, height: 64 }} />
               <div>
                 <h2 id="author-box" className="kd-authorbox__name">
-                  <a href={authorHref(a.authorName)}>{a.authorName}</a>
+                  {th.writerPages ? <a href={authorHref(a.authorName)}>{a.authorName}</a> : a.authorName}
                 </h2>
                 {a.authorRole && <p className="kd-meta">{a.authorRole}</p>}
                 {a.authorBio && <p className="kd-authorbox__bio">{a.authorBio}</p>}
-                <a href={authorHref(a.authorName)} className="kd-link">
-                  इनकी सभी ख़बरें
-                </a>
+                {th.writerPages && (
+                  <a href={authorHref(a.authorName)} className="kd-link">
+                    इनकी सभी ख़बरें
+                  </a>
+                )}
               </div>
             </section>
           )}

@@ -172,6 +172,11 @@ export const SiteHeader: React.FC<Props> = ({
             <a href="/submit-news" className="kd-pill">
               <PenLine size={14} aria-hidden="true" /> ख़बर भेजें
             </a>
+            {editionsOf(th).map((e) => (
+              <a key={e.url} href={e.url} className="kd-pill" rel="noopener">
+                {e.name}
+              </a>
+            ))}
             {socials.length > 0 && (
               <span className="kd-social">
                 {socials.map((s) => (
@@ -257,9 +262,9 @@ export const SiteHeader: React.FC<Props> = ({
       </nav>
 
       {th.breakingTicker && ticker.items.length > 0 && !isArticle && (
-        <Ticker label={ticker.breaking ? String(th.breakingLabel) : 'ताज़ा'} items={ticker.items} secondsPerItem={7 * speed} variant={ticker.breaking ? 'breaking' : undefined} />
+        <Ticker label={String(ticker.breaking ? th.breakingLabel : th.latestLabel)} items={ticker.items} secondsPerItem={7 * speed} variant={ticker.breaking ? 'breaking' : undefined} />
       )}
-      {th.trendingTicker && ticker.trending.length > 0 && !isArticle && <Ticker label="ट्रेंडिंग" items={ticker.trending} secondsPerItem={12 * speed} variant="trending" />}
+      {th.trendingTicker && ticker.trending.length > 0 && !isArticle && <Ticker label={String(th.trendingLabel)} items={ticker.trending} secondsPerItem={12 * speed} variant="trending" />}
       {isHome && !activeCategory && (settings.trendingTopics || []).length > 0 && (
         <nav className="kd-hashtags" aria-label="ट्रेंडिंग विषय">
           <div className="kd-container">
@@ -546,6 +551,12 @@ const Ticker: React.FC<{ label: string; items: NewsArticle[]; secondsPerItem: nu
 };
 
 /** Which phone-bar tab the current page belongs to. */
+/** Settings → Header → Other editions: links to the owner's other sites (https only). */
+export const editionsOf = (th: Record<string, unknown>) =>
+  [1, 2]
+    .map((i) => ({ name: String(th[`ed${i}Name`] || ''), url: String(th[`ed${i}Url`] || '') }))
+    .filter((e) => e.name && /^https:\/\/[^\s]+$/.test(e.url));
+
 const phoneTab = (isHome: boolean, activeCategory?: string): PhoneTab => {
   const path = typeof window === 'undefined' ? '/' : window.location.pathname;
   if (activeCategory === 'trending') return 'trending';

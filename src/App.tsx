@@ -43,6 +43,7 @@ import { CATEGORIES } from './data/seedNews';
 // Icons & Utilities
 import { useGoogleServices } from './utils/useGoogleServices';
 import { BreakingOptions, isBreakingNow } from './utils/breaking';
+import { categoryCss } from './utils/categoryStyle';
 
 /**
  * NewsPortalMain
@@ -146,6 +147,15 @@ function NewsPortalMain() {
     // Darker shades for text on white and hover states (keeps 4.5:1 contrast for links).
     root.style.setProperty('--brand-ink', shadeHex(brandColor, 0.82));
     root.style.setProperty('--brand-deep', shadeHex(brandColor, 0.7));
+
+    // Category colours (Settings → Menus & categories): one small style sheet.
+    let cats = document.getElementById('kd-cat-colors');
+    if (!cats) {
+      cats = document.createElement('style');
+      cats.id = 'kd-cat-colors';
+      document.head.appendChild(cats);
+    }
+    cats.textContent = categoryCss(hf?.categoryColors);
 
     // <title> and meta tags: useDocumentHead.
 
@@ -577,9 +587,10 @@ function NewsPortalMain() {
           onOpen={handleSelectArticle}
           onEdit={isStaff ? (art) => (setAdminInitialTab(`editor:${art.id}`), setShowAdminBackend(true)) : undefined}
         />
-      ) : currentView === 'author' || currentView === 'tag' || currentView === 'videos' ? (
+      ) : (currentView === 'author' && theme.writerPages) || currentView === 'tag' || currentView === 'videos' ? (
         <ListingPageView
           kind={currentView}
+          writerLinks={theme.writerLinks === true}
           value={listingValue}
           articles={articles}
           pageNumber={pageNumber}
@@ -588,9 +599,9 @@ function NewsPortalMain() {
         />
       ) : currentView === 'shorts' ? (
         <ShortsView articles={articles} onOpen={handleSelectArticle} />
-      ) : currentView === 'team' ? (
+      ) : currentView === 'team' && theme.writerPages ? (
         <TeamPage />
-      ) : currentView === 'not-found' ? (
+      ) : currentView === 'not-found' || currentView === 'author' || currentView === 'team' ? (
         <NotFoundView
           latest={articles}
           th={theme}

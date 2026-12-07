@@ -66,7 +66,7 @@ Settings is for administrators only. Other screens (Ads, SEO & sitemaps, Widgets
 | Social icons | Icons for the links filled in under Social links | on | PR 1 |
 | E-paper link | Link to the e-paper page | on | Built |
 | Staff login button | "Newsroom sign in" link in the phone menu; staff can always use /login | on | Built (PR 3a: Header → Phones) |
-| Other language editions | Links to the owner's other sites (for example an English edition) | none | PR 3 |
+| Other language editions | Up to two links to the owner's other sites (for example an English edition) | none | Built (PR 3b: Header → Other editions) |
 
 ### 2.2 Search
 | Option | What it does | Default | Status |
@@ -162,8 +162,8 @@ Each section has: **on/off**, **move up/down**, **heading text** (where it has a
 ### 5.2 Per category
 | Option | What it does | Default | Status |
 |---|---|---|---|
-| Category colour | Colour of that category's label and section rule | brand colour | PR 3 |
-| Category header image | Image at the top of the category page | none | PR 3 |
+| Category colour | Colour of that category's label and section rule (colours too light to read on white are ignored) | brand colour | Built (PR 3b: Menus & categories) |
+| Category header image | 4:1 banner at the top of the category page | none | Built (PR 3b) |
 
 ---
 
@@ -303,8 +303,8 @@ The Ads screen keeps slots and AdSense (Built).
 |---|---|---|---|
 | "अपनी ख़बर भेजें" | Reader story submissions on/off | on | Built (PR 2c) |
 | Contact form | On the contact page | on | Built (PR 2c; the grievance form always stays) |
-| Writer pages | Team and writer pages on/off | on | PR 3 |
-| Writer social links | In the byline and writer box | on | PR 3 |
+| Writer pages | Team and writer pages on/off (off: plain bylines, /team and /author pages answer 404, /team leaves the sitemap) | on | Built (PR 3b) |
+| Writer social links | On the writer page | on | Built (PR 3b) |
 | Add to home screen (PWA) | App name, icon and colour for phones | off | Not now (owner, Dec 2026) |
 
 ## Tab 16. Live and breaking
@@ -414,10 +414,7 @@ Checked against WordPress (General, Reading, Discussion, Media, Permalinks, Priv
 | Gap | Why it matters | Next step |
 |---|---|---|
 | English site name, and the name used in page titles and schema | `SITE_NAME` and `SITE_NAME_EN` are fixed in `src/utils/head.ts`; a second site cannot rename itself | White-label PR (waits for the owner) |
-| Per-category colour and header image | Category pages all look the same | PR 3b (Navigation screen) |
-| Writer pages on/off, writer social links | Small newsrooms may not want a team page | PR 3b |
-| Other text labels ("ताज़ा ख़बरें", "यह भी पढ़ें" are already editable; "ट्रेंडिंग", "और देखें", "होम", "खोज" are not) | Part of white-label and of a non-Hindi edition | PR 3b or the white-label PR |
-| Other language editions in the header | Links to the owner's other sites | PR 3b |
+| Other text labels (ticker, sidebar, related, breaking, ad and 404 words are editable; menu words such as "होम", "खोज", "शॉर्ट्स" are not) | Only needed for a non-Hindi edition | White-label PR |
 | Select text to share it | Reader convenience | Later |
 | Export / import all settings | Moving a setup to a new domain (white-label) | Batch E |
 | Comments, reader accounts, push notifications | Need moderation or a service account | Owner decision |

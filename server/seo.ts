@@ -125,7 +125,9 @@ export async function resolvePage(pathname: string, search: string): Promise<Pag
   const [settings, authors] = await Promise.all([getPublicSettings(), listAuthors()]);
   const route = parseRoute(pathname, search);
   const th = themeOf(settings as any);
-  let head = { ...page.head, structured: enrichStructured(page.head.structured, settings, authors) };
+  if (!th.writerPages && (route.page === 'author' || route.page === 'team')) return { status: 404, head: headFor({ page: 'not-found' }) };
+  // Writer pages off: no links to them in structured data either.
+  let head = { ...page.head, structured: enrichStructured(page.head.structured, settings, th.writerPages ? authors : []) };
   // Maintenance mode: tell crawlers the site is down for a short while, so nothing is dropped from the index.
   if (th.maintOn) return { ...page, status: 503, head: { ...head, robots: 'noindex, nofollow' } };
   if (route.page === 'author') {
@@ -210,7 +212,7 @@ export function liveBlogJsonLd(blog: PublicLiveBlog, base = siteUrl()) {
 
 const day = (iso: string) => (iso && !Number.isNaN(Date.parse(iso)) ? new Date(iso).toISOString() : new Date().toISOString());
 
-export function buildSitemap(articles: PublicArticle[], categories = true): string {
+export function buildSitemap(articles: PublicArticle[], categories = true, team = true): string {
   const now = new Date().toISOString();
   const urls: Array<{ loc: string; lastmod: string }> = [
     { loc: `${siteUrl()}/`, lastmod: articles[0]?.updatedAt ? day(articles[0].updatedAt) : now },
@@ -219,7 +221,7 @@ export function buildSitemap(articles: PublicArticle[], categories = true): stri
     ...Object.entries(SUBCATEGORIES).flatMap(([c, subs]) =>
       subs.filter((s) => categories && articles.some((a) => a.category === c && a.subcategory === s.id)).map((s) => ({ loc: `${siteUrl()}/category/${c}/${s.id}`, lastmod: now }))
     ),
-    ...['/live', '/epaper', '/archive', '/shorts', '/about', '/team', '/contact', '/submit-news', ...Object.values(POLICY_PATHS)].map((p) => ({
+    ...['/live', '/epaper', '/archive', '/shorts', '/about', ...(team ? ['/team'] : []), '/contact', '/submit-news', ...Object.values(POLICY_PATHS)].map((p) => ({
       loc: `${siteUrl()}${p}`,
       lastmod: now,
     })),
@@ -297,7 +299,10 @@ export function registerSeoRoutes(app: Express) {
     res.status(200).send(body);
   };
   const theme = async () => themeOf((await getPublicSettings()) as any);
-  app.get('/sitemap.xml', async (_req: Request, res: Response) => xml(res, buildSitemap(await listPublishedArticles(), (await theme()).sitemapCats !== false), 1800));
+  app.get('/sitemap.xml', async (_req: Request, res: Response) => {
+    const th = await theme();
+    xml(res, buildSitemap(await listPublishedArticles(), th.sitemapCats !== false, th.writerPages !== false), 1800);
+  });
   app.get('/news-sitemap.xml', async (_req: Request, res: Response) =>
     xml(res, buildNewsSitemap(await listPublishedArticles(100), Date.now(), String((await theme()).seoNewsName || '') || SITE_NAME), 600)
   );

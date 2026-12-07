@@ -6,6 +6,7 @@ import { ThemeFields, HomeBlocksEditor } from './ThemeFields';
 import type { ThemeTab } from '../../utils/themeOptions';
 import { CATEGORY_IDS } from '../../utils/routes';
 import { CATEGORY_LABELS } from '../../utils/head';
+import { readableCategoryColor } from '../../utils/categoryStyle';
 import type { ArticleMetaSettings, HeaderFooterSettings, PortalPopupConfig, PortalSettings, TrendingSectionConfig } from '../../types/news';
 import { DEFAULT_ARTICLE_META_SETTINGS, DEFAULT_POPUP_CONFIG } from '../../data/portalDefaults';
 import { POPUP_KICKERS } from '../../utils/readerTools';
@@ -313,6 +314,7 @@ export const SettingsScreen: React.FC<{ initialSection?: string }> = ({ initialS
         </section>
       )}
 
+      {section === 'navigation' && <CategoryLook hf={hf} set={set} />}
       {section === 'homepage' && (
         <section className="kd-panel kd-form kd-form--2" aria-labelledby="s-trend-h">
           <h2 id="s-trend-h" className="kd-span">
@@ -490,3 +492,39 @@ export const SettingsScreen: React.FC<{ initialSection?: string }> = ({ initialS
     </div>
   );
 };
+
+/** Menus & categories: colour and header image, one category at a time (keeps the order table readable). */
+const CategoryLook: React.FC<{ hf: HeaderFooterSettings; set: (patch: Partial<HeaderFooterSettings>) => void }> = ({ hf, set }) => {
+  const [cat, setCat] = useState<string>(CATEGORY_IDS[0]);
+  const colors = hf.categoryColors || {};
+  const images = hf.categoryImages || {};
+  const color = colors[cat] || '';
+  const bad = !!color && !readableCategoryColor(color);
+  return (
+    <section className="kd-panel kd-form kd-form--2">
+      <h2 className="kd-span">Category colour and header image</h2>
+      <Field label="Category" id="s-catlook" span>
+        <select id="s-catlook" className="kd-select" value={cat} onChange={(e) => setCat(e.target.value)}>
+          {CATEGORY_IDS.map((id) => (
+            <option key={id} value={id}>
+              {(hf.customCategoryLabels as Record<string, string> | undefined)?.[id] || CATEGORY_LABELS[id]}
+              {colors[id] || images[id] ? ' •' : ''}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field
+        label="Colour"
+        id="s-catcolor"
+        help={bad ? 'Too light to read on white, so the site keeps the brand colour. Pick a darker shade.' : 'Category label on cards and story pages, and the line above its headings. Empty uses the brand colour.'}
+      >
+        <span style={{ display: 'flex', gap: 8 }}>
+          <input aria-label="Pick a colour" type="color" value={color || '#dc2626'} onChange={(e) => set({ categoryColors: { ...colors, [cat]: e.target.value } })} />
+          <input id="s-catcolor" className="kd-input" value={color} placeholder="#1d4ed8" maxLength={7} onChange={(e) => set({ categoryColors: { ...colors, [cat]: e.target.value.trim() } })} />
+        </span>
+      </Field>
+      <ImageField label="Header image" id="s-catimg" help="Wide banner on page 1 of the category, shown at 4:1. Empty shows none." value={images[cat] || ''} onChange={(v) => set({ categoryImages: { ...images, [cat]: v } })} />
+    </section>
+  );
+};
+
