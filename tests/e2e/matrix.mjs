@@ -66,7 +66,7 @@ for (const path of PAGES) {
         pager: !!document.querySelector('.kd-pager'),
         timeline: document.querySelectorAll('.kd-timeline__item').length,
         tickerAnim: getComputedStyle(document.querySelector('.kd-ticker__track') || document.body).animationName,
-        tickerSecs: [...document.querySelectorAll('.kd-ticker__track')].map((t) => parseFloat(t.style.animationDuration) / Math.max(1, t.querySelectorAll('.kd-ticker__list:not([aria-hidden]) li').length)),
+        tickerSecs: [...document.querySelectorAll('.kd-ticker__track')].map((t) => parseFloat(getComputedStyle(t).animationDuration) / Math.max(1, t.querySelectorAll('.kd-ticker__list:not([aria-hidden]) li').length)),
         trending: !!document.querySelector('.kd-ticker--trending'),
         subOn: document.querySelector('.kd-subnav a[aria-current="page"]')?.textContent || '',
         cards: document.querySelectorAll('.kd-main-col li').length,

@@ -824,8 +824,38 @@ a.kd-kicker:hover {
   border-radius: 14px;
   background: var(--kd-surface);
 }
+.kd-brief__viewport {
+  height: 420px;
+  margin-top: 8px;
+  overflow: hidden;
+  mask-image: linear-gradient(180deg, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+}
+@media (min-width: 1200px) {
+  .kd-spot .kd-brief__viewport {
+    height: auto;
+    flex: 1;
+    min-height: 360px;
+    max-height: 560px;
+  }
+}
+.kd-article__aside .kd-brief__viewport,
+.kd-live .kd-brief__viewport {
+  height: 460px;
+}
+.kd-brief__track {
+  animation: kd-brief var(--kd-dur, 40s) linear infinite;
+}
+.kd-brief__viewport:hover .kd-brief__track,
+.kd-brief__viewport:focus-within .kd-brief__track {
+  animation-play-state: paused;
+}
+@keyframes kd-brief {
+  to {
+    transform: translateY(-50%);
+  }
+}
 .kd-brief__list {
-  margin: 8px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -837,10 +867,7 @@ a.kd-kicker:hover {
   padding: 10px 0;
   border-bottom: 1px solid var(--kd-line);
 }
-.kd-brief__list li:last-child {
-  border-bottom: 0;
-  padding-bottom: 0;
-}
+
 .kd-brief__list li::before {
   content: attr(data-n) ".";
   grid-row: span 2;
@@ -1290,7 +1317,7 @@ a.kd-kicker:hover {
 .kd-ticker__track {
   display: flex;
   width: max-content;
-  animation: kd-ticker linear infinite;
+  animation: kd-ticker var(--kd-dur, 40s) linear infinite;
 }
 .kd-ticker__viewport:hover .kd-ticker__track,
 .kd-ticker__viewport:focus-within .kd-ticker__track {
@@ -1325,18 +1352,6 @@ a.kd-kicker:hover {
 @keyframes kd-ticker {
   to {
     transform: translateX(-50%);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .kd-ticker__viewport {
-    overflow-x: auto;
-    mask-image: none;
-  }
-  .kd-ticker__track {
-    animation: none;
-  }
-  .kd-ticker__list[aria-hidden] {
-    display: none;
   }
 }
 
@@ -6047,4 +6062,50 @@ html[data-kd-submit='off'] li:has(> a[href='/submit-news']) {
   font-size: 13px;
   color: var(--kd-ink-3);
   overflow-wrap: anywhere;
+}
+
+/* News tickers and the headline list keep sliding even when the device asks for less motion (owner's
+   choice for a news site): they move slowly in one direction, and stop on hover or keyboard focus. */
+@media (prefers-reduced-motion: reduce) {
+  .kd-ticker__track,
+  .kd-brief__track {
+    animation-duration: var(--kd-dur, 40s) !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+/* Home shorts strip: a slow right-to-left loop. */
+.kd-shortsrow__viewport {
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+}
+.kd-shortsrow__track {
+  display: flex;
+  width: max-content;
+  animation: kd-ticker var(--kd-dur, 40s) linear infinite;
+}
+.kd-shortsrow__viewport:hover .kd-shortsrow__track,
+.kd-shortsrow__viewport:focus-within .kd-shortsrow__track,
+.kd-shortsrow__viewport:active .kd-shortsrow__track {
+  animation-play-state: paused;
+}
+.kd-shortsrow .kd-shortsrow__track ul {
+  display: flex;
+  gap: 12px;
+  padding: 0 12px 8px 0;
+  overflow: visible;
+  scroll-snap-type: none;
+}
+.kd-shortsrow .kd-shortsrow__track li {
+  flex: none;
+  width: 150px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kd-shortsrow__track {
+    animation-duration: var(--kd-dur, 40s) !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+.kd-ticker__viewport:active .kd-ticker__track,
+.kd-brief__viewport:active .kd-brief__track {
+  animation-play-state: paused;
 }

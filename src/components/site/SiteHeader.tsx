@@ -540,7 +540,7 @@ const Ticker: React.FC<{ label: string; items: NewsArticle[]; secondsPerItem: nu
       <div className="kd-container kd-ticker__row">
         <strong className="kd-ticker__label">{label}</strong>
         <div className="kd-ticker__viewport">
-          <div className="kd-ticker__track" style={{ animationDuration: `${Math.max(20, items.length * secondsPerItem)}s` }}>
+          <div className="kd-ticker__track" style={{ ["--kd-dur" as string]: `${Math.max(20, items.length * secondsPerItem)}s` } as React.CSSProperties}>
             {list()}
             {list(true)}
           </div>
