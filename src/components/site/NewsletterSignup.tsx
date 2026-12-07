@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { addSubscriber } from '../../services/newsService';
+import { loadNewsService } from '../../services/publicApi';
 import { POLICY_PATHS } from '../../utils/routes';
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -20,7 +20,7 @@ export const NewsletterSignup: React.FC<{ source?: 'footer' | 'article_page' | '
     }
     setState('busy');
     try {
-      await addSubscriber(value, source);
+      await (await loadNewsService()).addSubscriber(value, source);
       setState('done');
       setMessage('धन्यवाद! आपका ईमेल दर्ज हो गया है।');
       setEmail('');

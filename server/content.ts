@@ -167,7 +167,11 @@ export function mergeFresh(fresh: PublicArticle[], old: PublicArticle[]): Public
 }
 
 /** After a publish or edit: small lists reload, big lists refresh their newest part on the next request. */
+/** Other public caches (publicData.ts) that must also clear after an edit. */
+export const otherCaches: Array<() => void> = [];
+
 export function clearContentCache() {
+  otherCaches.forEach((clear) => clear());
   for (const limit of listCache.keys()) (limit > 100 ? staleLists.add(limit) : listCache.delete(limit));
   liveCache = null;
   slowCache.clear();

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import type { AuthorProfile } from '../../types/news';
-import { fetchAuthorProfiles } from '../../services/newsService';
+import { fetchPublicAuthors } from '../../services/publicApi';
 import { AuthorCard } from './AuthorCard';
 import { POLICY_PATHS } from '../../utils/routes';
 
@@ -8,7 +8,7 @@ import { POLICY_PATHS } from '../../utils/routes';
 export const TeamPage: React.FC = () => {
   const [team, setTeam] = useState<AuthorProfile[] | null>(null);
   useEffect(() => {
-    fetchAuthorProfiles().then(setTeam, () => setTeam([]));
+    fetchPublicAuthors().then(setTeam, () => setTeam([]));
   }, []);
   return (
     <div className="kd-container kd-page">

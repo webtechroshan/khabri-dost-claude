@@ -1,4 +1,5 @@
 import express, { type NextFunction, type Request, type Response } from 'express';
+import compression from 'compression';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
@@ -11,6 +12,7 @@ import { configureProxy, securityHeaders, rateLimiter, addNonce } from './server
 import { registerAiRoutes } from './server/ai';
 import { registerEpaperRoutes } from './server/epaper';
 import { registerListingRoutes } from './server/listing';
+import { registerPublicDataRoutes } from './server/publicData';
 import { registerMonitoring } from './server/monitoring';
 import { registerMediaRoutes } from './server/media';
 
@@ -36,10 +38,13 @@ if (process.env.FIREBASE_AUTH_EMULATOR_HOST && !DEV && !process.env.FIRESTORE_EM
 const app = express();
 configureProxy(app);
 app.use(securityHeaders(!DEV));
-// Readers' API calls; staff routes (uploads, cache refresh) and the error log have their own limits.
+// gzip for pages, scripts, styles and JSON (a 470 KB script travels as about 140 KB).
+app.use(compression());
+// Readers' API calls; staff routes (uploads, cache refresh), the error log and the cached reader
+// data (/api/public, loaded on every page view, many readers share one mobile IP) have their own limits.
 const publicApiLimit = rateLimiter(120, 60_000);
 app.use('/api/', (req, res, next) =>
-  /^\/(media|epaper)\/upload|^\/content\/changed|^\/client-error/.test(req.path) ? next() : publicApiLimit(req, res, next)
+  /^\/(media|epaper)\/upload|^\/content\/changed|^\/client-error|^\/public\//.test(req.path) ? next() : publicApiLimit(req, res, next)
 );
 registerMonitoring(app); // before the 1 MB parser so its own 8 KB limit applies
 app.use(express.json({ limit: '1mb' }));
@@ -48,6 +53,7 @@ registerAiRoutes(app);
 registerEpaperRoutes(app);
 registerMediaRoutes(app);
 registerListingRoutes(app);
+registerPublicDataRoutes(app);
 registerSeoRoutes(app);
 
 app.get('/api/health', (_req, res) => {

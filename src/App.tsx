@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef, useCallback, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback, lazy, Suspense } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { useNewsPortalData } from './hooks/useNewsPortalData';
 
@@ -23,7 +23,7 @@ import { categoryLabel } from './components/site/format';
 import { themeOf, themeRootAttrs } from './utils/themeOptions';
 import { isOwnerEmail } from './utils/roles';
 import { publishedTime, isArticlePubliclyVisible } from './utils/articleVisibility';
-import { fetchArticle } from './services/newsService';
+import { fetchPublicArticle, loadNewsService } from './services/publicApi';
 const ArchivePageView = lazy(() => import('./components/ArchivePageView').then((m) => ({ default: m.ArchivePageView })));
 const EPaperPageView = lazy(() => import('./components/EPaperPageView').then((m) => ({ default: m.EPaperPageView })));
 
@@ -264,7 +264,8 @@ function NewsPortalMain() {
     else setShowStaffLogin(true);
   }, [pendingAdminOpen, authLoading, isStaff]);
 
-  useEffect(() => {
+  // Before the first paint, so an article or category link never paints the home page first.
+  useLayoutEffect(() => {
     applyLocation();
     window.addEventListener('popstate', applyLocation);
     window.addEventListener('hashchange', applyLocation);
@@ -291,7 +292,8 @@ function NewsPortalMain() {
   }, [applyLocation]);
 
   // Resolve /article/:id once articles are available. Staff may open their own drafts (preview).
-  useEffect(() => {
+  // A layout effect: an article already in the list shows in the first paint (nothing jumps).
+  useLayoutEffect(() => {
     if (!pendingArticleId) return;
     const found =
       articles.find((a) => a.id === pendingArticleId) || staffArticles.find((a) => a.id === pendingArticleId);
@@ -304,7 +306,9 @@ function NewsPortalMain() {
     if (loading || authLoading) return;
     // Older stories are not in the newest list: read the one article (rules allow published ones).
     let cancelled = false;
-    fetchArticle(pendingArticleId).then((art) => {
+    // Staff may open their own drafts (Firebase, their rules); readers ask the server.
+    const read = isStaff ? loadNewsService().then((s) => s.fetchArticle(pendingArticleId)) : fetchPublicArticle(pendingArticleId).catch(() => null);
+    read.then((art) => {
       if (cancelled) return;
       if (art && (isArticlePubliclyVisible(art) || isStaff)) {
         setActiveArticle(art);
@@ -419,7 +423,7 @@ function NewsPortalMain() {
         (a) =>
           a.title.toLowerCase().includes(q) ||
           a.summary.toLowerCase().includes(q) ||
-          a.content.toLowerCase().includes(q) ||
+          (a.content || '').toLowerCase().includes(q) ||
           a.location.toLowerCase().includes(q) ||
           a.authorName.toLowerCase().includes(q) ||
           (a.tags && a.tags.some((t) => t.toLowerCase().includes(q)))

@@ -119,8 +119,8 @@ export async function fetchArticle(id: string): Promise<NewsArticle | null> {
   }
 }
 
-/** How often an open reader page re-reads the article list (one-time reads, no live listener). */
-export const PUBLIC_REFRESH_MS = 5 * 60_000;
+import { PUBLIC_REFRESH_MS } from './publicApi';
+export { PUBLIC_REFRESH_MS };
 
 /**
  * The newest published articles by publish date. Articles published before `publishedAt` existed

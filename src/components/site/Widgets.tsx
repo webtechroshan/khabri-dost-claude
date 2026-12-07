@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { doc, getDoc, increment, setDoc } from 'firebase/firestore';
-import { db } from '../../firebase';
+// Firebase loads only when a reader votes or has voted (to show the counts).
+const pollStore = () => Promise.all([import('firebase/firestore'), import('../../firebase')]).then(([fs, { db }]) => ({ ...fs, db }));
 import type { ArticleSidebarWidgets } from '../../types/news';
 import { RASHIS, pollIsReady, pollOptions, ratesAreFresh, rashifalIsToday } from '../../utils/widgets';
 
@@ -94,7 +94,8 @@ const PollWidget: React.FC<{ w: ArticleSidebarWidgets }> = ({ w }) => {
 
   useEffect(() => {
     if (!mine) return;
-    getDoc(doc(db, 'poll_votes', id))
+    pollStore()
+      .then(({ getDoc, doc, db }) => getDoc(doc(db, 'poll_votes', id)))
       .then((s) => setCounts((s.data() as Record<string, number>) || {}))
       .catch(() => setCounts({}));
   }, [id, mine]);
@@ -103,6 +104,7 @@ const PollWidget: React.FC<{ w: ArticleSidebarWidgets }> = ({ w }) => {
     setBusy(true);
     setError('');
     try {
+      const { setDoc, doc, increment, db } = await pollStore();
       await setDoc(doc(db, 'poll_votes', id), { [k]: increment(1) }, { merge: true });
       try {
         localStorage.setItem(storeKey, k);

@@ -32,8 +32,8 @@
   --shadow-xl: 0 6px 18px rgb(17 20 24 / 0.12);
   --shadow-2xl: 0 10px 28px rgb(17 20 24 / 0.14);
 
-  --font-sans: "Noto Sans Devanagari", "Noto Sans", system-ui, sans-serif;
-  --font-serif: "Noto Sans Devanagari", "Noto Sans", system-ui, sans-serif;
+  --font-sans: "Noto Sans Devanagari Variable", "Noto Sans Variable", system-ui, sans-serif;
+  --font-serif: "Noto Sans Devanagari Variable", "Noto Sans Variable", system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
@@ -66,8 +66,8 @@
   --kd-info-bg: #eff8ff;
   --kd-focus: #175cd3;
 
-  --kd-font: "Noto Sans Devanagari", "Noto Sans", system-ui, sans-serif;
-  --kd-font-en: "Noto Sans", "Noto Sans Devanagari", system-ui, sans-serif;
+  --kd-font: "Noto Sans Devanagari Variable", "Noto Sans Variable", system-ui, sans-serif;
+  --kd-font-en: "Noto Sans Variable", "Noto Sans Devanagari Variable", system-ui, sans-serif;
 
   --kd-container: 1280px;
   --kd-gutter: 16px;
@@ -2856,7 +2856,8 @@ a.kd-kicker:hover {
 }
 .kd-main {
   display: block;
-  min-height: 60vh;
+  /* A full screen, so the footer never shows (and then jumps away) while a page is loading. */
+  min-height: 100vh;
 }
 .kd-main:focus {
   outline: none;
@@ -5539,4 +5540,10 @@ html[data-kd-submit='off'] li:has(> a[href='/submit-news']) {
 .kd-stat.kd-speed--poor {
   border-top-width: 4px;
   border-top-color: currentColor;
+}
+
+/* Home blocks below the fold skip layout and paint until the reader scrolls near them (faster first paint on phones). */
+.kd-defer {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 640px;
 }

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import type { AuthorProfile } from '../types/news';
-import { fetchAuthorProfile } from '../services/newsService';
+import { fetchPublicAuthor } from '../services/publicApi';
 import { AuthorCard } from './site/AuthorCard';
 import { NewsArticle } from '../types/news';
 import { getAuthorPhoto } from '../data/seedNews';
@@ -59,7 +59,7 @@ export const ListingPageView: React.FC<Props> = ({ kind, value, articles, pageNu
   useEffect(() => {
     let live = true;
     setProfile(null);
-    if (authorUid) fetchAuthorProfile(authorUid).then((p) => live && setProfile(p && key(p.name) === k ? p : null));
+    if (authorUid) fetchPublicAuthor(authorUid).then((p) => live && setProfile(p && key(p.name) === k ? p : null));
     return () => {
       live = false;
     };

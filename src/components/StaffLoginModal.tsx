@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Loader2, Lock, X } from 'lucide-react';
-import { useAuth, ROLE_LABELS } from '../context/AuthContext';
+import { useAuth, ROLE_LABELS, prepareSignIn } from '../context/AuthContext';
 
 interface StaffLoginModalProps {
   isOpen: boolean;
@@ -31,6 +31,8 @@ export const StaffLoginModal: React.FC<StaffLoginModalProps> = ({ isOpen, onClos
 
   useEffect(() => {
     if (!isOpen) return;
+    // Download Firebase now, so the Google popup opens straight from the click (browsers block late popups).
+    prepareSignIn();
     opener.current = document.activeElement;
     setError(null);
     setSuccess(null);

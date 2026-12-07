@@ -22,8 +22,8 @@ export function buildCsp(nonce: string, emulatorHosts: string[] = []): string {
     "default-src 'self'",
     // 'unsafe-inline' and https: are ignored by browsers that understand nonces; they keep very old browsers working.
     `script-src 'nonce-${nonce}' 'strict-dynamic' 'unsafe-inline' https:`,
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' data: https://fonts.gstatic.com",
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self' data:",
     "img-src 'self' data: blob: https:",
     "media-src 'self' blob: https:",
     `connect-src 'self' https: wss:${local ? ` ${local}` : ''}`,

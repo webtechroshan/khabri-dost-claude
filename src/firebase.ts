@@ -28,17 +28,16 @@ if (firebaseConfig.recaptchaSiteKey && !emulator) {
 }
 
 /**
- * Local testing only: VITE_AUTH_EMULATOR=127.0.0.1:9099 uses the Auth emulator and exposes
- * window.__kdTestSignIn(email) so browser tests can sign in as a newsroom member without Google.
- * Never set in production builds.
+ * Local testing only: VITE_AUTH_EMULATOR=127.0.0.1:9099 uses the Auth emulator; AuthContext then
+ * exposes window.__kdTestSignIn(email), which calls testSignIn, so browser tests can sign in as a
+ * newsroom member without Google. Never set in production builds.
  */
 const authEmulator = (import.meta as any).env?.VITE_AUTH_EMULATOR as string | undefined;
-if (authEmulator && typeof window !== 'undefined') {
-  connectAuthEmulator(auth, `http://${authEmulator}`, { disableWarnings: true });
-  (window as any).__kdTestSignIn = async (email: string, name = 'Test User') => {
-    const cred = GoogleAuthProvider.credential(JSON.stringify({ sub: `test-${email}`, email, email_verified: true, name }));
-    return signInWithCredential(auth, cred);
-  };
+if (authEmulator && typeof window !== 'undefined') connectAuthEmulator(auth, `http://${authEmulator}`, { disableWarnings: true });
+export async function testSignIn(email: string, name = 'Test User') {
+  if (!authEmulator) throw new Error('Test sign-in works only with the Auth emulator.');
+  const cred = GoogleAuthProvider.credential(JSON.stringify({ sub: `test-${email}`, email, email_verified: true, name }));
+  return signInWithCredential(auth, cred);
 }
 export const googleProvider = new GoogleAuthProvider();
 

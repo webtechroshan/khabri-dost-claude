@@ -14,35 +14,40 @@ import {
   ContactInquiry,
   CitizenNewsSubmission,
 } from '../types/news';
-import {
-  subscribeToArticles,
-  subscribeStaff,
-  subscribeSubmissions,
-  updateSubmission,
-  deleteSubmission,
-  saveStaffMember,
-  deleteStaffMember,
-  publishArticle,
-  updateArticle,
-  deleteArticle,
-  subscribeToPortalSettings,
-  savePortalSettings,
-  seedPortalSettingsIfEmpty,
-  submitContactInquiry,
-  subscribeToContactInquiries,
-  updateContactInquiryStatus,
-  deleteContactInquiry,
-  subscribeMediaAssets,
-  saveMediaAsset,
-  updateMediaAssetRecord,
-  deleteMediaAssetRecord,
-  subscribeLiveBlogs,
-  fetchLiveBlogs,
-  saveLiveBlogRecord,
-  updateLiveBlogRecord,
-  deleteLiveBlogRecord,
-  checkAndPublishScheduledArticles,
-} from '../services/newsService';
+import { loadNewsService, lazySubscribe, fetchPublicFeed, startFeed, bootFeed, PUBLIC_REFRESH_MS, type NewsService } from '../services/publicApi';
+
+// The Firebase-backed service loads only when one of these is used (staff, forms, the live page).
+type Fn = (...args: any[]) => any;
+const later = <K extends keyof NewsService>(k: K) =>
+  ((...args: any[]) => loadNewsService().then((s) => (s[k] as Fn)(...args))) as NewsService[K];
+const sub = <K extends keyof NewsService>(k: K) =>
+  ((...args: any[]) => lazySubscribe((s) => (s[k] as Fn)(...args))) as NewsService[K];
+const subscribeToArticles = sub('subscribeToArticles');
+const subscribeStaff = sub('subscribeStaff');
+const subscribeSubmissions = sub('subscribeSubmissions');
+const subscribeToPortalSettings = sub('subscribeToPortalSettings');
+const subscribeToContactInquiries = sub('subscribeToContactInquiries');
+const subscribeMediaAssets = sub('subscribeMediaAssets');
+const subscribeLiveBlogs = sub('subscribeLiveBlogs');
+const updateSubmission = later('updateSubmission');
+const deleteSubmission = later('deleteSubmission');
+const saveStaffMember = later('saveStaffMember');
+const deleteStaffMember = later('deleteStaffMember');
+const publishArticle = later('publishArticle');
+const updateArticle = later('updateArticle');
+const deleteArticle = later('deleteArticle');
+const savePortalSettings = later('savePortalSettings');
+const seedPortalSettingsIfEmpty = later('seedPortalSettingsIfEmpty');
+const submitContactInquiry = later('submitContactInquiry');
+const updateContactInquiryStatus = later('updateContactInquiryStatus');
+const deleteContactInquiry = later('deleteContactInquiry');
+const saveMediaAsset = later('saveMediaAsset');
+const updateMediaAssetRecord = later('updateMediaAssetRecord');
+const deleteMediaAssetRecord = later('deleteMediaAssetRecord');
+const saveLiveBlogRecord = later('saveLiveBlogRecord');
+const updateLiveBlogRecord = later('updateLiveBlogRecord');
+const deleteLiveBlogRecord = later('deleteLiveBlogRecord');
+const checkAndPublishScheduledArticles = later('checkAndPublishScheduledArticles');
 import {
   DEFAULT_PORTAL_SETTINGS,
   DEFAULT_SPOTLIGHT_LAYOUT,
@@ -75,12 +80,14 @@ interface UseNewsPortalDataOptions {
  * local storage fallback sync, and editorial mutations.
  */
 export function useNewsPortalData({ user, isAdmin, isStaff, isEditor = false, currentCategory, liveRealtime = false }: UseNewsPortalDataOptions) {
-  const [articles, setArticles] = useState<NewsArticle[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [articles, setArticles] = useState<NewsArticle[]>(() => bootFeed()?.articles || []);
+  const [loading, setLoading] = useState(() => !bootFeed());
   const [activePushToast, setActivePushToast] = useState<PushNotificationItem | null>(null);
 
   // Portal Settings (Persisted in localStorage with Firestore sync)
   const [portalSettings, setPortalSettings] = useState<PortalSettings>(() => cleanPortalSettings((() => {
+    const boot = bootFeed()?.settings;
+    if (boot) return boot;
     try {
       const saved = localStorage.getItem('kd_portal_settings');
       if (saved) {
@@ -227,14 +234,45 @@ export function useNewsPortalData({ user, isAdmin, isStaff, isEditor = false, cu
   }, [isEditor, isAdmin]);
 
   // 1. Articles: readers get published articles; staff additionally get the articles their role may edit.
-  const [publicArticles, setPublicArticles] = useState<NewsArticle[]>([]);
+  const [publicArticles, setPublicArticles] = useState<NewsArticle[]>(() => bootFeed()?.articles || []);
   const [staffOnlyArticles, setStaffOnlyArticles] = useState<NewsArticle[]>([]);
+  // Readers: articles, settings and live blogs come from this site's server (no Firebase download),
+  // read once and again every few minutes while the page is visible.
+  const [feedSettings, setFeedSettings] = useState<PortalSettings | null>(() => bootFeed()?.settings || null);
+  const [feedLive, setFeedLive] = useState<LiveBlogEvent[] | null>(() => bootFeed()?.live || null);
   useEffect(() => {
-    const unsubscribe = subscribeToArticles((loaded) => {
-      setPublicArticles(loaded);
-      setLoading(false);
-    }, 'public');
-    return () => unsubscribe();
+    let stopped = false;
+    let last = 0;
+    let firstLoad = true;
+    const load = async () => {
+      last = Date.now();
+      // The first read reuses the request main.tsx started (preloaded by index.html).
+      const read = firstLoad ? startFeed() : fetchPublicFeed();
+      firstLoad = false;
+      try {
+        const feed = await read;
+        if (stopped) return;
+        setPublicArticles(feed.articles);
+        if (feed.settings) setFeedSettings(feed.settings);
+        setFeedLive(feed.live);
+      } catch (e) {
+        console.warn('Articles could not be loaded:', e);
+        if (!stopped) setFeedLive((v) => v || []);
+      } finally {
+        if (!stopped) setLoading(false);
+      }
+    };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && Date.now() - last >= PUBLIC_REFRESH_MS - 5000) load();
+    };
+    load();
+    const timer = setInterval(onVisible, PUBLIC_REFRESH_MS);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, []);
 
   const staffUid: string | null = isStaff && user?.uid ? user.uid : null;
@@ -256,13 +294,21 @@ export function useNewsPortalData({ user, isAdmin, isStaff, isEditor = false, cu
     );
   }, [publicArticles, staffOnlyArticles]);
 
-  // 3. Live subscription to global portal settings from Firestore
+  // 3. Settings: readers use the server copy; staff get a live listener (their own saves show at once).
   useEffect(() => {
-    const unsubscribe = subscribeToPortalSettings((syncedSettings) => {
+    if (isStaff) return;
+    if (!feedSettings) return;
+    setPortalSettings(cleanPortalSettings(feedSettings));
+    try {
+      localStorage.setItem('kd_portal_settings', JSON.stringify(feedSettings));
+    } catch {}
+  }, [feedSettings, isStaff]);
+  useEffect(() => {
+    if (!isStaff) return;
+    return subscribeToPortalSettings((syncedSettings) => {
       setPortalSettings(cleanPortalSettings(syncedSettings));
     });
-    return () => unsubscribe();
-  }, []);
+  }, [isStaff]);
 
   // 4. Media library: newsroom only (readers never need the whole collection).
   useEffect(() => {
@@ -284,13 +330,9 @@ export function useNewsPortalData({ user, isAdmin, isStaff, isEditor = false, cu
         return matching || syncedBlogs[0] || null;
       });
     };
-    if (liveRealtime) return subscribeLiveBlogs(apply);
-    let stopped = false;
-    fetchLiveBlogs().then((b) => !stopped && apply(b)).catch(() => !stopped && setLiveLoaded(true));
-    return () => {
-      stopped = true;
-    };
-  }, [liveRealtime]);
+    if (liveRealtime || isStaff) return subscribeLiveBlogs(apply);
+    if (feedLive) apply(feedLive);
+  }, [liveRealtime, isStaff, feedLive]);
 
   // 6. Scheduled publishing while an editor has the site open. Readers never see a scheduled article
   //    before its time (isArticlePubliclyVisible), and the server sitemaps only list published ones.

@@ -5,7 +5,7 @@ import type { ArticleMetaSettings, NewsArticle, PortalSettings } from '../../typ
 import { DEFAULT_ARTICLE_META_SETTINGS } from '../../data/portalDefaults';
 import { splitArticleContent, renderArticleBlock } from '../../utils/articleContentParser';
 import { getAuthorPhoto } from '../../data/seedNews';
-import { incrementArticleViews } from '../../services/newsService';
+import { loadNewsService, whenIdle } from '../../services/publicApi';
 import { isArticlePubliclyVisible, publishedTime } from '../../utils/articleVisibility';
 import { StoryCard } from './StoryCard';
 import { BriefPanel } from './Spotlight';
@@ -243,7 +243,9 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
   useEffect(() => {
     if (isPublic && !viewed.has(a.id)) {
       viewed.add(a.id);
-      incrementArticleViews(a.id, a.viewsCount);
+      // After the page settles, so the counter never slows the story down.
+      const { id, viewsCount } = a;
+      whenIdle(() => loadNewsService().then((s) => s.incrementArticleViews(id, viewsCount)).catch(() => {}));
     }
   }, [a.id, isPublic]); // eslint-disable-line react-hooks/exhaustive-deps
 

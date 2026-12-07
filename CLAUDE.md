@@ -40,5 +40,10 @@ Design blueprint and reports: `docs/design-blueprint/` (start with `00_START_HER
 - Staff API calls from the browser use `authFetch()`; new staff routes on the server use `requireRole()`.
 - Server layout: `server.ts` wires modules in `server/` (`security.ts` headers/CSP/rate limits, `auth.ts`, `ai.ts`,
   `epaper.ts`, `seo.ts`, `content.ts`, `scheduler.ts`). AI routes use the server key only and never invent output.
+- Speed: reader pages never load the Firebase SDK up front. Public reads go through this site's server
+  (`server/publicData.ts` → `src/services/publicApi.ts`, `/api/public/*`); Firebase loads on demand via
+  `loadNewsService()` / `lazySubscribe()` (staff, forms, poll, view counter, live page). Never import
+  `services/newsService`, `firebase.ts` or `firebase/*` statically from public code. Fonts are self-hosted
+  (`@fontsource-variable/*`, imported in `src/main.tsx`).
 - Do not test against or crawl the production domain, and do not run tests against the production Firestore
   (use the emulator).
