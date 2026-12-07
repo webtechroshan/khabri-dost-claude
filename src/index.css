@@ -5867,3 +5867,17 @@ html[data-kd-submit='off'] li:has(> a[href='/submit-news']) {
     font-size: 12px;
   }
 }
+/* Tablets: the narrow side columns of the top blocks drop their small pictures so headlines get the width. */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .kd-spot__stack .kd-card--row,
+  .kd-split .kd-card--row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kd-spot__stack .kd-card--row > .kd-card__media,
+  .kd-split .kd-card--row > .kd-card__media {
+    display: none;
+  }
+}
+.kd-brief__list li {
+  grid-template-columns: 1.7em minmax(0, 1fr);
+}
