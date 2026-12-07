@@ -900,6 +900,42 @@ export interface ActivityEntry {
   at: number;
 }
 
+export interface SettingsBackup {
+  id: string;
+  reason: 'before import' | 'before restore' | 'manual';
+  parts: Record<string, unknown>;
+  partNames: string[];
+  revisions: Record<string, number>;
+  byName: string;
+  at: number;
+}
+
+/** Keep a copy of some settings parts (Settings › Backup & move). Resolves to the backup id. */
+export async function createSettingsBackup(
+  b: Pick<SettingsBackup, 'reason' | 'parts' | 'revisions'>,
+  by: { uid: string; name: string }
+): Promise<string> {
+  const id = `b_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  await setDoc(doc(db, 'settings_backups', id), {
+    reason: b.reason,
+    parts: b.parts,
+    partNames: Object.keys(b.parts),
+    revisions: b.revisions || {},
+    byUid: by.uid,
+    byName: by.name.slice(0, 120),
+    at: serverTimestamp(),
+  });
+  return id;
+}
+
+export async function listSettingsBackups(n = 15): Promise<SettingsBackup[]> {
+  const snap = await getDocs(query(collection(db, 'settings_backups'), orderBy('at', 'desc'), limit(n)));
+  return snap.docs.map((d) => {
+    const x = d.data();
+    return { id: d.id, reason: x.reason, parts: x.parts || {}, partNames: x.partNames || [], revisions: x.revisions || {}, byName: x.byName || '', at: ms(x.at) || 0 };
+  });
+}
+
 /** Fire and forget: a missing log line must never block the work itself. */
 export function logActivity(action: string, by: { uid: string; name: string }, target = '', targetId = ''): void {
   const id = `a_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;

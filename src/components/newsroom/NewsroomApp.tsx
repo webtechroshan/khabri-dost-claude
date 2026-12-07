@@ -13,6 +13,7 @@ import { WidgetsScreen } from './WidgetsScreen';
 import { Audience } from './Audience';
 import { LiveScreen, MediaScreen } from './Embedded';
 import { GoogleScreen, SpeedScreen } from './GoogleScreen';
+import { BackupScreen } from './BackupScreen';
 import { newsroomMenus, visibleMenus, activeOf, type Need } from './menu';
 import { ProfileScreen } from './ProfileScreen';
 import { TagsScreen } from './TagsScreen';
@@ -24,7 +25,7 @@ import { configureUploads } from '../../utils/imageUpload';
 import { themeOf } from '../../utils/themeOptions';
 import { changedPaths, summarize } from '../../utils/settingsSave';
 
-export type ScreenId = 'dashboard' | 'news' | 'editor' | 'live' | 'media' | 'inbox' | 'ads' | 'audience' | 'seo' | 'users' | 'settings' | 'widgets' | 'profile' | 'tags' | 'activity' | 'google' | 'speed';
+export type ScreenId = 'dashboard' | 'news' | 'editor' | 'live' | 'media' | 'inbox' | 'ads' | 'audience' | 'seo' | 'users' | 'settings' | 'widgets' | 'profile' | 'tags' | 'activity' | 'google' | 'speed' | 'backup';
 
 
 interface Props extends Omit<NewsroomData, 'notify' | 'setUnsaved'> {
@@ -63,7 +64,7 @@ const LEGACY_TABS: Record<string, ScreenId> = {
 export const NewsroomApp: React.FC<Props> = ({ initialScreen, onClose, onSignOut, ...data }) => {
   const [startName, startArg] = (initialScreen || '').split(':');
   const start = (LEGACY_TABS[startName] || (startName as ScreenId)) as ScreenId;
-  const [screen, setScreen] = useState<ScreenId>(['dashboard', 'news', 'editor', 'live', 'media', 'inbox', 'ads', 'audience', 'seo', 'users', 'settings', 'widgets', 'profile', 'tags', 'activity', 'google', 'speed'].includes(start) ? start : 'dashboard');
+  const [screen, setScreen] = useState<ScreenId>(['dashboard', 'news', 'editor', 'live', 'media', 'inbox', 'ads', 'audience', 'seo', 'users', 'settings', 'widgets', 'profile', 'tags', 'activity', 'google', 'speed', 'backup'].includes(start) ? start : 'dashboard');
   const [arg, setArg] = useState<string | undefined>(startArg || undefined);
   const [navOpen, setNavOpen] = useState(false);
   const [notice, setNotice] = useState<{ text: string; tone: 'ok' | 'error' } | null>(null);
@@ -249,6 +250,7 @@ export const NewsroomApp: React.FC<Props> = ({ initialScreen, onClose, onSignOut
           {screen === 'activity' && <ActivityScreen go={go} />}
           {screen === 'google' && <GoogleScreen />}
           {screen === 'speed' && <SpeedScreen />}
+          {screen === 'backup' && <BackupScreen />}
         </main>
 
         {notice && (

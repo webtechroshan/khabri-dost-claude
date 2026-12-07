@@ -62,7 +62,7 @@ export function newsroomMenus(review = 0, inbox = 0): Menu[] {
         { label: 'Activity log', screen: 'activity', need: 'admin' },
       ],
     },
-    { key: 'settings', label: 'Settings', need: 'admin', items: [sec('branding', 'General'), sec('notices'), sec('contact'), sec('social'), sec('policies')] },
+    { key: 'settings', label: 'Settings', need: 'admin', items: [sec('branding', 'General'), sec('notices'), sec('contact'), sec('social'), sec('policies'), { label: 'Backup & move', screen: 'backup', need: 'admin' }] },
   ];
 }
 

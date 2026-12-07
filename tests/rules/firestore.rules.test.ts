@@ -141,6 +141,30 @@ describe('activity log', () => {
     await assertFails(updateDoc(doc(ADMIN(), 'activity', 'a2'), { action: 'edited' }));
     await assertFails(deleteDoc(doc(ADMIN(), 'activity', 'a2')));
   });
+  it('accepts the settings backup actions', async () => {
+    for (const a of ['settings_exported', 'settings_imported', 'settings_restored'])
+      await assertSucceeds(setDoc(doc(ADMIN(), 'activity', a), { ...entry('admin1', a), targetId: '' }));
+  });
+});
+
+describe('settings backups', () => {
+  const backup = (over: Record<string, unknown> = {}) => ({
+    reason: 'before import', parts: { themeOptions: { annOn: false } }, partNames: ['themeOptions'],
+    revisions: { themeOptions: 1 }, byUid: 'admin1', byName: 'Admin', at: serverTimestamp(), ...over,
+  });
+  it('only admins save and read them; nobody changes or deletes one', async () => {
+    await assertSucceeds(setDoc(doc(ADMIN(), 'settings_backups', 'b1'), backup()));
+    await assertFails(setDoc(doc(EDITOR(), 'settings_backups', 'b2'), backup({ byUid: 'ed1' })));
+    await assertFails(setDoc(doc(ADMIN(), 'settings_backups', 'b3'), backup({ byUid: 'ed1' })));
+    await assertFails(setDoc(doc(ADMIN(), 'settings_backups', 'b4'), backup({ reason: 'whatever' })));
+    await assertFails(setDoc(doc(ADMIN(), 'settings_backups', 'b5'), backup({ at: '2020-01-01' })));
+    await assertFails(setDoc(doc(ADMIN(), 'settings_backups', 'b6'), backup({ extra: 1 })));
+    await assertSucceeds(getDoc(doc(ADMIN(), 'settings_backups', 'b1')));
+    await assertFails(getDoc(doc(EDITOR(), 'settings_backups', 'b1')));
+    await assertFails(getDocs(collection(anon(), 'settings_backups')));
+    await assertFails(updateDoc(doc(ADMIN(), 'settings_backups', 'b1'), { reason: 'manual' }));
+    await assertFails(deleteDoc(doc(ADMIN(), 'settings_backups', 'b1')));
+  });
 });
 
 describe('staff and users', () => {

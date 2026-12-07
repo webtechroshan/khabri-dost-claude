@@ -1,5 +1,5 @@
 import { DEFAULT_HEADER_FOOTER_SETTINGS } from '../../data/portalDefaults';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useNewsroom, PageHead, Field, Denied, useSettingsSave, ConflictNote, reloadable } from './context';
 import { ImageField } from './ImageField';
 import { ThemeFields, HomeBlocksEditor } from './ThemeFields';
@@ -116,6 +116,11 @@ const SettingsForm: React.FC<{ initialSection?: string; reload: () => void }> = 
   };
 
   const urlOk = linkOk;
+  /** Everything this form saves; only the parts that differ from what the page opened with are sent. */
+  const formParts = (): Record<string, unknown> => ({ headerFooter: hf, trendingTopics: topicList(topics), trendingConfig: trend, popupConfig: popup, articleMetaSettings: { ...meta, bylineLabel: (meta.bylineLabel || '').trim().slice(0, 24) }, themeOptions: theme });
+  const opened = useRef<Record<string, string> | null>(null);
+  if (!opened.current) opened.current = Object.fromEntries(Object.entries(formParts()).map(([k, v]) => [k, JSON.stringify(v)]));
+
   const save = async (force = false) => {
     const links = (hf.socialLinks || {}) as unknown as Record<string, string>;
     const bad = [hf.logoUrl, hf.mobileLogoUrl, hf.footerLogoUrl, hf.faviconUrl, ...Object.values(links)].filter((u) => !urlOk(u));
@@ -137,8 +142,16 @@ const SettingsForm: React.FC<{ initialSection?: string; reload: () => void }> = 
     }
     setSaving(true);
     try {
-      const ok = await safeSave({ headerFooter: hf, trendingTopics: topicList(topics), trendingConfig: trend, popupConfig: popup, articleMetaSettings: { ...meta, bylineLabel: (meta.bylineLabel || '').trim().slice(0, 24) }, themeOptions: theme } as Partial<PortalSettings>, force);
+      const all = Object.entries(formParts()).map(([k, v]) => [k, v, JSON.stringify(v)] as const);
+      const changed = all.filter(([k, , j]) => j !== opened.current![k]);
+      if (!changed.length) {
+        setDirtyIn([]);
+        notify('Nothing changed, so nothing was saved.');
+        return;
+      }
+      const ok = await safeSave(Object.fromEntries(changed.map(([k, v]) => [k, v])) as Partial<PortalSettings>, force);
       if (!ok) return;
+      for (const [k, , j] of changed) opened.current![k] = j;
       setDirtyIn([]);
       notify('Settings saved. The public site shows them within a minute.');
     } catch {

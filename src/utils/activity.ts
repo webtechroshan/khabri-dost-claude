@@ -20,6 +20,9 @@ export const ACTIVITY_LABELS = {
   ads_saved: 'Saved advertisements',
   media_uploaded: 'Uploaded a file',
   media_removed: 'Removed a file from the library',
+  settings_exported: 'Downloaded the site settings',
+  settings_imported: 'Imported site settings',
+  settings_restored: 'Restored site settings from a backup',
 } as const;
 export type ActivityAction = keyof typeof ACTIVITY_LABELS;
 

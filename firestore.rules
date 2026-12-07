@@ -131,9 +131,21 @@ service cloud.firestore {
                        incoming().action in ['created', 'edited', 'submitted', 'published', 'scheduled', 'unpublished',
                                              'trashed', 'restored', 'deleted', 'staff_added', 'staff_role',
                                              'staff_suspended', 'staff_activated', 'staff_removed', 'settings_saved',
-                                             'ads_saved', 'media_uploaded', 'media_removed'] &&
+                                             'ads_saved', 'media_uploaded', 'media_removed', 'settings_exported',
+                                             'settings_imported', 'settings_restored'] &&
                        shortString(incoming().byName, 120) && shortString(incoming().get('target', ''), 300) &&
                        shortString(incoming().get('targetId', ''), 128);
+      allow update, delete: if false;
+    }
+
+    // ---------- Settings backups (Settings › Backup & move): admins only, never changed or deleted ----------
+    match /settings_backups/{backupId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() && validId(backupId) &&
+                       incoming().keys().hasOnly(['reason', 'parts', 'partNames', 'revisions', 'byUid', 'byName', 'at']) &&
+                       incoming().byUid == request.auth.uid && incoming().at == request.time &&
+                       incoming().reason in ['before import', 'before restore', 'manual'] &&
+                       incoming().parts is map && incoming().partNames is list && shortString(incoming().byName, 120);
       allow update, delete: if false;
     }
 
