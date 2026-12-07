@@ -5881,3 +5881,110 @@ html[data-kd-submit='off'] li:has(> a[href='/submit-news']) {
 .kd-brief__list li {
   grid-template-columns: 1.7em minmax(0, 1fr);
 }
+
+/* ---------- Footer polish (Dec 2026) ---------- */
+/* Newsletter: a tinted band with the form on one line; footer only (the popup keeps its own layout). */
+.kd-foot__news {
+  padding-block: 28px;
+  border-bottom: 0;
+  background: var(--kd-brand-tint);
+}
+.kd-foot__news .kd-news .kd-foot__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 22px;
+  font-weight: 800;
+}
+.kd-foot__news .kd-news .kd-foot__title::before {
+  content: "";
+  width: 6px;
+  height: 22px;
+  border-radius: 2px;
+  background: var(--kd-brand);
+}
+.kd-foot__news .kd-news__label {
+  font-size: 16px;
+}
+.kd-foot__news .kd-news__row .kd-input {
+  min-height: 48px;
+  border-color: var(--kd-brand-line);
+  background: #fff;
+  font-size: 16px;
+}
+.kd-foot__news .kd-news__row .kd-btn {
+  min-height: 48px;
+  padding-inline: 24px;
+  white-space: nowrap;
+}
+/* Link columns */
+.kd-foot__grid {
+  padding-block: 40px 32px;
+}
+@media (min-width: 1024px) {
+  .kd-foot__grid {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.1fr) minmax(0, 0.9fr) minmax(0, 1.4fr);
+    gap: 32px 40px;
+  }
+  /* Long lists (sections, policies) in two short columns instead of one tall one. */
+  .kd-foot__col--sections ul,
+  .kd-foot__col:last-child ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.kd-foot__title {
+  position: relative;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--kd-line-2);
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--kd-ink);
+}
+@media (min-width: 1024px) {
+  .kd-foot__col .kd-foot__title::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    width: 32px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--kd-brand);
+  }
+}
+.kd-foot__col a {
+  min-height: 34px;
+  font-size: 15px;
+}
+.kd-foot__brand .kd-foot__name {
+  font-size: 24px;
+}
+.kd-foot__social {
+  margin-top: 4px;
+}
+.kd-foot__social a {
+  min-height: 40px;
+  padding: 0 14px;
+  gap: 6px;
+}
+/* Bottom bar: dark strip so the end of the page is clear. */
+.kd-foot__bar {
+  border-top: 0;
+  background: var(--kd-ink);
+  color: #d0d5dd;
+  font-size: 14px;
+}
+.kd-foot__bar a {
+  color: #fff;
+}
+.kd-foot__bar a:hover,
+.kd-foot__bar a:focus-visible {
+  color: #fff;
+}
+.kd-foot__barrow {
+  padding-block: 16px;
+}
+.kd-news__note a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
