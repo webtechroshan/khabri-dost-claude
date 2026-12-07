@@ -637,6 +637,9 @@ function NewsPortalMain() {
           allLiveBlogs={liveBlogs}
           onSelectLiveBlog={(blog) => setActiveLiveBlog(blog)}
           onBackToHome={handleBackToHome}
+          articles={articles}
+          settings={portalSettings}
+          onOpenArticle={handleSelectArticle}
         />
       ) : currentView === 'contact' || currentView === 'about' || currentView === 'legal' ? (
         <LegalPolicyPageView

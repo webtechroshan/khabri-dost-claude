@@ -330,7 +330,7 @@ export const HomeView: React.FC<Props> = ({ articles, filtered, categories, cate
         {sidebar}
       </div>
       {/* Below the fold: rendered when scrolled near (not videos: the floating player must keep working). */}
-      {order.map((id) => (below[id] && id !== 'videos' ? <div key={id} className="kd-defer">{below[id]}</div> : below[id]))}
+      {order.map((id) => below[id] && <React.Fragment key={id}>{below[id]}</React.Fragment>)}
     </div>
   );
 };
