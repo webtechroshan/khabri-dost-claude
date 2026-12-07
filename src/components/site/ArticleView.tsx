@@ -35,6 +35,9 @@ interface Props {
   onEdit?: (a: NewsArticle) => void;
 }
 
+/** "8:23 PM IST" never breaks across lines (no-break spaces before AM/PM and IST). */
+const keepTime = (s: string) => s.replace(/\s(?=(?:AM|PM|am|pm|IST)\b)/g, '\u00a0');
+
 const SHARE_TARGETS = [
   { id: 'whatsapp', label: 'WhatsApp', url: (u: string, t: string, msg: string) => `https://api.whatsapp.com/send?text=${encodeURIComponent(msg || `${t} ${u}`)}` },
   { id: 'facebook', label: 'Facebook', url: (u: string) => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(u)}` },
@@ -422,12 +425,12 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
               <p className="kd-meta kd-byline__meta">
                 {m.showUpdatedDate !== false && updated ? (
                   <span>
-                    <span lang={en ? 'en' : undefined}>{en ? 'Updated on' : 'अपडेट'}:</span> <time dateTime={a.updatedAt}>{metaDate(a.updatedAt, m.metaLanguage, h12)}</time>
+                    <span lang={en ? 'en' : undefined}>{en ? 'Updated on' : 'अपडेट'}:</span> <time dateTime={a.updatedAt}>{keepTime(metaDate(a.updatedAt, m.metaLanguage, h12))}</time>
                   </span>
                 ) : (
                   m.showPublishDate && (
                     <span>
-                      <span lang={en ? 'en' : undefined}>{en ? 'Published on' : 'प्रकाशित'}:</span> <time dateTime={publishedTime(a)}>{metaDate(publishedTime(a), m.metaLanguage, h12)}</time>
+                      <span lang={en ? 'en' : undefined}>{en ? 'Published on' : 'प्रकाशित'}:</span> <time dateTime={publishedTime(a)}>{keepTime(metaDate(publishedTime(a), m.metaLanguage, h12))}</time>
                     </span>
                   )
                 )}
@@ -606,7 +609,7 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
       </div>
 
       </div>
-      {/* Phones: one bottom bar — sharing replaces the navigation bar on articles. */}
+      {/* Floating share bar for wide screens (Settings → Article page → Sharing); phones keep the bottom menu and use the Share button. */}
       <div className="kd-sharebar">
         <ShareButtons url={url} title={a.title} message={shareText} compact meta={m} />
       </div>

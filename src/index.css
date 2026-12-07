@@ -5217,7 +5217,7 @@ html[data-kd-links='off'] .kd-prose a:focus-visible {
   display: none !important;
 }
 @media (max-width: 767px) {
-  [data-kd-bnav='off'] body:not(:has(.kd-sharebar)) {
+  [data-kd-bnav='off'] body {
     padding-bottom: env(safe-area-inset-bottom);
   }
   [data-kd-sumphone='off'] .kd-card__sum {
@@ -6465,5 +6465,86 @@ h3,
   :root[data-kd-fs~='fsSection'] .kd-section-title,
   :root[data-kd-fs~='fsSection'] .kd-spot__head {
     font-size: max(18px, calc(var(--kd-fssection) * 0.85)) !important;
+  }
+}
+
+/* Phones keep the bottom menu on stories too; sharing is the Share button under the photo. */
+@media (max-width: 767px) {
+  .kd-sharebar {
+    display: none;
+  }
+}
+
+/* Footer follow icons: 36px circles */
+.kd-foot__social a {
+  width: 36px;
+  min-height: 36px;
+  height: 36px;
+}
+.kd-foot__social svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Phone byline (like the reference): photo | name | Edited By | over the date, Share pill on the right */
+@media (max-width: 599px) {
+  .kd-article .kd-byline {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+  }
+  .kd-article .kd-byline .kd-byline__photo {
+    width: 40px;
+    height: 40px;
+  }
+  .kd-byline .kd-byline__text {
+    flex: 1 1 auto;
+  }
+  .kd-byline .kd-byline__who,
+  .kd-byline .kd-byline__who .kd-byline__name {
+    font-size: 13px;
+  }
+  .kd-byline .kd-byline__meta {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .kd-byline .kd-byline__who > span + span::before {
+    content: '|';
+    margin: 0 5px;
+    color: var(--kd-line-2);
+  }
+  .kd-byline__actions {
+    width: auto;
+    padding-left: 0;
+    flex: none;
+  }
+  .kd-byline .kd-gsource {
+    display: none;
+  }
+  .kd-sharemenu > summary {
+    padding: 0 4px 0 12px;
+  }
+  .kd-sharemenu > summary > span:first-child {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+    font-size: 13px;
+  }
+}
+@media (max-width: 599px) {
+  /* Date and views flow as one sentence over two short lines: "Published on: Dec 07, 2026 / 10:20 PM IST · 👁 28" */
+  .kd-byline .kd-byline__meta:not(.kd-byline__who) > span,
+  .kd-byline .kd-byline__meta:not(.kd-byline__who) > span:has(svg),
+  .kd-byline .kd-byline__meta time {
+    display: inline;
+    white-space: normal;
+  }
+  .kd-byline .kd-byline__meta:not(.kd-byline__who) > span + span::before {
+    content: '·';
+    margin: 0 6px;
+    color: var(--kd-ink-3);
   }
 }

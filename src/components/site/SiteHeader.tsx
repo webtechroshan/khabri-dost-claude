@@ -308,7 +308,7 @@ export const SiteHeader: React.FC<Props> = ({
         />
       )}
 
-      {!isArticle && <BottomNav current={phoneTab(isHome, activeCategory)} onProfile={() => setProfileOpen(true)} />}
+      {<BottomNav current={phoneTab(isHome, activeCategory)} onProfile={() => setProfileOpen(true)} />}
     </>
   );
 };
