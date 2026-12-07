@@ -45,7 +45,7 @@ const m = (menu: string, page: string, group: string, file: string, save: SaveGr
 
 const AD_SLOTS = ['Header leaderboard', 'Sidebar top', 'Sidebar middle', 'Sidebar sticky', 'In-content', 'Article top', 'Article end', 'Sticky bottom bar'];
 const AD_KEYS = ['headerSlot', 'topSlot', 'sidebarMiddleSlot', 'middleSlot', 'bottomSlot', 'articleTopSlot', 'articleEndSlot', 'stickySlot'];
-const META = (group: string, rows: Array<[string, string]>) => m('Appearance', 'Article page', group, SET, 'settings', rows.map(([l, k]) => [l, `articleMetaSettings.${k}`, 'switch']));
+const META = (group: string, rows: Array<[string, string, boolean?]>) => m('Appearance', 'Article page', group, SET, 'settings', rows.map(([l, k, extra]) => [l, `articleMetaSettings.${k}`, 'switch', ...(extra ? [true] : [])] as [string, string, string]));
 
 const OTHERS: InventoryItem[] = [
   ...m('Settings', 'General', 'Branding', SET, 'settings', [
@@ -71,8 +71,8 @@ const OTHERS: InventoryItem[] = [
     ['Technology partner link', 'headerFooter.footerBrandingPartnerUrl', 'link'],
   ]),
   ...m('Settings', 'Social links', 'Links', SET, 'settings',
-    [['WhatsApp channel', 'whatsappChannel'], ['Telegram', 'telegramChannel'], ['Facebook page', 'facebook'], ['X (Twitter)', 'twitter'], ['YouTube', 'youtube'], ['Instagram', 'instagram'], ['Google News', 'googleNews']].map(
-      ([l, k]) => [l, `headerFooter.socialLinks.${k}`, 'link'] as [string, string, string]
+    [['WhatsApp channel', 'whatsappChannel'], ['WhatsApp group', 'whatsappGroup', true], ['Telegram', 'telegramChannel'], ['Facebook page', 'facebook'], ['X (Twitter)', 'twitter'], ['YouTube', 'youtube'], ['Instagram', 'instagram'], ['Google News', 'googleNews']].map(
+      ([l, k, extra]) => [l, `headerFooter.socialLinks.${k}`, 'link', ...(extra ? [true] : [])] as [string, string, string]
     )),
   ...m('Settings', 'Policy pages', 'Policy (choose one, then write its text)', SET, 'settings',
     [
@@ -117,10 +117,10 @@ const OTHERS: InventoryItem[] = [
     ["Label before the writer's name", 'articleMetaSettings.bylineLabel', 'text'],
     ['Date format', 'articleMetaSettings.metaLanguage', 'choice'],
   ]),
-  ...META('Byline', [['Site name (and favicon) before the writer', 'showPublisher'], ['Writer photo (when there is no favicon)', 'showAuthorAvatar'], ['Writer name', 'showAuthorName'], ['Writer role', 'showAuthorRole']]),
+  ...META('Byline', [['Site name and logo (when the story has no writer)', 'showPublisher'], ['Writer photo', 'showAuthorAvatar'], ['Writer name', 'showAuthorName'], ['Writer role', 'showAuthorRole']]),
   ...META('Date and stats line', [['Published date and time', 'showPublishDate'], ['“Updated on” after 5+ minutes', 'showUpdatedDate'], ['Place', 'showLocationBadge'], ['Views', 'showViewsCount']]),
   ...META('Reader tools', [['Text size A− / A+', 'showFontSizeControl'], ['Print / PDF', 'showPdfButton'], ['सुनें (read aloud)', 'showListenButton']]),
-  ...META('Sharing and writer box', [['Share button', 'showSocialIcons'], ['Phone “Share” button', 'showNativeShare'], ['About-the-writer box', 'showAuthorBox']]),
+  ...META('Sharing and writer box', [['Share button', 'showSocialIcons'], ['Phone “Share” button', 'showNativeShare'], ['“Preferred source on Google” button', 'showPreferredSource', true], ['About-the-writer box', 'showAuthorBox']]),
   ...META('Share buttons to show', [['WhatsApp', 'platforms.whatsapp'], ['Facebook', 'platforms.facebook'], ['X', 'platforms.twitter'], ['Telegram', 'platforms.telegram'], ['LinkedIn', 'platforms.linkedin'], ['Copy link', 'platforms.copyLink']]),
   ...AD_SLOTS.flatMap((name, i) =>
     m('Advertisements', 'Ad slots', name, 'src/components/newsroom/Ads.tsx', 'ads', [

@@ -42,6 +42,7 @@ const todayHindi = () =>
 
 const SOCIAL_LABELS: Record<string, string> = {
   whatsappChannel: 'WhatsApp',
+  whatsappGroup: 'WhatsApp ग्रुप',
   telegramChannel: 'Telegram',
   facebook: 'Facebook',
   twitter: 'X',

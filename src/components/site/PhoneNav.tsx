@@ -19,7 +19,7 @@ export const BottomNav: React.FC<{ current: PhoneTab; onProfile: () => void }> =
       {tab('home', '/', <Home size={20} aria-hidden="true" />, 'होम')}
       {tab('latest', '/archive', <Clock size={20} aria-hidden="true" />, 'ताज़ा')}
       {tab('shorts', '/shorts', <PlaySquare size={20} aria-hidden="true" />, 'शॉर्ट्स')}
-      {tab('trending', '/category/trending', <Flame size={20} aria-hidden="true" />, 'ट्रेंडिंग')}
+      {tab('trending', '/trending', <Flame size={20} aria-hidden="true" />, 'ट्रेंडिंग')}
       <button type="button" onClick={onProfile} aria-haspopup="dialog">
         <User size={20} aria-hidden="true" />
         <span>प्रोफ़ाइल</span>

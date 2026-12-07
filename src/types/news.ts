@@ -582,6 +582,8 @@ export interface ArticleMetaSettings {
   showBookmarkButton: boolean;
   showNativeShare: boolean;
   showSocialIcons: boolean;
+  /** "Add as a preferred source on Google" button next to Share. */
+  showPreferredSource?: boolean;
   compactSingleLine: boolean;
   platforms: {
     whatsapp: boolean;
@@ -870,6 +872,7 @@ export interface HeaderFooterSettings {
   languageEditions?: NetworkEdition[];
   socialLinks: {
     whatsappChannel: string;
+    whatsappGroup?: string;
     telegramChannel: string;
     facebook: string;
     twitter: string;

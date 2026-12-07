@@ -136,7 +136,8 @@ export const HomeView: React.FC<Props> = ({ articles, filtered, categories, cate
   const sidebar = (
     <aside className="kd-aside" aria-label="साइडबार">
       <AdPlacement slot={ads?.topSlot} adsenseClient={client} size="336x280" />
-      {!isSearch && th.sideLatest && (
+      {/* On the home page the "ताज़ा ख़बरें" feed already lists these stories; repeating them here left a tall sidebar and a blank gap under the feed. */}
+      {!isSearch && th.sideLatest && !(isHome && th.homeOn.feed) && (
         // On phones the home page already lists these stories above, so the list is hidden there (CSS).
         <section aria-labelledby="sb-latest" className={isHome ? 'kd-side-latest--home' : undefined}>
           <h2 id="sb-latest" className="kd-widget__title">

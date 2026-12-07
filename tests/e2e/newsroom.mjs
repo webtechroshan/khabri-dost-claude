@@ -100,7 +100,7 @@ const contactSubject = `परीक्षण संपर्क ${stamp}`;
   );
 
   // A card on a later listing page opens the full article (body included).
-  await p.goto(BASE + '/category/politics?page=2');
+  await p.goto(BASE + '/politics?page=2');
   await p.waitForSelector('.kd-pager', { timeout: 10000 });
   await p.click('.kd-main-col li a[href^="/article/"]');
   expect(
@@ -215,7 +215,7 @@ for (const width of [1366, 390]) {
     expect(await noticeMatches(p, /saved/), 'admin: save a category description');
     {
       const pub = await p.context().browser().newPage();
-      await pub.goto(`${BASE}/category/${catId}`, { waitUntil: 'domcontentloaded' });
+      await pub.goto(`${BASE}/${catId}`, { waitUntil: 'domcontentloaded' });
       const intro = await pub.waitForSelector('.kd-page-intro', { timeout: 10000 }).then((el) => el.textContent()).catch(() => '');
       expect(intro === catDesc, `public: category page shows its description (${intro})`);
       const meta = await pub.$eval('meta[name="description"]', (m) => m.content).catch(() => '');

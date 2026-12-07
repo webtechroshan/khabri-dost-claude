@@ -51,6 +51,7 @@ const POLICY_FIELDS: Array<{ key: string; label: string }> = [
 
 const SOCIAL_FIELDS: Array<{ key: string; label: string }> = [
   { key: 'whatsappChannel', label: 'WhatsApp channel' },
+  { key: 'whatsappGroup', label: 'WhatsApp group' },
   { key: 'telegramChannel', label: 'Telegram' },
   { key: 'facebook', label: 'Facebook page' },
   { key: 'twitter', label: 'X (Twitter)' },
@@ -62,10 +63,10 @@ const SOCIAL_FIELDS: Array<{ key: string; label: string }> = [
 type MetaFlag = { [K in keyof ArticleMetaSettings]-?: ArticleMetaSettings[K] extends boolean | undefined ? K : never }[keyof ArticleMetaSettings];
 // Only switches the article page actually reads (ArticleView); others in the type are unused.
 const META_GROUPS: Array<{ title: string; items: Array<[MetaFlag, string]> }> = [
-  { title: 'Byline', items: [['showPublisher', 'Site name (and favicon) before the writer'], ['showAuthorAvatar', 'Writer photo (when there is no favicon)'], ['showAuthorName', 'Writer name'], ['showAuthorRole', 'Writer role (e.g. संवाददाता)']] },
+  { title: 'Byline', items: [['showPublisher', 'Site name and logo (when the story has no writer)'], ['showAuthorAvatar', 'Writer photo'], ['showAuthorName', 'Writer name'], ['showAuthorRole', 'Writer role (e.g. संवाददाता)']] },
   { title: 'Date and stats line', items: [['showPublishDate', 'Published date and time'], ['showUpdatedDate', 'Show “Updated on” instead when the story was edited 5+ minutes after publishing'], ['showLocationBadge', 'Place'], ['showViewsCount', 'Views (eye icon + number)']] },
   { title: 'Reader tools', items: [['showFontSizeControl', 'Text size A− / A+'], ['showPdfButton', 'Print / PDF'], ['showListenButton', 'सुनें (read aloud)']] },
-  { title: 'Sharing and writer box', items: [['showSocialIcons', 'Share button (opens WhatsApp, Facebook, X…)'], ['showNativeShare', 'Phone “Share” button'], ['showAuthorBox', 'About-the-writer box below the story']] },
+  { title: 'Sharing and writer box', items: [['showSocialIcons', 'Share button (opens WhatsApp, Facebook, X…)'], ['showNativeShare', 'Phone “Share” button'], ['showPreferredSource', '“Add as a preferred source on Google” button'], ['showAuthorBox', 'About-the-writer box below the story']] },
 ];
 const META_PLATFORMS: Array<[keyof ArticleMetaSettings['platforms'], string]> = [['whatsapp', 'WhatsApp'], ['facebook', 'Facebook'], ['twitter', 'X'], ['telegram', 'Telegram'], ['linkedin', 'LinkedIn'], ['copyLink', 'Copy link']];
 
@@ -218,7 +219,7 @@ const SettingsForm: React.FC<{ initialSection?: string; reload: () => void }> = 
           <h2>Categories in the navigation</h2>
           <p className="kd-panel__note">
             Order, visibility, the label readers see, and a short description shown under the category heading (search engines use it too).
-            Category addresses (/category/…) do not change.
+            Category addresses (/national, /sports …) do not change.
           </p>
           <div className="kd-table-wrap">
             <table className="kd-table">
@@ -455,7 +456,7 @@ const SettingsForm: React.FC<{ initialSection?: string; reload: () => void }> = 
 
       {section === 'social' && (
         <section className="kd-panel kd-form kd-form--2">
-          <p className="kd-panel__note kd-span">Full links to your own accounts. Empty links are hidden.</p>
+          <p className="kd-panel__note kd-span">Full links to your own accounts. Add a link to show its icon on the site; clear it to remove the icon. The WhatsApp channel and group links also go out with shared stories.</p>
           {SOCIAL_FIELDS.map((f) => (
             <Field key={f.key} label={f.label} id={`soc-${f.key}`}>
               <input

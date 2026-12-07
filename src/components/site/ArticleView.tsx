@@ -21,6 +21,8 @@ import { SidebarWidgets } from './Widgets';
 import { AdPlacement, adKind } from './AdPlacement';
 import { ListenButton } from './ReaderTools';
 import { VideoPlayer, videoSource } from './Media';
+import { shareMessage } from '../../utils/shareText';
+import { pickTrending } from '../../utils/homeSections';
 import { articleHref, authorHref, categoryHref, categoryLabel, fullDate, metaDate, tagHref } from './format';
 
 interface Props {
@@ -34,10 +36,10 @@ interface Props {
 }
 
 const SHARE_TARGETS = [
-  { id: 'whatsapp', label: 'WhatsApp', url: (u: string, t: string) => `https://api.whatsapp.com/send?text=${encodeURIComponent(`${t} ${u}`)}` },
+  { id: 'whatsapp', label: 'WhatsApp', url: (u: string, t: string, msg: string) => `https://api.whatsapp.com/send?text=${encodeURIComponent(msg || `${t} ${u}`)}` },
   { id: 'facebook', label: 'Facebook', url: (u: string) => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(u)}` },
   { id: 'twitter', label: 'X', url: (u: string, t: string) => `https://twitter.com/intent/tweet?url=${encodeURIComponent(u)}&text=${encodeURIComponent(t)}` },
-  { id: 'telegram', label: 'Telegram', url: (u: string, t: string) => `https://t.me/share/url?url=${encodeURIComponent(u)}&text=${encodeURIComponent(t)}` },
+  { id: 'telegram', label: 'Telegram', url: (u: string, t: string, msg: string) => `https://t.me/share/url?url=${encodeURIComponent(u)}&text=${encodeURIComponent(msg || t)}` },
   { id: 'linkedin', label: 'LinkedIn', url: (u: string) => `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(u)}` },
   { id: 'pinterest', label: 'Pinterest', url: (u: string, t: string) => `https://www.pinterest.com/pin/create/button/?url=${encodeURIComponent(u)}&description=${encodeURIComponent(t)}` },
   { id: 'reddit', label: 'Reddit', url: (u: string, t: string) => `https://www.reddit.com/submit?url=${encodeURIComponent(u)}&title=${encodeURIComponent(t)}` },
@@ -65,7 +67,8 @@ type Scale = (typeof SCALES)[number];
 
 const viewed = new Set<string>();
 
-const ShareButtons: React.FC<{ url: string; title: string; compact?: boolean; meta: ArticleMetaSettings }> = ({ url, title, compact, meta }) => {
+/** `message`: the decorated text (story, more stories, WhatsApp links) for apps that take text. */
+const ShareButtons: React.FC<{ url: string; title: string; message?: string; compact?: boolean; meta: ArticleMetaSettings }> = ({ url, title, message = '', compact, meta }) => {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try {
@@ -78,7 +81,7 @@ const ShareButtons: React.FC<{ url: string; title: string; compact?: boolean; me
   };
   const native = async () => {
     try {
-      await navigator.share({ title, url });
+      await navigator.share(message ? { title, text: message } : { title, url });
     } catch {
       /* cancelled */
     }
@@ -86,7 +89,7 @@ const ShareButtons: React.FC<{ url: string; title: string; compact?: boolean; me
   return (
     <div className={compact ? 'kd-sharebar__row' : 'kd-share'} aria-label="शेयर करें" role="group">
       {SHARE_TARGETS.filter((s) => (!compact || !['linkedin', 'pinterest', 'reddit'].includes(s.id)) && (meta.platforms as Record<string, boolean | undefined>)[s.id] !== false).map((s) => (
-        <a key={s.id} className={`kd-share__btn kd-share__btn--${s.id}`} href={s.url(url, title)} target="_blank" rel="noopener noreferrer">
+        <a key={s.id} className={`kd-share__btn kd-share__btn--${s.id}`} href={s.url(url, title, message)} target="_blank" rel="noopener noreferrer">
           {SHARE_LOGO[s.id] && (
             <span style={{ display: 'inline-flex', color: BRAND_ICONS[SHARE_LOGO[s.id]].color }}>
               <BrandIcon name={SHARE_LOGO[s.id]} size={compact ? 20 : 16} />
@@ -96,7 +99,7 @@ const ShareButtons: React.FC<{ url: string; title: string; compact?: boolean; me
         </a>
       ))}
       {!compact && (meta.platforms as Record<string, boolean | undefined>).email !== false && (
-      <a className="kd-share__btn" href={`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(url)}`} aria-label="ईमेल से भेजें">
+      <a className="kd-share__btn" href={`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(message || url)}`} aria-label="ईमेल से भेजें">
         <Mail size={16} aria-hidden="true" />
         <span>ईमेल</span>
       </a>
@@ -147,7 +150,7 @@ const Contents: React.FC<{ body: HTMLDivElement | null; content: unknown }> = ({
 };
 
 /** One "शेयर" pill next to the byline; the share targets open in a small menu. */
-const ShareMenu: React.FC<{ url: string; title: string; meta: ArticleMetaSettings }> = (props) => {
+const ShareMenu: React.FC<{ url: string; title: string; message?: string; meta: ArticleMetaSettings }> = (props) => {
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const close = (e: Event) => {
@@ -285,6 +288,15 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
 
   const blocks = useMemo(() => splitArticleContent(a.content || ''), [a.content]);
   const byTags = th.relatedFrom === 'tags';
+  // Shared on WhatsApp etc.: the story, up to 4 trending (or newest) stories, and the site's WhatsApp channel and group.
+  const shareText = useMemo(() => {
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const newest = allArticles.filter((x) => x.id !== a.id).sort((x, y) => (Date.parse(publishedTime(y)) || 0) - (Date.parse(publishedTime(x)) || 0));
+    const hot = pickTrending(newest, 4);
+    const more = [...hot, ...newest.filter((x) => !hot.includes(x))].slice(0, 3);
+    const links = (settings.headerFooter?.socialLinks || {}) as { whatsappChannel?: string; whatsappGroup?: string };
+    return shareMessage({ title: a.title, url, site: siteName, more: more.map((x) => ({ title: x.title, url: origin + articleHref(x) })), channel: links.whatsappChannel, group: links.whatsappGroup });
+  }, [allArticles, a.id, a.title, url, siteName, settings.headerFooter?.socialLinks]);
   const related = useMemo(() => {
     const newest = (x: NewsArticle, y: NewsArticle) => (Date.parse(publishedTime(y)) || 0) - (Date.parse(publishedTime(x)) || 0);
     const tags = new Set((a.tags || []).map((t) => t.toLowerCase()));
@@ -379,55 +391,77 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
             <ArticleGallery a={a} zoom={!!th.galleryZoom} />
           )}
 
-          {/* "Site | Edited By: name · role | Updated on: date IST | place | 👁 n" + one share button; Settings → Article page. */}
+          {/* "photo | Writer · role | Edited By: editor" over "Updated on: date IST | place | 👁 n", then Google + share; Settings → Article page. */}
           <div className="kd-byline">
-            {m.showPublisher !== false && siteIcon ? (
-              <img src={siteIcon} alt="" width={36} height={36} className="kd-avatar kd-avatar--sm kd-byline__logo" />
+            {m.showAuthorName && a.authorName && m.showAuthorAvatar !== false ? (
+              <img src={authorPhoto} alt="" width={44} height={44} className="kd-avatar kd-byline__photo" />
             ) : (
-              m.showAuthorAvatar && a.authorName && <img src={authorPhoto} alt="" width={36} height={36} className="kd-avatar kd-avatar--sm" />
+              m.showPublisher !== false && siteIcon && <img src={siteIcon} alt="" width={44} height={44} className="kd-avatar kd-byline__photo kd-byline__logo" />
             )}
-            <p className="kd-meta kd-byline__meta">
-              {m.showPublisher !== false && (
-                <span className="kd-byline__name">
-                  <a href="/">{siteName}</a>
-                </span>
-              )}
-              {m.showAuthorName && a.authorName && (
-                <span className="kd-byline__name">
-                  {m.bylineLabel?.trim() && <span className="kd-byline__label">{m.bylineLabel.trim()} </span>}
-                  {th.writerPages ? <a href={authorHref(a.authorName)}>{a.authorName}</a> : a.authorName}
-                  {m.showAuthorRole && a.authorRole && <span className="kd-byline__role"> · {a.authorRole}</span>}
-                </span>
-              )}
-              {m.showUpdatedDate !== false && updated ? (
-                <span>
-                  {en ? 'Updated on' : 'अपडेट'}: <time dateTime={a.updatedAt}>{metaDate(a.updatedAt, m.metaLanguage, h12)}</time>
-                </span>
-              ) : (
-                m.showPublishDate && (
-                  <span>
-                    {en ? 'Published on' : 'प्रकाशित'}: <time dateTime={publishedTime(a)}>{metaDate(publishedTime(a), m.metaLanguage, h12)}</time>
+            <div className="kd-byline__text">
+              <p className="kd-meta kd-byline__meta kd-byline__who">
+                {m.showPublisher !== false && !(m.showAuthorName && a.authorName) && (
+                  <span className="kd-byline__name">
+                    <a href="/">{siteName}</a>
                   </span>
-                )
+                )}
+                {m.showAuthorName && a.authorName && (
+                  <span className="kd-byline__name">
+                    {m.bylineLabel?.trim() && <span className="kd-byline__label">{m.bylineLabel.trim()} </span>}
+                    {th.writerPages ? <a href={authorHref(a.authorName)}>{a.authorName}</a> : a.authorName}
+                    {m.showAuthorRole && a.authorRole && !a.authorName.includes(a.authorRole) && <span className="kd-byline__role"> · {a.authorRole}</span>}
+                  </span>
+                )}
+                {a.editorName?.trim() && (
+                  <span className="kd-byline__name">
+                    <span className="kd-byline__label" lang="en">Edited By: </span>
+                    {a.editorName.trim()}
+                  </span>
+                )}
+              </p>
+              <p className="kd-meta kd-byline__meta">
+                {m.showUpdatedDate !== false && updated ? (
+                  <span>
+                    <span lang={en ? 'en' : undefined}>{en ? 'Updated on' : 'अपडेट'}:</span> <time dateTime={a.updatedAt}>{metaDate(a.updatedAt, m.metaLanguage, h12)}</time>
+                  </span>
+                ) : (
+                  m.showPublishDate && (
+                    <span>
+                      <span lang={en ? 'en' : undefined}>{en ? 'Published on' : 'प्रकाशित'}:</span> <time dateTime={publishedTime(a)}>{metaDate(publishedTime(a), m.metaLanguage, h12)}</time>
+                    </span>
+                  )
+                )}
+                {m.showLocationBadge && a.location && (
+                  <span>
+                    <MapPin size={13} aria-hidden="true" /> {a.location}
+                  </span>
+                )}
+                {m.showViewsCount && (a.viewsCount || 0) > 0 && (
+                  <span title={en ? 'Views' : 'कितनी बार पढ़ी गई'} aria-label={`${a.viewsCount} ${en ? 'views' : 'बार पढ़ी गई'}`}>
+                    <Eye size={14} aria-hidden="true" /> {a.viewsCount.toLocaleString(en ? 'en-IN' : 'hi-IN')}
+                  </span>
+                )}
+                {th.readingTime && <span>{en ? `${readingMinutes(a.content || '')} min read` : `${readingMinutes(a.content || '')} मिनट में पढ़ें`}</span>}
+              </p>
+            </div>
+            <div className="kd-byline__actions">
+              {m.showPreferredSource !== false && typeof location !== 'undefined' && (
+                <a className="kd-gsource" href={`https://www.google.com/preferences/source?q=${encodeURIComponent(location.hostname)}`} target="_blank" rel="noopener noreferrer" lang="en">
+                  <BrandIcon name="google" size={18} />
+                  <span>
+                    Add as a preferred
+                    <br />
+                    source on Google
+                  </span>
+                </a>
               )}
-              {m.showLocationBadge && a.location && (
-                <span>
-                  <MapPin size={13} aria-hidden="true" /> {a.location}
-                </span>
-              )}
-              {m.showViewsCount && (a.viewsCount || 0) > 0 && (
-                <span title={en ? 'Views' : 'कितनी बार पढ़ी गई'} aria-label={`${a.viewsCount} ${en ? 'views' : 'बार पढ़ी गई'}`}>
-                  <Eye size={14} aria-hidden="true" /> {a.viewsCount.toLocaleString(en ? 'en-IN' : 'hi-IN')}
-                </span>
-              )}
-              {th.readingTime && <span>{en ? `${readingMinutes(a.content || '')} min read` : `${readingMinutes(a.content || '')} मिनट में पढ़ें`}</span>}
-            </p>
-            {m.showSocialIcons !== false && <ShareMenu url={url} title={a.title} meta={m} />}
+            {m.showSocialIcons !== false && <ShareMenu url={url} title={a.title} message={shareText} meta={m} />}
             {onEdit && (
               <button type="button" className="kd-btn kd-btn--secondary kd-byline__edit" onClick={() => onEdit(a)} lang="en">
                 Edit
               </button>
             )}
+            </div>
           </div>
 
           {highlights.length > 0 && (
@@ -574,7 +608,7 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
       </div>
       {/* Phones: one bottom bar — sharing replaces the navigation bar on articles. */}
       <div className="kd-sharebar">
-        <ShareButtons url={url} title={a.title} compact meta={m} />
+        <ShareButtons url={url} title={a.title} message={shareText} compact meta={m} />
       </div>
     </div>
   );

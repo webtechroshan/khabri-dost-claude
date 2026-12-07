@@ -6109,3 +6109,297 @@ html[data-kd-submit='off'] li:has(> a[href='/submit-news']) {
 .kd-brief__viewport:active .kd-brief__track {
   animation-play-state: paused;
 }
+
+/* ---------- Widget sliders (gold/silver rates, Rashifal) and the poll ---------- */
+.kd-wslide {
+  overflow: hidden;
+  border-radius: 12px;
+}
+.kd-wslide__track {
+  display: flex;
+  transition: transform 0.5s ease;
+}
+.kd-wslide__item {
+  flex: 0 0 100%;
+  min-width: 0;
+}
+.kd-wslide__nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.kd-wslide__nav > button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--kd-line-2);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--kd-ink);
+  cursor: pointer;
+}
+.kd-wslide__dots {
+  display: flex;
+  gap: 2px;
+}
+.kd-wslide__dots button {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  position: relative;
+}
+.kd-wslide__dots button::after {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  background: var(--kd-line-2);
+  transition: background 0.2s, inset 0.2s;
+}
+.kd-wslide__dots button[aria-current='true']::after {
+  inset: 7px 3px;
+  border-radius: 999px;
+  background: var(--kd-brand);
+}
+.kd-rate {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 18px 12px;
+  border-radius: 12px;
+  text-align: center;
+}
+.kd-rate--gold {
+  background: linear-gradient(135deg, #fff7e0, #fde9b0);
+  color: #5c4100;
+}
+.kd-rate--silver {
+  background: linear-gradient(135deg, #f4f6f8, #dfe4ea);
+  color: #2f3a45;
+}
+.kd-rate__name {
+  font-size: 16px;
+  font-weight: 700;
+}
+.kd-rate__price {
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+.kd-rate__unit {
+  font-size: 13px;
+}
+.kd-rashi__card {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--kd-brand-tint);
+}
+.kd-rashi__sym {
+  font-size: 28px;
+  line-height: 1.3;
+  color: var(--kd-brand);
+}
+.kd-wbox--poll {
+  border-color: var(--kd-brand);
+  background: linear-gradient(180deg, var(--kd-brand-tint), #fff 60%);
+}
+.kd-wbox--poll .kd-panel-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.kd-poll__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--kd-brand);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+.kd-poll__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fff;
+  animation: kd-pulse 1.4s ease-in-out infinite;
+}
+.kd-wbox--poll .kd-poll__q {
+  display: grid;
+  font-size: 18px;
+}
+.kd-poll__ghost,
+.kd-poll__typed {
+  grid-area: 1 / 1;
+}
+.kd-poll__ghost {
+  visibility: hidden;
+}
+/* The ghost is invisible but still read by screen readers; the typed copy is hidden from them. */
+.kd-poll__caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: var(--kd-brand);
+  animation: kd-caret 0.9s steps(1) infinite;
+}
+@keyframes kd-caret {
+  50% {
+    opacity: 0;
+  }
+}
+.kd-poll__opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--kd-line-2);
+  border-radius: 12px;
+  background: #fff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--kd-ink);
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+}
+.kd-poll__opt:hover,
+.kd-poll__opt:focus-visible {
+  border-color: var(--kd-brand);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 8%);
+  transform: translateY(-1px);
+}
+.kd-poll__key {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--kd-brand-tint);
+  color: var(--kd-brand);
+  font-size: 14px;
+  font-weight: 800;
+}
+/* These move even when Windows "Animation effects" is off: they are small and pause on hover/focus. */
+@media (prefers-reduced-motion: reduce) {
+  .kd-wslide__track {
+    transition-duration: 0.5s !important;
+  }
+  .kd-poll__dot,
+  .kd-poll__caret {
+    animation-duration: 1.2s !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+
+/* Phone drawer: smaller follow icons */
+.kd-drawer__social a {
+  width: 36px;
+  height: 36px;
+}
+.kd-drawer__social svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Article byline: photo, writer and editor over the date line; Google + Share on the right */
+.kd-article .kd-byline {
+  align-items: center;
+  gap: 10px 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--kd-line);
+  border-bottom: 1px solid var(--kd-line);
+}
+.kd-byline__photo {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.kd-byline .kd-byline__text {
+  display: grid;
+  gap: 2px;
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.kd-byline .kd-byline__who {
+  font-size: 15px;
+  color: var(--kd-ink);
+}
+.kd-byline .kd-byline__who .kd-byline__name {
+  font-size: 15px;
+  font-weight: 700;
+}
+.kd-byline .kd-byline__who .kd-byline__label {
+  font-weight: 500;
+  color: var(--kd-ink-2);
+}
+.kd-byline__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.kd-gsource {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 4px 12px;
+  border: 1px solid var(--kd-line-2);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--kd-ink-2);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+}
+.kd-gsource svg {
+  color: #4285f4;
+  flex: none;
+}
+.kd-gsource:hover {
+  border-color: #4285f4;
+}
+@media (max-width: 599px) {
+  .kd-byline__actions {
+    box-sizing: border-box;
+    width: 100%;
+    padding-left: 56px;
+  }
+}
+@media (max-width: 599px) {
+  /* A wrapped line must not start with "|": on phones items are spaced instead */
+  .kd-byline .kd-byline__meta > span + span::before {
+    content: '';
+    margin: 0 12px 0 0;
+  }
+  .kd-byline .kd-byline__meta > span {
+    margin-right: 0;
+  }
+}
+/* The slider track is n cards wide; without this the grid column grows to fit it */
+.kd-wbox > * {
+  min-width: 0;
+}
+.kd-wbox--poll .kd-panel-title::before {
+  display: none;
+}

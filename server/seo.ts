@@ -216,10 +216,10 @@ export function buildSitemap(articles: PublicArticle[], categories = true, team 
   const now = new Date().toISOString();
   const urls: Array<{ loc: string; lastmod: string }> = [
     { loc: `${siteUrl()}/`, lastmod: articles[0]?.updatedAt ? day(articles[0].updatedAt) : now },
-    ...(categories ? CATEGORY_IDS : []).filter((c) => c !== 'trending').map((c) => ({ loc: `${siteUrl()}/category/${c}`, lastmod: now })),
+    ...(categories ? CATEGORY_IDS : []).filter((c) => c !== 'trending').map((c) => ({ loc: `${siteUrl()}/${c}`, lastmod: now })),
     // Only sub-category pages that have articles (empty ones would look thin to search engines).
     ...Object.entries(SUBCATEGORIES).flatMap(([c, subs]) =>
-      subs.filter((s) => categories && articles.some((a) => a.category === c && a.subcategory === s.id)).map((s) => ({ loc: `${siteUrl()}/category/${c}/${s.id}`, lastmod: now }))
+      subs.filter((s) => categories && articles.some((a) => a.category === c && a.subcategory === s.id)).map((s) => ({ loc: `${siteUrl()}/${c}/${s.id}`, lastmod: now }))
     ),
     ...['/live', '/epaper', '/archive', '/shorts', '/about', ...(team ? ['/team'] : []), '/contact', '/submit-news', ...Object.values(POLICY_PATHS)].map((p) => ({
       loc: `${siteUrl()}${p}`,

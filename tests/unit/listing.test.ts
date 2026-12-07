@@ -49,7 +49,7 @@ describe('cache refresh after an edit', () => {
 describe('sitemap sub-categories', () => {
   it('lists only state pages that have articles', () => {
     const xml = buildSitemap([art({ id: 'x', category: 'state', subcategory: 'bihar' })]);
-    expect(xml).toContain('/category/state/bihar<');
-    expect(xml).not.toContain('/category/state/up<');
+    expect(xml).toContain('/state/bihar<');
+    expect(xml).not.toContain('/state/up<');
   });
 });

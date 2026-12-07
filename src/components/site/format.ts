@@ -2,7 +2,7 @@ import type { NewsArticle } from '../../types/news';
 import { CATEGORY_LABELS } from '../../utils/head';
 
 export const articleHref = (a: Pick<NewsArticle, 'id'>) => `/article/${encodeURIComponent(a.id)}`;
-export const categoryHref = (id: string) => (id === 'all' ? '/' : `/category/${id}`);
+export const categoryHref = (id: string) => (id === 'all' ? '/' : `/${id}`);
 export const authorHref = (name: string) => `/author/${encodeURIComponent(name)}`;
 export const tagHref = (tag: string) => `/tag/${encodeURIComponent(tag.replace(/^#/, ''))}`;
 

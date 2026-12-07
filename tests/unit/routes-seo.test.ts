@@ -10,8 +10,8 @@ import { isArticlePubliclyVisible } from '../../src/utils/articleVisibility';
 describe('routes', () => {
   it.each([
     ['/', 'home'],
-    ['/category/sports', 'category'],
-    ['/category/unknown', 'not-found'],
+    ['/sports', 'category'],
+    ['/unknown', 'not-found'],
     ['/article/art_1', 'article'],
     ['/author/राहुल%20शर्मा', 'author'],
     ['/tag/चुनाव', 'tag'],
@@ -27,10 +27,10 @@ describe('routes', () => {
   });
 
   it('round-trips paths', () => {
-    for (const p of ['/', '/category/sports', '/article/art_1', '/live', '/epaper', '/about', '/privacy-policy', '/terms']) {
+    for (const p of ['/', '/sports', '/article/art_1', '/live', '/epaper', '/about', '/privacy-policy', '/terms']) {
       expect(buildPath(parseRoute(p))).toBe(p);
     }
-    expect(buildPath(parseRoute('/category/sports', '?page=3'))).toBe('/category/sports?page=3');
+    expect(buildPath(parseRoute('/sports', '?page=3'))).toBe('/sports?page=3');
     expect(buildPath(parseRoute('/author/A%20B'))).toBe('/author/A%20B');
   });
 
@@ -44,8 +44,10 @@ describe('routes', () => {
     ['/', '', '#epaper-2026-10-21', '/epaper'],
     ['/', '', '#live', '/live'],
     ['/', '', '#corrections', '/corrections-policy'],
-    ['/', '', '#category/sports', '/category/sports'],
+    ['/', '', '#category/sports', '/sports'],
     ['/live-feed', '', '', '/live'],
+    ['/category/sports', '?page=2', '', '/sports?page=2'],
+    ['/category/state/up', '', '', '/state/up'],
     ['/terms-of-service', '', '', '/terms'],
     ['/', '', '', null],
     ['/about', '', '', null],
@@ -102,7 +104,7 @@ describe('head tags', () => {
   });
 
   it('every page type gets a distinct title', () => {
-    const paths = ['/', '/category/sports', '/live', '/epaper', '/about', '/contact', '/privacy-policy', '/terms', '/archive', '/submit-news'];
+    const paths = ['/', '/sports', '/live', '/epaper', '/about', '/contact', '/privacy-policy', '/terms', '/archive', '/submit-news'];
     const titles = paths.map((p) => headFor(parseRoute(p)).title);
     expect(new Set(titles).size).toBe(paths.length);
   });
@@ -151,12 +153,12 @@ describe('content mapping and visibility', () => {
 import { parseRoute as parseR, buildPath as buildP } from '../../src/utils/routes';
 
 describe('sub-category routes', () => {
-  it('parses and builds /category/state/up, and rejects unknown subs', () => {
-    expect(parseR('/category/state/up', '?page=2')).toMatchObject({ page: 'category', value: 'state', sub: 'up', pageNumber: 2 });
-    expect(buildP({ page: 'category', value: 'state', sub: 'up', pageNumber: 2 })).toBe('/category/state/up?page=2');
-    expect(parseR('/category/state/goa', '').page).toBe('not-found');
-    expect(parseR('/category/state/west-bengal', '')).toMatchObject({ page: 'category', sub: 'west-bengal' });
-    expect(parseR('/category/sports/up', '').page).toBe('not-found');
+  it('parses and builds /state/up, and rejects unknown subs', () => {
+    expect(parseR('/state/up', '?page=2')).toMatchObject({ page: 'category', value: 'state', sub: 'up', pageNumber: 2 });
+    expect(buildP({ page: 'category', value: 'state', sub: 'up', pageNumber: 2 })).toBe('/state/up?page=2');
+    expect(parseR('/state/goa', '').page).toBe('not-found');
+    expect(parseR('/state/west-bengal', '')).toMatchObject({ page: 'category', sub: 'west-bengal' });
+    expect(parseR('/sports/up', '').page).toBe('not-found');
   });
 });
 
@@ -165,15 +167,15 @@ describe('Settings → SEO & feeds', () => {
   const art = (id: string): PublicArticle => toArticle({ name: `x/${id}`, fields: { title: { stringValue: id }, status: { stringValue: 'published' }, createdAt: { stringValue: new Date().toISOString() } } })!;
 
   it('changes nothing with default settings', () => {
-    const h = headFor(parseRoute('/category/sports'));
-    expect(applySeo(h, parseRoute('/category/sports'), th({}))).toEqual(h);
+    const h = headFor(parseRoute('/sports'));
+    expect(applySeo(h, parseRoute('/sports'), th({}))).toEqual(h);
   });
 
   it('applies homepage title, separator, share image, X handle, App ID and hide', () => {
     const o = th({ seoHomeTitle: ' Home T ', seoHomeDesc: 'Home D', seoSep: '-', seoShareImg: '/share.jpg', seoX: '@kd_news', seoFbApp: '123456', seoHide: true });
     const home = applySeo(headFor({ page: 'home' }), { page: 'home' }, o, '', 'https://ex.com');
     expect(home).toMatchObject({ title: 'Home T', description: 'Home D', image: 'https://ex.com/share.jpg', twitterSite: '@kd_news', fbAppId: '123456', robots: 'noindex, nofollow' });
-    const cat = applySeo(headFor(parseRoute('/category/sports')), parseRoute('/category/sports'), o);
+    const cat = applySeo(headFor(parseRoute('/sports')), parseRoute('/sports'), o);
     expect(cat.title.endsWith(' - खबरी दोस्त')).toBe(true);
     const html = renderHead(home);
     expect(html).toContain('<meta name="twitter:site" content="@kd_news" />');
@@ -193,8 +195,8 @@ describe('Settings → SEO & feeds', () => {
     const list = Array.from({ length: 60 }, (_, i) => art(`a${i}`));
     expect((buildRss(list, 20).match(/<item>/g) || []).length).toBe(20);
     expect(buildNewsSitemap(list, Date.now(), 'My Paper')).toContain('<news:name>My Paper</news:name>');
-    expect(buildSitemap(list, false)).not.toContain('/category/');
-    expect(buildSitemap(list)).toContain('/category/sports');
+    expect(buildSitemap(list, false)).not.toContain('/sports<');
+    expect(buildSitemap(list)).toContain('/sports<');
     // Hidden: pages stay crawlable so the noindex tag is seen; no sitemap is advertised.
     expect(buildRobots(true)).not.toMatch(/Disallow: \/\n/);
     expect(buildRobots(true)).not.toContain('Sitemap:');

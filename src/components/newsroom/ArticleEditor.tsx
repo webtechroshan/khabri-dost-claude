@@ -467,6 +467,9 @@ export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg
             <Field label="Author role (optional)" id="ed-role">
               <input id="ed-role" className="kd-input kd-input--hi" value={d.authorRole || ''} onChange={(e) => set('authorRole', e.target.value)} lang="hi" />
             </Field>
+            <Field label="Edited by (optional)" id="ed-editor" help="Shown as “Edited By: name” next to the writer.">
+              <input id="ed-editor" className="kd-input kd-input--hi" value={d.editorName || ''} onChange={(e) => set('editorName', e.target.value)} readOnly={!me.isEditor} maxLength={120} lang="hi" />
+            </Field>
             <Field label="Short author bio (optional, real information only)" id="ed-bio" span>
               <textarea id="ed-bio" className="kd-textarea kd-textarea--hi" value={d.authorBio || ''} onChange={(e) => set('authorBio', e.target.value)} rows={2} lang="hi" />
             </Field>

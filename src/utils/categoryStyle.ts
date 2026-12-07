@@ -21,7 +21,7 @@ export function categoryCss(colors: Record<string, string> | undefined): string 
   return Object.entries(colors || {})
     .filter(([id, c]) => /^[a-z0-9-]{1,40}$/.test(id) && readableCategoryColor(c))
     .map(([id, c]) => {
-      const href = `[href="/category/${id}"],[href^="/category/${id}/"]`;
+      const href = `[href="/${id}"],[href^="/${id}/"]`;
       return (
         `a.kd-kicker:is(${href}){color:${c}}` +
         `a.kd-badge-cat:is(${href}){background:${c}}` +
