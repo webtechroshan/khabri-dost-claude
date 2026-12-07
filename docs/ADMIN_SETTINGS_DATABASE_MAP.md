@@ -18,6 +18,12 @@ All site settings live in the Firestore document **`settings/portal_config`**. I
 | Legacy keys | Older versions | `displayOptions`, `typography`, `sharePlatforms`, `adSettings`, `mobileStickyBar` and others | — | No. Kept as they are; no screen writes them |
 | `apiConfig` | Nothing now | Older versions stored non-secret AI options here | — | Never |
 
+## Settings backups
+
+Collection **`settings_backups/{id}`** (admins only, never changed or deleted). Fields: `reason` (`before import`,
+`before restore`, `manual`), `parts` (copies of the chosen parts), `partNames`, `revisions`, `byUid`, `byName`, `at`
+(server time). Written by Settings › Backup & move; see `ADMIN_SETTINGS_EXPORT_IMPORT_SPEC.md`.
+
 ## Document size
 
 - Firestore allows up to 1 MiB per document. The rules also refuse more than 400 top-level keys.

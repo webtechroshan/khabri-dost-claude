@@ -28,6 +28,8 @@ Verified in `firestore.rules`, `src/utils/roles.ts` (these two lists must stay i
 | E-paper editions (only the `epaperSettings` part) | ✓ | ✓ | – | – | rules: an editor may change only `epaperSettings` and `revisions` |
 | Upload e-paper PDF (server route) | ✓ | ✓ | – | – | `requireRole('editor')` |
 | Clear public caches (`/api/content/changed`) | ✓ | ✓ | – | – | `requireRole('editor')` |
+| Settings › Backup & move: download, import, restore, read and create backups | ✓ | – | – | – | rules on `settings_backups` (`isAdmin()`, own uid, server time, known fields) + screen `<Denied>` |
+| Change or delete a settings backup | – | – | – | – | rules: `allow update, delete: if false` |
 | Read the activity log | ✓ | – | – | – | rules `isAdmin()` |
 | Write an activity entry | ✓ | ✓ | ✓ | – | rules: fixed fields, own uid, server time |
 | Edit or delete an activity entry | – | – | – | – | rules: `allow update, delete: if false` |

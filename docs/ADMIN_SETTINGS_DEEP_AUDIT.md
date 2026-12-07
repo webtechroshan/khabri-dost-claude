@@ -57,13 +57,15 @@ Testing was done only against the Firestore emulator. Production data was not re
 | RC7 | P2 | The activity log said “Saved site settings” but not what changed. | No diff was recorded. | **Fixed.** The log entry lists the changed settings, for example `themeOptions.annOn, headerFooter.logoUrl`. |
 | RC8 | P3 | The flow chart said 271 settings; the code has 287. | The chart was drawn by hand. | **Documented.** The inventory is now generated and tested. |
 | RC9 | P3 | An unused `handleUpdateSettings` wrote the whole document and ignored errors. | Leftover code. | **Removed.** |
+| RC10 | P2 | The shared settings Save sent all six parts every time, so changing one notice bumped every part's revision. Another admin editing any settings page then got a conflict that named all six parts. Found in the two-tab browser test. | The form always built the full patch. | **Fixed** (backup PR). Only parts that differ from what the page opened with are sent; a Save with no real change saves nothing. Browser test: a Notices save in one tab and a Social links save in another both succeed. |
+| RC11 | P2 | A restore after the first import of a part that had never been saved (for example a fresh site with no theme options yet) did nothing, so the import could not be undone. Found in the browser test before release. | The backup skipped parts that were not stored yet. | **Fixed** (backup PR). Such parts are backed up empty, so restoring returns them to the defaults. |
 
 ## Not done in this branch
 
 | ID | Item | Type |
 |---|---|---|
 | O1 | Field-by-field schema checks inside `firestore.rules`. Today the rules check role, size (< 400 top-level keys) and secret keys. Values are checked in the browser and clamped again by `themeOf()` when read. | Recommendation. It means listing every field in the rules, and any mistake there blocks saves on the live site. |
-| O2 | Old and new values in the activity log. The log has fixed fields (rules) and a 300-character target. | Recommendation. The settings backups from the export/import PR keep the old values. |
+| O2 | Old and new values in the activity log. The log has fixed fields (rules) and a 300-character target. | Partly covered: every import and restore keeps a backup of the old values (Settings › Backup & move). Ordinary saves log only the names of the changed settings. |
 | O3 | Settings search and per-field reset. | Recommendation (`ADMIN_SETTINGS_IMPLEMENTATION_PLAN.md`). |
 | O4 | Cache clearing across several server instances. Today the site runs one instance; each instance clears its own cache. | Open: only needed if the site is scaled out. |
 | O5 | Staff records keyed by user id instead of email. | Recommendation. Needs a migration plan (`ADMIN_SETTINGS_ROLE_PERMISSION_MATRIX.md`). |

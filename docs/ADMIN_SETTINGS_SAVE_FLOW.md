@@ -32,6 +32,7 @@ A **part** is a top-level key: `headerFooter`, `themeOptions`, `articleMetaSetti
 
 - **Unsaved changes.**
   - The Save bar lists the settings pages with unsaved changes. Changes on all 17 pages are kept until one Save.
+  - One Save sends only the parts that differ from what the page opened with. Saving the announcement text writes `themeOptions` alone, so it cannot clash with another admin changing the logo (`headerFooter`).
   - Moving to another newsroom screen asks first. Closing the tab triggers the browser's own warning.
   - Save is turned off while nothing has changed.
 - **Checks before saving.** Errors appear as a message and nothing is saved:
