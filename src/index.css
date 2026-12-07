@@ -5589,3 +5589,70 @@ html[data-kd-submit='off'] li:has(> a[href='/submit-news']) {
   content-visibility: auto;
   contain-intrinsic-size: auto 640px;
 }
+
+/* Newsroom: "Find a setting" box at the top of the side menu */
+.kd-nr__find {
+  position: relative;
+  margin: 0 4px 10px;
+}
+.kd-nr__find > svg {
+  position: absolute;
+  left: 10px;
+  top: 12px;
+  color: var(--kd-ink-3);
+  pointer-events: none;
+}
+.kd-nr__find .kd-input {
+  padding-left: 32px;
+  min-height: 40px;
+  font-size: 15px;
+}
+.kd-nr__find-list {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: #fff;
+  border: 1px solid var(--kd-line);
+  border-radius: 8px;
+  box-shadow: var(--kd-pop);
+  max-height: 60vh;
+  overflow-y: auto;
+}
+.kd-nr__find-list li {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.kd-nr__find-list li span {
+  font-size: 12px;
+  color: var(--kd-ink-3);
+}
+.kd-nr__find-list li[aria-selected="true"] {
+  background: var(--kd-brand-tint);
+}
+.kd-nr__find-list .kd-nr__find-none {
+  cursor: default;
+  color: var(--kd-ink-3);
+}
+/* The setting opened from "Find a setting" is marked for a moment */
+.kd-found {
+  outline: 3px solid var(--kd-focus);
+  outline-offset: 4px;
+  border-radius: 6px;
+  transition: outline-color 0.4s;
+}
+.kd-panel__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}

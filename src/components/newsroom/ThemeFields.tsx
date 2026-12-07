@@ -25,11 +25,22 @@ export const ThemeFields: React.FC<{ tab: ThemeTab; value: Raw; onChange: (patch
         const list = fields.filter((f) => f.group === g);
         const checks = list.filter((f) => f.type === 'bool');
         const inputs = list.filter((f) => f.type !== 'bool');
+        const changed = list.filter((f) => th[f.key] !== f.def);
+        const reset = () =>
+          window.confirm(`Put the ${changed.length} changed option${changed.length === 1 ? '' : 's'} in “${g}” back to the defaults?
+
+The change takes effect when you press Save settings.`) &&
+          onChange(Object.fromEntries(changed.map((f) => [f.key, f.def])));
         return (
           <section key={g} className="kd-panel kd-form kd-form--2" aria-labelledby={gid}>
-            <h2 id={gid} className="kd-span">
-              {g}
-            </h2>
+            <div className="kd-span kd-panel__head">
+              <h2 id={gid}>{g}</h2>
+              {changed.length > 0 && (
+                <button type="button" className="kd-btn kd-btn--ghost kd-btn--sm" onClick={reset} aria-label={`Reset ${g} to defaults`}>
+                  Reset to defaults
+                </button>
+              )}
+            </div>
             {inputs.map((f) => (
               <Input key={f.key} f={f} value={th[f.key] as string | number} onChange={(v) => onChange({ [f.key]: v })} />
             ))}

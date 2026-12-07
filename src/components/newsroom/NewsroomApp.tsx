@@ -14,6 +14,7 @@ import { Audience } from './Audience';
 import { LiveScreen, MediaScreen } from './Embedded';
 import { GoogleScreen, SpeedScreen } from './GoogleScreen';
 import { BackupScreen } from './BackupScreen';
+import { SettingsSearch, revealSetting } from './SettingsSearch';
 import { newsroomMenus, visibleMenus, activeOf, type Need } from './menu';
 import { ProfileScreen } from './ProfileScreen';
 import { TagsScreen } from './TagsScreen';
@@ -104,12 +105,13 @@ export const NewsroomApp: React.FC<Props> = ({ initialScreen, onClose, onSignOut
   };
 
   const go = useCallback((s: ScreenId, a?: string) => {
-    if (!mayLeave()) return;
+    if (!mayLeave()) return false;
     setScreen(s);
     setArg(a);
     setNavOpen(false);
     if (s === 'editor') setEditorKey((k) => k + 1);
     document.querySelector('.kd-nr__main')?.scrollTo({ top: 0 });
+    return true;
   }, []);
 
   const me = data.me;
@@ -190,6 +192,7 @@ export const NewsroomApp: React.FC<Props> = ({ initialScreen, onClose, onSignOut
         </header>
 
         <nav className={`kd-nr__side${navOpen ? ' kd-nr__side--open' : ''}`} aria-label="Newsroom" onScroll={() => setFly(null)}>
+          {me.isEditor && <SettingsSearch menus={menus} onOpen={(h) => go(h.to.screen as ScreenId, h.to.arg) && setTimeout(() => revealSetting(h), 150)} />}
           {menus.map((m) => {
             const single = m.items.length === 1;
             const open = active.menu === m.key;
