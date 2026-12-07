@@ -5513,3 +5513,30 @@ html[data-kd-submit='off'] li:has(> a[href='/submit-news']) {
     inset: 0 100% 0 -10px;
   }
 }
+
+/* Google → Speed check. */
+.kd-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.kd-speed--good {
+  color: #0a7d32;
+}
+.kd-speed--ni {
+  color: #a35200;
+}
+.kd-speed--poor {
+  color: #b91c1c;
+}
+.kd-stat.kd-speed--good strong,
+.kd-stat.kd-speed--ni strong,
+.kd-stat.kd-speed--poor strong {
+  color: inherit;
+}
+.kd-stat.kd-speed--good,
+.kd-stat.kd-speed--ni,
+.kd-stat.kd-speed--poor {
+  border-top-width: 4px;
+  border-top-color: currentColor;
+}

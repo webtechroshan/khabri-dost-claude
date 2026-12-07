@@ -5,7 +5,7 @@ import { PortalSettings } from '../types/news';
  * useGoogleServices: Production-grade client-side injector for Google Services
  * - Google Analytics 4 (GA4): Injects gtag.js with Measurement ID (G-XXXXXXXX)
  * - Google Tag Manager (GTM): Injects gtm.js with Container ID (GTM-XXXXXXX)
- * - Google Search Console (GSC): Injects meta[name="google-site-verification"]
+ * - Search Console and Bing verification: rendered by the server (server/seo.ts), not here
  * - Google AdSense: Injects adsbygoogle.js with Client ID (ca-pub-XXXXXXXX)
  *
  * Ensures zero duplicate tags, SPA route pageview tracking, and clean unmounting.
@@ -17,12 +17,10 @@ export function useGoogleServices(
   const googleConfig = portalSettings.googleServices;
   const gaId = googleConfig?.googleAnalyticsId?.trim() || '';
   const gtmId = googleConfig?.googleTagManagerId?.trim() || '';
-  const gscVerification = googleConfig?.searchConsoleVerification?.trim() || '';
   const adsenseId =
     googleConfig?.adsenseClientId?.trim() ||
     portalSettings.adSettings?.adsenseClientId?.trim() ||
     '';
-  const adsenseEnabled = googleConfig?.adsenseAutoAds !== false;
 
   // 1. Google Analytics 4 (GA4) Injection
   useEffect(() => {
@@ -54,7 +52,7 @@ export function useGoogleServices(
           window.dataLayer = window.dataLayer || [];
           function gtag(){dataLayer.push(arguments);}
           gtag('js', new Date());
-          gtag('config', '${gaId}', { send_page_view: true });
+          gtag('config', '${gaId}', { send_page_view: false });
         `;
         document.head.appendChild(initScript);
       }
@@ -104,37 +102,15 @@ export function useGoogleServices(
     }
   }, [gtmId]);
 
-  // 3. Google Search Console Verification Meta Tag
-  useEffect(() => {
-    const metaId = 'kd-gsc-verification-meta';
-    if (gscVerification) {
-      // Clean up token if user pasted full <meta ...> tag
-      let token = gscVerification;
-      const contentMatch = gscVerification.match(/content=["']([^"']+)["']/i);
-      if (contentMatch) {
-        token = contentMatch[1];
-      }
-
-      let meta = document.querySelector(`meta[name="google-site-verification"]`) as HTMLMetaElement | null;
-      if (!meta) {
-        meta = document.createElement('meta');
-        meta.name = 'google-site-verification';
-        meta.id = metaId;
-        document.head.appendChild(meta);
-      }
-      meta.content = token;
-    } else {
-      const existingMeta = document.getElementById(metaId);
-      if (existingMeta) existingMeta.remove();
-    }
-  }, [gscVerification]);
+  // 3. Search Console and Bing verification tags are rendered by the server (server/seo.ts), where crawlers read them.
 
   // 4. Google AdSense Script Injection
   useEffect(() => {
     const adsScriptId = 'kd-adsense-script';
     const isValidAdsense = /^ca-pub-[0-9]+$/i.test(adsenseId);
 
-    if (isValidAdsense && adsenseEnabled) {
+    // Loads whenever a publisher ID is set: ad slots need it, and Auto ads are switched on in the AdSense account itself.
+    if (isValidAdsense) {
       let adsScript = document.getElementById(adsScriptId) as HTMLScriptElement | null;
       if (!adsScript) {
         adsScript = document.createElement('script');
@@ -150,5 +126,5 @@ export function useGoogleServices(
       const existingAds = document.getElementById(adsScriptId);
       if (existingAds) existingAds.remove();
     }
-  }, [adsenseId, adsenseEnabled]);
+  }, [adsenseId]);
 }

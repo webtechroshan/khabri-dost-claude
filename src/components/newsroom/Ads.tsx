@@ -26,18 +26,12 @@ const SLOTS: Array<{ key: SlotKey; name: string; where: string; size: string; ph
 export const Ads: React.FC = () => {
   const { settings, saveSettings, me, notify } = useNewsroom();
   const [cfg, setCfg] = useState<SidebarAdsConfig>(() => ({ ...(settings.sidebarAdsConfig as SidebarAdsConfig) }));
-  const [client, setClient] = useState(settings.googleServices?.adsenseClientId || '');
   const [saving, setSaving] = useState(false);
   if (!me.isAdmin) return <Denied what="managing advertisements" />;
 
   const setSlot = (k: SlotKey, patch: Partial<SidebarAdSlotConfig>) => setCfg((c) => ({ ...c, [k]: { ...(c[k] as SidebarAdSlotConfig), ...patch } }));
-  const clientOk = !client || /^ca-pub-\d{10,20}$/.test(client.trim());
 
   const save = async () => {
-    if (!clientOk) {
-      notify('The AdSense publisher ID looks wrong (ca-pub- followed by digits).', 'error');
-      return;
-    }
     const urls = SLOTS.flatMap((s) => [cfg[s.key]?.bannerUrl, cfg[s.key]?.bannerUrlMobile, cfg[s.key]?.bannerLink]).filter(Boolean) as string[];
     if (urls.some((u) => !/^(https:\/\/|\/)/.test(u.trim()))) {
       notify('Ad images and links must start with https:// (or / for files on this site).', 'error');
@@ -47,7 +41,6 @@ export const Ads: React.FC = () => {
     try {
       await saveSettings({
         sidebarAdsConfig: cfg,
-        googleServices: { ...(settings.googleServices as any), adsenseClientId: client.trim() },
       });
       notify('Advertisements saved.');
     } catch {
@@ -60,16 +53,7 @@ export const Ads: React.FC = () => {
   return (
     <div className="kd-nr__page">
       <PageHead title="Advertisements" sub="Every slot reserves its space and is labelled “विज्ञापन”. Empty or unconfigured slots are not shown." />
-      <section className="kd-panel kd-form">
-        <h2>Google AdSense</h2>
-        <Field label="Publisher ID" id="ad-client" help="From your AdSense account, e.g. ca-pub-1234567890123456. Leave empty if you do not use AdSense." error={clientOk ? undefined : 'Format: ca-pub- followed by 10–20 digits.'}>
-          <input id="ad-client" className="kd-input" value={client} onChange={(e) => setClient(e.target.value)} placeholder="ca-pub-…" />
-        </Field>
-        <p className="kd-help">
-          Remember to publish your ads.txt line with your ad provider. Custom 350px-wide creatives are a direct-sale size, not a Google standard size —
-          use them only as direct ads.
-        </p>
-      </section>
+      <p className="kd-help">The AdSense publisher ID and ads.txt are set under Google → Services. A slot shows AdSense when its code is AdSense; otherwise your own banner.</p>
 
       {SLOTS.map((s) => {
         const slot = (cfg[s.key] || {}) as SidebarAdSlotConfig;

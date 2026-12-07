@@ -337,6 +337,8 @@ export function useNewsPortalData({ user, isAdmin, isStaff, isEditor = false, cu
       localStorage.setItem('kd_portal_settings', JSON.stringify(updated));
     } catch {}
     await savePortalSettings(updated);
+    // The server caches settings for page heads, robots.txt and ads.txt; refresh them now.
+    publicContentChanged();
   };
 
   const handleUpdateSettings = (newSettings: Partial<PortalSettings>) => {

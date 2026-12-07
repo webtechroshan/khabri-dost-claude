@@ -115,8 +115,8 @@ const contactSubject = `परीक्षण संपर्क ${stamp}`;
 for (const width of [1366, 390]) {
   const { p, errors } = await open('admin@example.test', width);
   await p.waitForSelector('.kd-nr', { timeout: 15000 });
-  const screens = ['Dashboard', 'News', 'News › Add news', 'News › Tags', 'Live coverage', 'Inbox', 'Inbox › Contact messages', 'Media', 'Media › E-paper', 'Appearance', 'Appearance › Daily widgets', 'Advertisements', 'SEO', 'Users', 'Users › Audience', 'Users › Profile', 'Users › Activity log', 'Settings'];
-  expect((await nav(p)).join() === 'Dashboard,News,Live coverage,Media,Inbox,Appearance,Advertisements,SEO,Users,Settings', `admin@${width}: WordPress-style menus (${await nav(p)})`);
+  const screens = ['Dashboard', 'News', 'News › Add news', 'News › Tags', 'Live coverage', 'Inbox', 'Inbox › Contact messages', 'Media', 'Media › E-paper', 'Appearance', 'Appearance › Daily widgets', 'Advertisements', 'SEO', 'Google', 'Google › Speed check', 'Users', 'Users › Audience', 'Users › Profile', 'Users › Activity log', 'Settings'];
+  expect((await nav(p)).join() === 'Dashboard,News,Live coverage,Media,Inbox,Appearance,Advertisements,SEO,Google,Users,Settings', `admin@${width}: WordPress-style menus (${await nav(p)})`);
   if (width === 1366) {
     // A closed menu shows its pages beside it on hover; the open one lists them under it.
     await p.hover('.kd-nr__navbtn:has-text("Appearance")');
@@ -240,6 +240,21 @@ for (const width of [1366, 390]) {
     await go(p, 'Advertisements');
     await p.click('button:has-text("Save advertisements")');
     expect(await noticeMatches(p, /saved/), 'admin: save advertisements');
+    // Google → Services: ads.txt and the Search Console tag come from the server right after saving.
+    await go(p, 'Google');
+    await p.fill('#g-ads', 'ca-pub-1234567890123456');
+    await p.fill('#g-gsc', '<meta name="google-site-verification" content="TestCode_12345" />');
+    await p.click('button:has-text("Save Google services")');
+    expect(await noticeMatches(p, /saved/), 'admin: save Google services');
+    await p.waitForTimeout(1500);
+    const adsTxt = await (await fetch(BASE + '/ads.txt')).text();
+    expect(adsTxt.startsWith('google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0'), `ads.txt from the publisher ID (${adsTxt.slice(0, 80)})`);
+    const homeHtml = await (await fetch(BASE + '/')).text();
+    expect(homeHtml.includes('<meta name="google-site-verification" content="TestCode_12345" />'), 'Search Console tag in the server HTML');
+    await p.fill('#g-ads', '');
+    await p.fill('#g-gsc', '');
+    await p.click('button:has-text("Save Google services")');
+    expect(await noticeMatches(p, /saved/), 'admin: clear Google services');
     await go(p, 'Users');
     const who = `new${Date.now() % 100000}@example.test`;
     await p.fill('#u-email', who);

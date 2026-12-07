@@ -5,7 +5,7 @@ import { SUBCATEGORIES } from '../src/utils/subcategories';
  */
 import type { Express, Request, Response } from 'express';
 import { parseRoute, legacyRedirect, buildPath, POLICY_PATHS, CATEGORY_IDS, type Route } from '../src/utils/routes';
-import { headFor as sharedHeadFor, applySeo, SITE_NAME, SITE_NAME_EN, CATEGORY_LABELS, DEFAULT_DESCRIPTION, clip, type HeadData } from '../src/utils/head';
+import { headFor as sharedHeadFor, applySeo, verifyToken, SITE_NAME, SITE_NAME_EN, CATEGORY_LABELS, DEFAULT_DESCRIPTION, clip, type HeadData } from '../src/utils/head';
 import { siteUrl } from './config';
 import { listPublishedArticles, getPublishedArticle, listLiveBlogs, listAuthors, getPublicSettings, type PublicArticle, type PublicLiveBlog, type PublicAuthor } from './content';
 import { organizationPolicyLinks } from '../src/utils/policies';
@@ -50,6 +50,8 @@ export function renderHead(h: HeadData): string {
     `<meta name="twitter:card" content="${h.image ? 'summary_large_image' : 'summary'}" />`,
     h.twitterSite ? `<meta name="twitter:site" content="${escapeHtml(h.twitterSite)}" />` : '',
     h.fbAppId ? `<meta property="fb:app_id" content="${escapeHtml(h.fbAppId)}" />` : '',
+    h.googleVerify ? `<meta name="google-site-verification" content="${escapeHtml(h.googleVerify)}" />` : '',
+    h.bingVerify ? `<meta name="msvalidate.01" content="${escapeHtml(h.bingVerify)}" />` : '',
     ...h.structured.map(jsonLd),
   ];
   return tags.filter(Boolean).join('\n    ');
@@ -144,6 +146,8 @@ export async function resolvePage(pathname: string, search: string): Promise<Pag
     if (!any) head = { ...head, robots: 'noindex, follow' };
   }
   if (route.page === 'team') head = { ...head, description: `${SITE_NAME} की संपादकीय टीम: रिपोर्टर और संपादक।` };
+  const g = settings?.googleServices || {};
+  head = { ...head, googleVerify: verifyToken(g.searchConsoleVerification), bingVerify: verifyToken(g.bingVerification) };
   return { ...page, head: applySeo(head, route, th, String(settings?.headerFooter?.logoUrl || ''), siteUrl()) };
 }
 
@@ -274,6 +278,18 @@ export const buildRobots = (hide = false) =>
     : `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /login\nDisallow: /search\nDisallow: /api/\n\n` +
   `Sitemap: ${siteUrl()}/sitemap.xml\nSitemap: ${siteUrl()}/news-sitemap.xml\n`;
 
+/** ads.txt: the Google line from the AdSense publisher ID, then any lines the owner adds for other ad networks. */
+export function buildAdsTxt(publisherId = '', extra = ''): string {
+  const lines: string[] = [];
+  const pub = publisherId.trim().match(/^ca-(pub-\d{10,20})$/)?.[1];
+  if (pub) lines.push(`google.com, ${pub}, DIRECT, f08c47fec0942fa0`);
+  for (const raw of extra.split(/\r?\n/)) {
+    const l = raw.trim();
+    if (l && l.length <= 200 && /^[\x20-\x7e]+$/.test(l) && !lines.includes(l)) lines.push(l);
+  }
+  return lines.length ? `${lines.slice(0, 100).join('\n')}\n` : '';
+}
+
 export function registerSeoRoutes(app: Express) {
   const xml = (res: Response, body: string, maxAge: number) => {
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
@@ -289,5 +305,12 @@ export function registerSeoRoutes(app: Express) {
   app.get('/robots.txt', async (_req: Request, res: Response) => {
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
     res.send(buildRobots((await theme()).seoHide === true));
+  });
+  app.get('/ads.txt', async (_req: Request, res: Response) => {
+    const g = ((await getPublicSettings()) || {}).googleServices || {};
+    const body = buildAdsTxt(String(g.adsenseClientId || ''), String(g.adsTxtExtra || ''));
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.status(body ? 200 : 404).send(body || 'No ads.txt lines are set (Newsroom → Google → Services).\n');
   });
 }

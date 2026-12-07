@@ -44,6 +44,7 @@ export const toHeadArticle = (a: NewsArticle): HeadArticle => ({
   seoDescription: a.seoDescription || '',
   createdAt: a.publishedAt || a.createdAt,
   updatedAt: a.updatedAt || a.publishedAt || a.createdAt,
+  videoUrl: a.videoUrl || '',
 });
 
 /**

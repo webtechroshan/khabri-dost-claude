@@ -39,7 +39,7 @@ export const THEME_FIELDS: ThemeField[] = [
   b('notices', 'Cookie notice', 'cookieOn', 'Show a cookie notice until the reader accepts', false),
   t('notices', 'Cookie notice', 'cookieText', 'Text', 'यह साइट कुकीज़ का इस्तेमाल करती है, ताकि साइट ठीक चले और विज्ञापन दिखाए जा सकें।', 200),
   s('notices', 'Cookie notice', 'cookiePos', 'Position', 'bottom', [['bottom', 'Full-width bar at the bottom'], ['left', 'Small box, bottom left']], 'Links to Policy pages → Cookie policy when that page has text.'),
-  b('notices', 'Maintenance mode', 'maintOn', 'Readers see a “back soon” page; signed-in staff see the site as normal', false, 'Readers see it at once. Within 10 minutes Google is also told the site is down for a short while (status 503), so rankings are kept.'),
+  b('notices', 'Maintenance mode', 'maintOn', 'Readers see a “back soon” page; signed-in staff see the site as normal', false, 'Readers see it at once, and Google is told the site is down for a short while (status 503), so rankings are kept.'),
   t('notices', 'Maintenance mode', 'maintText', 'Message', 'साइट पर काम चल रहा है। हम जल्द लौटेंगे।', 300),
   // SEO and feeds (applied in src/utils/head.ts applySeo and server/seo.ts)
   t('seo', 'Search and sharing', 'seoHomeTitle', 'Homepage title', '', 70, 'What Google shows for the homepage. Empty: the site name and tagline.'),

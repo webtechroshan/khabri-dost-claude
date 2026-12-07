@@ -921,6 +921,8 @@ export interface GoogleServicesConfig {
   googleTagManagerId: string; // e.g. GTM-XXXXXXX
   adsenseClientId: string; // e.g. ca-pub-XXXXXXXXXXXXXXXX
   adsenseAutoAds: boolean;
+  bingVerification?: string; // Bing Webmaster Tools msvalidate.01 code
+  adsTxtExtra?: string; // extra ads.txt lines for other ad networks
   adsenseStatus?: 'active' | 'pending' | 'disabled';
 }
 

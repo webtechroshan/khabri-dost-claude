@@ -1,14 +1,10 @@
-import React, { useMemo, useState } from 'react';
-import { useNewsroom, PageHead, Field } from './context';
+import React, { useMemo } from 'react';
+import { useNewsroom, PageHead } from './context';
 import type { ScreenId } from './NewsroomApp';
 
 /** Search: integration IDs (admins), feed links, and articles that need SEO attention. */
 export const SeoScreen: React.FC<{ go: (s: ScreenId, arg?: string) => void }> = ({ go }) => {
-  const { articles, settings, saveSettings, me, notify } = useNewsroom();
-  const g = settings.googleServices || ({} as any);
-  const [ga, setGa] = useState(g.googleAnalyticsId || '');
-  const [gsc, setGsc] = useState(g.searchConsoleVerification || '');
-  const [saving, setSaving] = useState(false);
+  const { articles, me } = useNewsroom();
 
   const issues = useMemo(
     () =>
@@ -30,19 +26,6 @@ export const SeoScreen: React.FC<{ go: (s: ScreenId, arg?: string) => void }> = 
     [articles]
   );
 
-  const save = async () => {
-    if (ga && !/^G-[A-Z0-9]{4,20}$/.test(ga.trim())) return notify('Analytics ID should look like G-XXXXXXX.', 'error');
-    setSaving(true);
-    try {
-      await saveSettings({ googleServices: { ...g, googleAnalyticsId: ga.trim(), searchConsoleVerification: gsc.trim() } });
-      notify('Saved.');
-    } catch {
-      notify('Could not save.', 'error');
-    } finally {
-      setSaving(false);
-    }
-  };
-
   return (
     <div className="kd-nr__page">
       <PageHead title="SEO & sitemaps" sub="Search engines read these automatically; submit the sitemaps once in Google Search Console." />
@@ -62,20 +45,13 @@ export const SeoScreen: React.FC<{ go: (s: ScreenId, arg?: string) => void }> = 
         </p>
       </section>
       {me.isAdmin && (
-        <section className="kd-panel kd-form kd-form--2">
-          <h2 className="kd-span">Google</h2>
-          <Field label="Google Analytics measurement ID" id="seo-ga" help="Optional, e.g. G-ABC123XYZ.">
-            <input id="seo-ga" className="kd-input" value={ga} onChange={(e) => setGa(e.target.value)} />
-          </Field>
-          <Field label="Search Console verification code" id="seo-gsc" help="The content value of the google-site-verification meta tag.">
-            <input id="seo-gsc" className="kd-input" value={gsc} onChange={(e) => setGsc(e.target.value)} />
-          </Field>
-          <div className="kd-span">
-            <button type="button" className="kd-btn kd-btn--primary" onClick={save} disabled={saving}>
-              {saving ? 'Saving…' : 'Save'}
-            </button>
-          </div>
-        </section>
+        <p className="kd-help">
+          Analytics, Search Console, Bing and AdSense codes are under{' '}
+          <button type="button" className="kd-link" onClick={() => go('google')}>
+            Google → Services
+          </button>
+          .
+        </p>
       )}
       <section className="kd-panel">
         <h2>Published articles that need attention ({issues.length})</h2>

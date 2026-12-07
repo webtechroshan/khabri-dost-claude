@@ -47,6 +47,12 @@ export function newsroomMenus(review = 0, inbox = 0): Menu[] {
     { key: 'ads', label: 'Advertisements', need: 'admin', items: [{ label: 'Ad slots', screen: 'ads', need: 'admin' }, sec('adsx')] },
     { key: 'seo', label: 'SEO', items: [{ label: 'SEO check & sitemaps', screen: 'seo' }, sec('seo', 'SEO & feeds settings')] },
     {
+      key: 'google',
+      label: 'Google',
+      need: 'admin',
+      items: [{ label: 'Services', screen: 'google' }, { label: 'Speed check', screen: 'speed' }],
+    },
+    {
       key: 'users',
       label: 'Users',
       items: [

@@ -19,6 +19,7 @@ export interface HeadArticle {
   seoDescription: string;
   createdAt: string;
   updatedAt: string;
+  videoUrl?: string;
 }
 
 export const SITE_NAME = 'खबरी दोस्त';
@@ -87,6 +88,9 @@ export interface HeadData {
   /** @handle for twitter:site (Settings → SEO & feeds). */
   twitterSite?: string;
   fbAppId?: string;
+  /** Site ownership codes (Google → Services), rendered by the server so crawlers see them without JavaScript. */
+  googleVerify?: string;
+  bingVerify?: string;
   structured: unknown[];
 }
 
@@ -95,6 +99,32 @@ export interface HeadData {
  * description, title separator, fallback share image, X handle, Facebook App ID, hide from Google.
  * `th` is the resolved theme (themeOf); values are checked here because they are typed by staff.
  */
+/** A verification code typed by staff: the content value, or the whole <meta> tag pasted in. '' when it does not look like one. */
+export const verifyToken = (raw?: string) => {
+  const v = (raw || '').trim();
+  const t = (v.match(/content=["']([^"']+)["']/i)?.[1] || v).trim();
+  return /^[\w.=-]{8,100}$/.test(t) ? t : '';
+};
+
+/** VideoObject for a story with a YouTube link or an MP4/WebM file, so Google can show it as a video result. */
+export function videoFor(a: HeadArticle, image: string, absolute: (p: string) => string): { video?: Record<string, unknown> } {
+  const url = (a.videoUrl || '').trim();
+  const yt = url.match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/)([\w-]{11})/)?.[1];
+  const file = !yt && /^(https:\/\/|\/(?!\/))\S+\.(mp4|webm)(\?\S*)?$/i.test(url) ? absolute(url) : '';
+  const thumb = yt ? `https://i.ytimg.com/vi/${yt}/hqdefault.jpg` : image;
+  if ((!yt && !file) || !thumb || !a.createdAt) return {};
+  return {
+    video: {
+      '@type': 'VideoObject',
+      name: a.title,
+      description: a.seoDescription || a.summary || a.title,
+      thumbnailUrl: [thumb],
+      uploadDate: a.createdAt,
+      ...(yt ? { embedUrl: `https://www.youtube.com/embed/${yt}` } : { contentUrl: file }),
+    },
+  };
+}
+
 export function applySeo(h: HeadData, route: Route, th: Record<string, unknown>, logoUrl = '', siteBase = DEFAULT_SITE_URL): HeadData {
   const out = { ...h };
   const txt = (k: string) => (typeof th[k] === 'string' ? (th[k] as string).trim() : '');
@@ -209,6 +239,7 @@ export function headFor(route: Route, article?: HeadArticle | null, siteBase = D
               ? { author: [{ '@type': 'Person', name: article.authorName, url: absolute(authorPath!) }] }
               : {}),
             publisher: organization(),
+            ...videoFor(article, image || '', absolute),
           },
           breadcrumb([
             { name: SITE_NAME, path: '/' },
