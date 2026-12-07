@@ -1032,6 +1032,8 @@ export interface PortalSettings {
     cardStyle: 'compact' | 'standard';
   };
   articleMetaSettings?: ArticleMetaSettings;
+  /** Revision of each settings part (see src/utils/settingsSave.ts); guards against stale saves. */
+  revisions?: Record<string, number>;
   /** Settings → theme tabs; resolved with themeOf() in src/utils/themeOptions.ts. */
   themeOptions?: Record<string, unknown>;
   sidebarWidgets?: ArticleSidebarWidgets;

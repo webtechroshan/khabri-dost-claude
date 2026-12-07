@@ -22,6 +22,7 @@ import { articleAction } from '../../utils/activity';
 import { ROLE_LABELS } from '../../utils/roles';
 import { configureUploads } from '../../utils/imageUpload';
 import { themeOf } from '../../utils/themeOptions';
+import { changedPaths, summarize } from '../../utils/settingsSave';
 
 export type ScreenId = 'dashboard' | 'news' | 'editor' | 'live' | 'media' | 'inbox' | 'ads' | 'audience' | 'seo' | 'users' | 'settings' | 'widgets' | 'profile' | 'tags' | 'activity' | 'google' | 'speed';
 
@@ -96,7 +97,7 @@ export const NewsroomApp: React.FC<Props> = ({ initialScreen, onClose, onSignOut
   /** True when it is fine to leave the current screen (asks if the editor has unsaved changes). */
   const mayLeave = () => {
     if (!unsaved.current) return true;
-    if (!window.confirm('You have unsaved changes in the article. Leave without saving?')) return false;
+    if (!window.confirm('You have unsaved changes on this page. Leave without saving?')) return false;
     unsaved.current = false;
     return true;
   };
@@ -150,9 +151,11 @@ export const NewsroomApp: React.FC<Props> = ({ initialScreen, onClose, onSignOut
       if (u.status) logActivity(u.status === 'active' ? 'staff_activated' : 'staff_suspended', by, staffName(u.id));
     },
     deleteStaff: (id) => (logActivity('staff_removed', by, staffName(id)), data.deleteStaff(id)),
-    saveSettings: async (patch) => {
-      await data.saveSettings(patch);
-      logActivity('sidebarAdsConfig' in patch ? 'ads_saved' : 'settings_saved', by);
+    saveSettings: async (patch, base) => {
+      const changed = changedPaths(data.settings as Record<string, any>, patch as Record<string, any>);
+      const revisions = await data.saveSettings(patch, base);
+      logActivity('sidebarAdsConfig' in patch ? 'ads_saved' : 'settings_saved', by, summarize(changed));
+      return revisions;
     },
     addMedia: (m) => (data.addMedia(m), logActivity('media_uploaded', by, m.title || m.url)),
     deleteMedia: (id) => (logActivity('media_removed', by, data.media.find((m) => m.id === id)?.title || id), data.deleteMedia(id)),

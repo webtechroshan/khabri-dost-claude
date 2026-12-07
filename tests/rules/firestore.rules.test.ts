@@ -178,6 +178,16 @@ describe('settings, submissions, inquiries, subscribers', () => {
     await assertSucceeds(setDoc(doc(ADMIN(), 'settings', 'portal_config'), { siteName: 'x' }));
     await assertFails(setDoc(doc(ADMIN(), 'settings', 'portal_config'), { geminiApiKey: 'AIza' }));
   });
+  it('editors may change only the e-paper part of the settings', async () => {
+    await assertSucceeds(setDoc(doc(ADMIN(), 'settings', 'portal_config'), { themeOptions: { annOn: false }, revisions: { themeOptions: 1 } }));
+    const ed = doc(EDITOR(), 'settings', 'portal_config');
+    await assertSucceeds(setDoc(ed, { epaperSettings: { editionsList: [] }, revisions: { themeOptions: 1, epaperSettings: 1 } }, { merge: true }));
+    await assertFails(setDoc(ed, { themeOptions: { annOn: true } }, { merge: true }));
+    await assertFails(setDoc(ed, { epaperSettings: {}, googleServices: { adsenseClientId: 'ca-pub-1234567890' } }, { merge: true }));
+    await assertFails(setDoc(doc(REPORTER(), 'settings', 'portal_config'), { epaperSettings: {} }, { merge: true }));
+    // Editors cannot create the document or touch other settings documents.
+    await assertFails(setDoc(doc(EDITOR(), 'settings', 'other'), { epaperSettings: {} }));
+  });
   it('anyone sends a valid news tip; only editors read them', async () => {
     const tip = {
       id: 'NEWS-2026-123456', title: 'सड़क पर गड्ढे', category: 'state', location: 'जालंधर', incidentDate: '2026-11-05',

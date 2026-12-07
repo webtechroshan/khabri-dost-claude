@@ -13,6 +13,7 @@ import {
   onSnapshot,
   increment,
   serverTimestamp,
+  runTransaction,
   type Timestamp,
 } from 'firebase/firestore';
 import { db, auth, handleFirestoreError, OperationType } from '../firebase';
@@ -29,6 +30,7 @@ import {
   AuthorProfile,
 } from '../types/news';
 import { staffDocId } from '../utils/roles';
+import { nextRevisions, patchKeys, type Revisions } from '../utils/settingsSave';
 import { mergeNewest } from '../utils/articleVisibility';
 import {
   DEFAULT_PORTAL_SETTINGS,
@@ -318,37 +320,23 @@ export function subscribeToPortalSettings(
   );
 }
 
-export async function savePortalSettings(settings: PortalSettings): Promise<void> {
-  // Always update local cache first for instant feedback
-  try {
-    localStorage.setItem('kd_portal_settings', JSON.stringify(settings));
-  } catch {}
-
-  try {
-    // Sanitize settings: NEVER write raw API keys to the publicly readable Firestore document
-    const { apiConfig, ...publicSettings } = settings;
-    const safeApiConfig = apiConfig
-      ? {
-          activeAiProvider: apiConfig.activeAiProvider || 'gemini',
-          googleTrendsRegion: apiConfig.googleTrendsRegion || 'IN',
-          googleTrendsLanguage: apiConfig.googleTrendsLanguage || 'hi',
-          googleTrendsAutoRefresh: apiConfig.googleTrendsAutoRefresh ?? true,
-          googleTrendsRefreshIntervalMinutes: apiConfig.googleTrendsRefreshIntervalMinutes || 15,
-          // Raw secret keys (geminiApiKey, openaiApiKey, anthropicApiKey) are excluded from public Firestore
-        }
-      : undefined;
-
-    const sanitizedSettings = {
-      ...publicSettings,
-      ...(safeApiConfig ? { apiConfig: safeApiConfig } : {}),
-    };
-
-    const docRef = doc(db, SETTINGS_COLLECTION, 'portal_config');
-    await setDoc(docRef, sanitizedSettings, { merge: true });
-  } catch (error) {
-    console.warn('Could not save settings to Firestore:', error);
-    handleFirestoreError(error, OperationType.UPDATE, `${SETTINGS_COLLECTION}/portal_config`);
-  }
+/**
+ * Save some parts of the settings (each part replaces the stored one; other parts are untouched).
+ * `base` = the revisions the screen opened with: if someone saved one of these parts since, nothing is
+ * written and SettingsConflict is thrown. Resolves to the new revisions.
+ */
+export async function patchPortalSettings(patch: Record<string, unknown>, base?: Revisions): Promise<Revisions> {
+  const keys = patchKeys(patch);
+  if (!keys.length) return {};
+  const ref = doc(db, SETTINGS_COLLECTION, 'portal_config');
+  return runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    const revisions = nextRevisions(snap.data()?.revisions, keys, base);
+    const data: Record<string, unknown> = { revisions };
+    for (const k of keys) data[k] = patch[k];
+    tx.set(ref, data, { mergeFields: [...keys, 'revisions'] });
+    return revisions;
+  });
 }
 
 /**

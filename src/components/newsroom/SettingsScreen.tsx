@@ -1,6 +1,6 @@
 import { DEFAULT_HEADER_FOOTER_SETTINGS } from '../../data/portalDefaults';
 import React, { useState } from 'react';
-import { useNewsroom, PageHead, Field, Denied } from './context';
+import { useNewsroom, PageHead, Field, Denied, useSettingsSave, ConflictNote, reloadable } from './context';
 import { ImageField } from './ImageField';
 import { ThemeFields, HomeBlocksEditor } from './ThemeFields';
 import type { ThemeTab } from '../../utils/themeOptions';
@@ -11,6 +11,7 @@ import type { ArticleMetaSettings, HeaderFooterSettings, PortalPopupConfig, Port
 import { DEFAULT_ARTICLE_META_SETTINGS, DEFAULT_POPUP_CONFIG } from '../../data/portalDefaults';
 import { POPUP_KICKERS } from '../../utils/readerTools';
 import { TRENDING_STYLES, trendingSettings } from '../../utils/homeSections';
+import { linkOk } from '../../utils/settingsSave';
 
 type Section = 'branding' | 'notices' | 'seo' | 'media' | 'adsx' | 'readers' | 'header' | 'navigation' | 'homepage' | 'sidebar' | 'listings' | 'design' | 'article' | 'footer' | 'contact' | 'social' | 'policies' | 'epaper';
 /** Settings pages, listed under Settings in the newsroom menu (like WordPress → Settings → General, Reading…). */
@@ -73,8 +74,8 @@ export const topicList = (text: string) =>
   Array.from(new Set(text.split(/[,،\n]/).map((t) => t.trim().replace(/^#+/, '').slice(0, 40)).filter(Boolean))).slice(0, 12);
 
 /** Site settings that actually change the public site. */
-export const SettingsScreen: React.FC<{ initialSection?: string }> = ({ initialSection }) => {
-  const { settings, saveSettings, me, notify } = useNewsroom();
+const SettingsForm: React.FC<{ initialSection?: string; reload: () => void }> = ({ initialSection, reload }) => {
+  const { settings, me, notify } = useNewsroom();
   // The menu picks the page; edits on every page stay until one Save.
   const current = SETTINGS_SECTIONS.find((s) => s.id === initialSection) || SETTINGS_SECTIONS[0];
   const section = current.id;
@@ -82,19 +83,23 @@ export const SettingsScreen: React.FC<{ initialSection?: string }> = ({ initialS
   const [topics, setTopics] = useState(() => (settings.trendingTopics || []).join(', '));
   const [trend, setTrend] = useState<Partial<TrendingSectionConfig>>(() => ({ ...settings.trendingConfig }));
   const [popup, setPopup] = useState<PortalPopupConfig>(() => ({ ...DEFAULT_POPUP_CONFIG, ...settings.popupConfig }));
-  const pop = (patch: Partial<PortalPopupConfig>) => (setPopup((p) => ({ ...p, ...patch })), setDirty(true));
+  const pop = (patch: Partial<PortalPopupConfig>) => (setPopup((p) => ({ ...p, ...patch })), touch());
   const [meta, setMeta] = useState<ArticleMetaSettings>(() => ({ ...DEFAULT_ARTICLE_META_SETTINGS, ...settings.articleMetaSettings, platforms: { ...DEFAULT_ARTICLE_META_SETTINGS.platforms, ...settings.articleMetaSettings?.platforms } }));
-  const mt = (patch: Partial<ArticleMetaSettings>) => (setMeta((m) => ({ ...m, ...patch })), setDirty(true));
+  const mt = (patch: Partial<ArticleMetaSettings>) => (setMeta((m) => ({ ...m, ...patch })), touch());
   const [theme, setTheme] = useState<Record<string, unknown>>(() => ({ ...(settings.themeOptions || {}) }));
-  const tp = (patch: Record<string, unknown>) => (setTheme((t) => ({ ...t, ...patch })), setDirty(true));
+  const tp = (patch: Record<string, unknown>) => (setTheme((t) => ({ ...t, ...patch })), touch());
   const [policy, setPolicy] = useState('editorialEthics');
   const [saving, setSaving] = useState(false);
-  const [dirty, setDirty] = useState(false);
+  /** Settings pages with unsaved changes (edits on every page stay until one Save). */
+  const [dirtyIn, setDirtyIn] = useState<string[]>([]);
+  const dirty = dirtyIn.length > 0;
+  const touch = () => setDirtyIn((d) => (d.includes(current.label) ? d : [...d, current.label]));
+  const { save: safeSave, conflict } = useSettingsSave(dirty);
   if (!me.isAdmin) return <Denied what="changing site settings" />;
 
   const set = (patch: Partial<HeaderFooterSettings>) => {
     setHf((h) => ({ ...h, ...patch }));
-    setDirty(true);
+    touch();
   };
   const known = CATEGORY_IDS.filter((c) => c !== 'trending') as string[];
   const order: string[] = [...((hf.navCategoryOrder as string[]) || known).filter((c) => known.includes(c)), ...known.filter((c) => !((hf.navCategoryOrder as string[]) || known).includes(c))];
@@ -110,12 +115,12 @@ export const SettingsScreen: React.FC<{ initialSection?: string }> = ({ initialS
     set({ navCategoryOrder: next as any });
   };
 
-  const urlOk = (u?: string) => !u || /^https?:\/\//.test(u) || u.startsWith('/');
-  const save = async () => {
+  const urlOk = linkOk;
+  const save = async (force = false) => {
     const links = (hf.socialLinks || {}) as unknown as Record<string, string>;
     const bad = [hf.logoUrl, hf.mobileLogoUrl, hf.footerLogoUrl, hf.faviconUrl, ...Object.values(links)].filter((u) => !urlOk(u));
-    if ([popup.imageUrl, popup.ctaLink].some((u) => u && !/^(https:\/\/|\/(?!\/))/.test(u))) {
-      notify('Popup image and button links must start with https:// or /.', 'error');
+    if ([popup.imageUrl, popup.ctaLink, theme.annLink as string, theme.seoImage as string, theme.ed1Url as string, theme.ed2Url as string].some((u) => !linkOk(u))) {
+      notify('Popup, announcement, share-image and edition links must start with https:// or /.', 'error');
       return;
     }
     if (popup.enabled && !popup.title.trim()) {
@@ -132,9 +137,10 @@ export const SettingsScreen: React.FC<{ initialSection?: string }> = ({ initialS
     }
     setSaving(true);
     try {
-      await saveSettings({ headerFooter: hf, trendingTopics: topicList(topics), trendingConfig: trend, popupConfig: popup, articleMetaSettings: { ...meta, bylineLabel: (meta.bylineLabel || '').trim().slice(0, 24) }, themeOptions: theme } as Partial<PortalSettings>);
-      setDirty(false);
-      notify('Settings saved. The public site updates right away.');
+      const ok = await safeSave({ headerFooter: hf, trendingTopics: topicList(topics), trendingConfig: trend, popupConfig: popup, articleMetaSettings: { ...meta, bylineLabel: (meta.bylineLabel || '').trim().slice(0, 24) }, themeOptions: theme } as Partial<PortalSettings>, force);
+      if (!ok) return;
+      setDirtyIn([]);
+      notify('Settings saved. The public site shows them within a minute.');
     } catch {
       notify('Could not save. Check your connection and role.', 'error');
     } finally {
@@ -147,6 +153,14 @@ export const SettingsScreen: React.FC<{ initialSection?: string }> = ({ initialS
   return (
     <div className="kd-nr__page">
       <PageHead title={current.label} sub="Settings. Only settings that change the public site are shown here; one Save keeps changes from every settings page." />
+      {conflict && <ConflictNote keys={conflict} onReload={reload} onOverwrite={() => save(true)} />}
+      {theme.seoHide === true && (
+        <div className="kd-panel kd-hidden-warn" role="status">
+          <p>
+            <b>The site is hidden from Google.</b> Every page says noindex{settings.themeOptions?.seoHide === true ? '' : ' after you save'}. Turn it off under SEO › SEO &amp; feeds settings.
+          </p>
+        </div>
+      )}
 
       {section === 'branding' && (
         <section className="kd-panel kd-form kd-form--2">
@@ -269,7 +283,7 @@ export const SettingsScreen: React.FC<{ initialSection?: string }> = ({ initialS
               value={topics}
               onChange={(e) => {
                 setTopics(e.target.value);
-                setDirty(true);
+                touch();
               }}
               placeholder="बजट, चुनाव, मौसम"
             />
@@ -324,11 +338,11 @@ export const SettingsScreen: React.FC<{ initialSection?: string }> = ({ initialS
             Shows stories you mark “Trending” in the article editor, then the most-read stories of the last 7 days (real read counts only). Hidden when there are none.
           </p>
           <label className="kd-check kd-span">
-            <input type="checkbox" checked={trend.enabled !== false} onChange={(e) => (setTrend((x) => ({ ...x, enabled: e.target.checked })), setDirty(true))} />
+            <input type="checkbox" checked={trend.enabled !== false} onChange={(e) => (setTrend((x) => ({ ...x, enabled: e.target.checked })), touch())} />
             <span>Show the trending section on the homepage</span>
           </label>
           <Field label="Style" id="s-trend-style">
-            <select id="s-trend-style" className="kd-select" value={trendingSettings(trend).style} onChange={(e) => (setTrend((x) => ({ ...x, displayStyle: e.target.value as TrendingSectionConfig['displayStyle'] })), setDirty(true))}>
+            <select id="s-trend-style" className="kd-select" value={trendingSettings(trend).style} onChange={(e) => (setTrend((x) => ({ ...x, displayStyle: e.target.value as TrendingSectionConfig['displayStyle'] })), touch())}>
               {TRENDING_STYLES.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.label}
@@ -337,10 +351,10 @@ export const SettingsScreen: React.FC<{ initialSection?: string }> = ({ initialS
             </select>
           </Field>
           <Field label="Number of stories (3–8)" id="s-trend-count">
-            <input id="s-trend-count" className="kd-input" type="number" min={3} max={8} value={trendingSettings(trend).count} onChange={(e) => (setTrend((x) => ({ ...x, itemCount: Number(e.target.value) })), setDirty(true))} />
+            <input id="s-trend-count" className="kd-input" type="number" min={3} max={8} value={trendingSettings(trend).count} onChange={(e) => (setTrend((x) => ({ ...x, itemCount: Number(e.target.value) })), touch())} />
           </Field>
           <Field label="Heading" id="s-trend-title" span>
-            <input id="s-trend-title" className="kd-input kd-input--hi" value={trend.title || ''} onChange={(e) => (setTrend((x) => ({ ...x, title: e.target.value })), setDirty(true))} placeholder="ट्रेंडिंग ख़बरें" maxLength={60} />
+            <input id="s-trend-title" className="kd-input kd-input--hi" value={trend.title || ''} onChange={(e) => (setTrend((x) => ({ ...x, title: e.target.value })), touch())} placeholder="ट्रेंडिंग ख़बरें" maxLength={60} />
           </Field>
         </section>
       )}
@@ -484,14 +498,16 @@ export const SettingsScreen: React.FC<{ initialSection?: string }> = ({ initialS
       )}
 
       <div className="kd-savebar">
-        {dirty && <span className="kd-help">Unsaved changes</span>}
-        <button type="button" className="kd-btn kd-btn--primary" onClick={save} disabled={saving || !dirty}>
+        {dirty && <span className="kd-help">Unsaved changes on: {dirtyIn.join(', ')}</span>}
+        <button type="button" className="kd-btn kd-btn--primary" onClick={() => save()} disabled={saving || !dirty}>
           {saving ? 'Saving…' : 'Save settings'}
         </button>
       </div>
     </div>
   );
 };
+
+export const SettingsScreen = reloadable(SettingsForm);
 
 /** Menus & categories: colour and header image, one category at a time (keeps the order table readable). */
 const CategoryLook: React.FC<{ hf: HeaderFooterSettings; set: (patch: Partial<HeaderFooterSettings>) => void }> = ({ hf, set }) => {

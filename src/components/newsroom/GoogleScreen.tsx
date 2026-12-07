@@ -1,21 +1,24 @@
 import React, { useState } from 'react';
-import { useNewsroom, PageHead, Field, Denied } from './context';
+import { useNewsroom, PageHead, Field, Denied, useSettingsSave, ConflictNote, reloadable } from './context';
 import { verifyToken } from '../../utils/head';
 import { psiUrl, summarizePsi, type SpeedReport } from '../../utils/pagespeed';
 
 /** Google → Services: Analytics, Tag Manager, Search Console, Bing, AdSense and ads.txt in one place (like WordPress Site Kit). */
-export const GoogleScreen: React.FC = () => {
-  const { settings, saveSettings, me, notify } = useNewsroom();
+const GoogleForm: React.FC<{ reload: () => void }> = ({ reload }) => {
+  const { settings, me, notify } = useNewsroom();
   const g = settings.googleServices || ({} as NonNullable<typeof settings.googleServices>);
-  const [v, setV] = useState({
+  const savedV = {
     googleAnalyticsId: g.googleAnalyticsId || '',
     googleTagManagerId: g.googleTagManagerId || '',
     searchConsoleVerification: g.searchConsoleVerification || '',
     bingVerification: g.bingVerification || '',
     adsenseClientId: g.adsenseClientId || '',
     adsTxtExtra: g.adsTxtExtra || '',
-  });
+  };
+  const [v, setV] = useState(savedV);
   const [saving, setSaving] = useState(false);
+  const dirty = JSON.stringify(v) !== JSON.stringify(savedV);
+  const { save: safeSave, conflict } = useSettingsSave(dirty);
   if (!me.isAdmin) return <Denied what="Google services" />;
   const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setV((x) => ({ ...x, [k]: e.target.value }));
   const t = (k: keyof typeof v) => v[k].trim();
@@ -28,12 +31,11 @@ export const GoogleScreen: React.FC = () => {
   };
   const pub = t('adsenseClientId').match(/^ca-(pub-\d{10,20})$/)?.[1];
 
-  const save = async () => {
+  const save = async (force = false) => {
     if (Object.values(errors).some(Boolean)) return notify('Fix the fields marked in red first.', 'error');
     setSaving(true);
     try {
-      await saveSettings({
-        googleServices: {
+      const googleServices = {
           ...g,
           googleAnalyticsId: t('googleAnalyticsId').toUpperCase(),
           googleTagManagerId: t('googleTagManagerId').toUpperCase(),
@@ -41,9 +43,10 @@ export const GoogleScreen: React.FC = () => {
           bingVerification: verifyToken(v.bingVerification),
           adsenseClientId: t('adsenseClientId'),
           adsTxtExtra: v.adsTxtExtra.trim().slice(0, 5000),
-        },
-      });
-      notify('Google services saved. The site uses them right away.');
+        };
+      if (!(await safeSave({ googleServices }, force))) return;
+      setV({ ...savedV, ...googleServices });
+      notify('Google services saved. The site uses them within a minute.');
     } catch {
       notify('Could not save.', 'error');
     } finally {
@@ -95,7 +98,8 @@ export const GoogleScreen: React.FC = () => {
         </p>
       </section>
       <div className="kd-savebar">
-        <button type="button" className="kd-btn kd-btn--primary" onClick={save} disabled={saving}>
+        {dirty && <span className="kd-help">Unsaved changes</span>}
+        <button type="button" className="kd-btn kd-btn--primary" onClick={() => save()} disabled={saving || !dirty}>
           {saving ? 'Saving…' : 'Save Google services'}
         </button>
       </div>
@@ -106,6 +110,8 @@ export const GoogleScreen: React.FC = () => {
 const RATING_LABEL = { good: 'Good', ni: 'Needs work', poor: 'Poor' } as const;
 
 /** Google → Speed check: runs PageSpeed Insights on a page of this site, phone or computer. */
+export const GoogleScreen = reloadable(GoogleForm);
+
 export const SpeedScreen: React.FC = () => {
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
   const [path, setPath] = useState('/');

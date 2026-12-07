@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { useNewsroom, PageHead, Field, Denied } from './context';
+import { useNewsroom, PageHead, Field, Denied, useSettingsSave, ConflictNote, reloadable } from './context';
+import { linkOk } from '../../utils/settingsSave';
 import { ImageField } from './ImageField';
 import type { SidebarAdSlotConfig, SidebarAdsConfig } from '../../types/news';
 
@@ -23,26 +24,25 @@ const SLOTS: Array<{ key: SlotKey; name: string; where: string; size: string; ph
 ];
 
 /** All ad placements in one place. Only real ads render; nothing is shown until configured. */
-export const Ads: React.FC = () => {
-  const { settings, saveSettings, me, notify } = useNewsroom();
+const AdsForm: React.FC<{ reload: () => void }> = ({ reload }) => {
+  const { settings, me, notify } = useNewsroom();
   const [cfg, setCfg] = useState<SidebarAdsConfig>(() => ({ ...(settings.sidebarAdsConfig as SidebarAdsConfig) }));
   const [saving, setSaving] = useState(false);
+  const dirty = JSON.stringify(cfg) !== JSON.stringify({ ...settings.sidebarAdsConfig });
+  const { save: safeSave, conflict } = useSettingsSave(dirty);
   if (!me.isAdmin) return <Denied what="managing advertisements" />;
 
   const setSlot = (k: SlotKey, patch: Partial<SidebarAdSlotConfig>) => setCfg((c) => ({ ...c, [k]: { ...(c[k] as SidebarAdSlotConfig), ...patch } }));
 
-  const save = async () => {
+  const save = async (force = false) => {
     const urls = SLOTS.flatMap((s) => [cfg[s.key]?.bannerUrl, cfg[s.key]?.bannerUrlMobile, cfg[s.key]?.bannerLink]).filter(Boolean) as string[];
-    if (urls.some((u) => !/^(https:\/\/|\/)/.test(u.trim()))) {
+    if (urls.some((u) => !linkOk(u.trim()))) {
       notify('Ad images and links must start with https:// (or / for files on this site).', 'error');
       return;
     }
     setSaving(true);
     try {
-      await saveSettings({
-        sidebarAdsConfig: cfg,
-      });
-      notify('Advertisements saved.');
+      if (await safeSave({ sidebarAdsConfig: cfg }, force)) notify('Advertisements saved.');
     } catch {
       notify('Could not save. Check your connection and role.', 'error');
     } finally {
@@ -53,6 +53,7 @@ export const Ads: React.FC = () => {
   return (
     <div className="kd-nr__page">
       <PageHead title="Advertisements" sub="Every slot reserves its space and is labelled “विज्ञापन”. Empty or unconfigured slots are not shown." />
+      {conflict && <ConflictNote keys={conflict} onReload={reload} onOverwrite={() => save(true)} />}
       <p className="kd-help">The AdSense publisher ID and ads.txt are set under Google → Services. A slot shows AdSense when its code is AdSense; otherwise your own banner.</p>
 
       {SLOTS.map((s) => {
@@ -108,10 +109,13 @@ export const Ads: React.FC = () => {
         );
       })}
       <div className="kd-savebar">
-        <button type="button" className="kd-btn kd-btn--primary" onClick={save} disabled={saving}>
+        {dirty && <span className="kd-help">Unsaved changes</span>}
+        <button type="button" className="kd-btn kd-btn--primary" onClick={() => save()} disabled={saving || !dirty}>
           {saving ? 'Saving…' : 'Save advertisements'}
         </button>
       </div>
     </div>
   );
 };
+
+export const Ads = reloadable(AdsForm);

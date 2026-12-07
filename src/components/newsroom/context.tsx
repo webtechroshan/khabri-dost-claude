@@ -1,4 +1,5 @@
-import React, { createContext, useContext } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { partLabel, SettingsConflict } from '../../utils/settingsSave';
 import type {
   NewsArticle,
   PortalSettings,
@@ -12,7 +13,8 @@ import type {
 export interface NewsroomData {
   articles: NewsArticle[];
   settings: PortalSettings;
-  saveSettings: (patch: Partial<PortalSettings>) => Promise<void>;
+  /** Writes only the parts in the patch. `base` = revisions the screen opened with (stale saves throw SettingsConflict). */
+  saveSettings: (patch: Partial<PortalSettings>, base?: Record<string, number>) => Promise<Record<string, number>>;
   /** Creates when there is no id; resolves to the article id. */
   saveArticle: (a: Partial<NewsArticle>) => Promise<string>;
   deleteArticle: (id: string) => Promise<void>;
@@ -49,6 +51,67 @@ export function useNewsroom(): NewsroomData {
   const v = useContext(Ctx);
   if (!v) throw new Error('useNewsroom outside NewsroomProvider');
   return v;
+}
+
+/**
+ * For screens with a Save button that writes settings: remembers the revisions the screen opened with
+ * (so a stale screen never overwrites a newer save), warns before leaving with unsaved changes, and
+ * reports a conflict instead of overwriting.
+ */
+export function useSettingsSave(dirty: boolean) {
+  const { settings, saveSettings, setUnsaved } = useNewsroom();
+  const base = useRef<Record<string, number>>({ ...settings.revisions });
+  const [conflict, setConflict] = useState<string[] | null>(null);
+  useEffect(() => setUnsaved(dirty), [dirty, setUnsaved]);
+  useEffect(() => () => setUnsaved(false), [setUnsaved]);
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+  /** True when saved; false when someone else saved these parts first (the screen shows <ConflictNote>). */
+  const save = async (patch: Partial<PortalSettings>, force = false): Promise<boolean> => {
+    try {
+      base.current = await saveSettings(patch, force ? undefined : base.current);
+      setConflict(null);
+      return true;
+    } catch (e: any) {
+      if (e instanceof SettingsConflict || e?.name === 'SettingsConflict') {
+        setConflict(e.keys || []);
+        return false;
+      }
+      throw e;
+    }
+  };
+  return { save, conflict };
+}
+
+/** Shown when a save was refused because the same settings were saved elsewhere after this page opened. */
+export const ConflictNote: React.FC<{ keys: string[]; onReload: () => void; onOverwrite: () => void }> = ({ keys, onReload, onOverwrite }) => (
+  <div className="kd-panel kd-conflict" role="alert">
+    <p>
+      <b>Not saved.</b> Someone saved {keys.map(partLabel).join(', ')} after you opened this page (another admin, or you in another tab).
+      Saving now would replace their changes.
+    </p>
+    <div className="kd-nr__actions">
+      <button type="button" className="kd-btn kd-btn--primary" onClick={onReload}>
+        Load the latest saved settings
+      </button>
+      <button type="button" className="kd-btn kd-btn--ghost" onClick={onOverwrite}>
+        Save mine anyway
+      </button>
+    </div>
+    <p className="kd-help">Loading the latest drops the unsaved changes on this page.</p>
+  </div>
+);
+
+/** Wrap a settings screen so it can start over from the latest saved settings (`reload`). */
+export function reloadable<P extends { reload: () => void }>(C: React.FC<P>): React.FC<Omit<P, 'reload'>> {
+  return (props) => {
+    const [gen, setGen] = useState(0);
+    return <C key={gen} {...(props as P)} reload={() => setGen((g) => g + 1)} />;
+  };
 }
 
 export const STATUS_LABELS: Record<string, string> = {

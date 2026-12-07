@@ -195,7 +195,9 @@ describe('Settings → SEO & feeds', () => {
     expect(buildNewsSitemap(list, Date.now(), 'My Paper')).toContain('<news:name>My Paper</news:name>');
     expect(buildSitemap(list, false)).not.toContain('/category/');
     expect(buildSitemap(list)).toContain('/category/sports');
-    expect(buildRobots(true)).toBe('User-agent: *\nDisallow: /\n');
+    // Hidden: pages stay crawlable so the noindex tag is seen; no sitemap is advertised.
+    expect(buildRobots(true)).not.toMatch(/Disallow: \/\n/);
+    expect(buildRobots(true)).not.toContain('Sitemap:');
     expect(buildRobots()).toContain('Allow: /');
     expect(th({ pageSize: '24' }).pageSize).toBe('24');
     expect(th({ pageSize: '7' }).pageSize).toBe('20');

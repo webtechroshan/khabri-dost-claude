@@ -2,6 +2,7 @@ import { authFetch } from '../utils/authFetch';
 import { isArticlePubliclyVisible, publishedTime } from '../utils/articleVisibility';
 import { staffDocId } from '../utils/roles';
 import { cleanPortalSettings } from '../utils/cleanSettings';
+import type { Revisions } from '../utils/settingsSave';
 import { useState, useEffect, useMemo } from 'react';
 import {
   NewsArticle,
@@ -36,7 +37,7 @@ const deleteStaffMember = later('deleteStaffMember');
 const publishArticle = later('publishArticle');
 const updateArticle = later('updateArticle');
 const deleteArticle = later('deleteArticle');
-const savePortalSettings = later('savePortalSettings');
+const patchPortalSettings = later('patchPortalSettings');
 const seedPortalSettingsIfEmpty = later('seedPortalSettingsIfEmpty');
 const submitContactInquiry = later('submitContactInquiry');
 const updateContactInquiryStatus = later('updateContactInquiryStatus');
@@ -367,82 +368,16 @@ export function useNewsPortalData({ user, isAdmin, isStaff, isEditor = false, cu
     }
   }, [isAdmin]);
 
-  // Settings update handler
   /**
-   * Save a settings patch and wait for Firestore (used by the newsroom so editors see real
-   * success or failure). Nested objects in the patch replace the stored ones.
+   * Save some settings parts and wait for Firestore (the newsroom shows real success or failure).
+   * Only the parts in the patch are written; `base` guards against overwriting someone else's save.
    */
-  const saveSettingsPatch = async (patch: Partial<PortalSettings>): Promise<void> => {
-    const updated = cleanPortalSettings({ ...portalSettings, ...patch } as PortalSettings);
-    setPortalSettings(updated);
-    try {
-      localStorage.setItem('kd_portal_settings', JSON.stringify(updated));
-    } catch {}
-    await savePortalSettings(updated);
+  const saveSettingsPatch = async (patch: Partial<PortalSettings>, base?: Revisions): Promise<Revisions> => {
+    const revisions = await patchPortalSettings(patch as Record<string, unknown>, base);
+    setPortalSettings((prev) => cleanPortalSettings({ ...prev, ...patch, revisions } as PortalSettings));
     // The server caches settings for page heads, robots.txt and ads.txt; refresh them now.
     publicContentChanged();
-  };
-
-  const handleUpdateSettings = (newSettings: Partial<PortalSettings>) => {
-    setPortalSettings((prev) => {
-      const updated = {
-        ...prev,
-        ...newSettings,
-        typography: {
-          ...prev.typography,
-          ...(newSettings.typography || {}),
-        },
-        displayOptions: {
-          ...prev.displayOptions,
-          ...(newSettings.displayOptions || {}),
-        },
-        sharePlatforms: {
-          ...prev.sharePlatforms,
-          ...(newSettings.sharePlatforms || {}),
-        },
-        adSettings: {
-          ...prev.adSettings,
-          ...(newSettings.adSettings || {}),
-        },
-        sidebarAdsConfig: {
-          ...(prev.sidebarAdsConfig || DEFAULT_PORTAL_SETTINGS.sidebarAdsConfig!),
-          ...(newSettings.sidebarAdsConfig || {}),
-        },
-        popupConfig: {
-          ...(prev.popupConfig || DEFAULT_PORTAL_SETTINGS.popupConfig!),
-          ...(newSettings.popupConfig || {}),
-        },
-        articlePageConfig: {
-          ...(prev.articlePageConfig || DEFAULT_PORTAL_SETTINGS.articlePageConfig || DEFAULT_ARTICLE_PAGE_CONFIG),
-          ...(newSettings.articlePageConfig || {}),
-        },
-        mobileStickyBar: {
-          ...(prev.mobileStickyBar || prev.articlePageConfig?.mobileStickyBar || DEFAULT_MOBILE_STICKY_BAR_CONFIG),
-          ...(newSettings.mobileStickyBar || newSettings.articlePageConfig?.mobileStickyBar || {}),
-        },
-        footerBannerAd: {
-          ...(prev.footerBannerAd || prev.headerFooter?.footerBannerAd || DEFAULT_FOOTER_BANNER_AD_CONFIG),
-          ...(newSettings.footerBannerAd || newSettings.headerFooter?.footerBannerAd || {}),
-        },
-        sidebarWidgets: {
-          ...(prev.sidebarWidgets || DEFAULT_PORTAL_SETTINGS.sidebarWidgets || DEFAULT_ARTICLE_SIDEBAR_WIDGETS),
-          ...(newSettings.sidebarWidgets || {}),
-        },
-        articleMetaSettings: {
-          ...(prev.articleMetaSettings || DEFAULT_PORTAL_SETTINGS.articleMetaSettings || DEFAULT_ARTICLE_META_SETTINGS),
-          ...(newSettings.articleMetaSettings || {}),
-          platforms: {
-            ...((prev.articleMetaSettings || DEFAULT_PORTAL_SETTINGS.articleMetaSettings || DEFAULT_ARTICLE_META_SETTINGS).platforms || {}),
-            ...(newSettings.articleMetaSettings?.platforms || {}),
-          },
-        },
-      };
-      try {
-        localStorage.setItem('kd_portal_settings', JSON.stringify(updated));
-      } catch {}
-      savePortalSettings(updated).catch(() => {});
-      return updated;
-    });
+    return revisions;
   };
 
   // Article CRUD
@@ -599,7 +534,6 @@ export function useNewsPortalData({ user, isAdmin, isStaff, isEditor = false, cu
     loading,
     portalSettings,
     setPortalSettings,
-    handleUpdateSettings,
     saveSettingsPatch,
     mediaAssets,
     handleAddMedia,

@@ -49,7 +49,7 @@ export const THEME_FIELDS: ThemeField[] = [
   t('seo', 'Search and sharing', 'seoX', 'X (Twitter) handle', '', 16, 'For example @khabridost. Added to share cards.'),
   t('seo', 'Search and sharing', 'seoFbApp', 'Facebook App ID', '', 20, 'Optional, digits only. Lets Facebook Insights count shares.'),
   t('seo', 'Search and sharing', 'seoNewsName', 'Google News publication name', '', 80, 'Must match the name in Google Publisher Center. Empty: the site name.'),
-  b('seo', 'Search and sharing', 'seoHide', 'Hide the whole site from Google', false, 'For a new or test domain only. Every page says noindex and robots.txt blocks crawling.'),
+  b('seo', 'Search and sharing', 'seoHide', 'Hide the whole site from Google', false, 'For a new or test domain only. Every page says noindex (search engines may still visit, so they can read it). Turn it off to be listed again.'),
   s('seo', 'Feeds and sitemap', 'rssCount', 'Stories in the RSS feed', '50', [['20', '20'], ['50', '50'], ['100', '100']]),
   b('seo', 'Feeds and sitemap', 'sitemapCats', 'Category pages in the sitemap'),
   // Media and uploads (applied in src/utils/imageUpload.ts when staff upload a photo)

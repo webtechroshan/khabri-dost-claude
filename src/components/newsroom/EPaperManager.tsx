@@ -19,11 +19,12 @@ export const EPaperManager: React.FC = () => {
   const store = async (list: EPaperEditionRecord[], patch: Record<string, unknown> = {}, ok = 'E-paper saved.') => {
     setBusy(true);
     try {
-      await saveSettings({ epaperSettings: { ...ep, ...patch, editionsList: list } });
+      // The list was built from the settings on screen now, so check against those revisions.
+      await saveSettings({ epaperSettings: { ...ep, ...patch, editionsList: list } }, settings.revisions || {});
       notify(ok);
       return true;
-    } catch {
-      notify('Could not save the e-paper settings.', 'error');
+    } catch (e: any) {
+      notify(e?.name === 'SettingsConflict' ? 'Someone else changed the e-paper a moment ago. The list is now up to date; please try again.' : 'Could not save the e-paper settings.', 'error');
       return false;
     } finally {
       setBusy(false);

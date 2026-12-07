@@ -3496,6 +3496,17 @@ button.kd-stat:hover {
 .kd-embed {
   min-width: 0;
 }
+.kd-conflict,
+.kd-hidden-warn {
+  border-color: var(--kd-warning);
+  background: var(--kd-warning-bg);
+  color: var(--kd-warning);
+  margin-bottom: 16px;
+}
+.kd-conflict p,
+.kd-hidden-warn p {
+  margin: 0 0 8px;
+}
 
 /* ---------- Original header look (FE-HEADER-001/002/003) ---------- */
 .kd-util nav {

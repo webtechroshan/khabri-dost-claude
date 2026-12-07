@@ -197,8 +197,12 @@ service cloud.firestore {
     // ---------- Site settings (public; never store secrets here) ----------
     match /settings/{settingId} {
       allow read: if true;
-      allow write: if isAdmin() && request.resource.data.size() < 400 &&
-                      !('geminiApiKey' in incoming()) && !('openaiApiKey' in incoming());
+      allow write: if request.resource.data.size() < 400 &&
+                      !('geminiApiKey' in incoming()) && !('openaiApiKey' in incoming()) &&
+                      (isAdmin() ||
+                       // Editors publish e-paper editions: they may change only that part (and its revision number).
+                       (isEditor() && settingId == 'portal_config' && resource != null &&
+                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['epaperSettings', 'revisions'])));
     }
 
     // ---------- Reader poll votes ----------

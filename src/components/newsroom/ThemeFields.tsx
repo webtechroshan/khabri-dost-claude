@@ -4,7 +4,16 @@ import { HOME_BLOCKS, THEME_FIELDS, themeOf, type ThemeField, type ThemeTab } fr
 
 type Raw = Record<string, unknown>;
 
+/** Switches that take the site away from readers or search engines ask once before turning on. */
+const TURN_ON_WARNING: Record<string, string> = {
+  seoHide:
+    'Hide the whole site from Google?\n\nEvery page will say "noindex". Pages already in Google drop out of search over the next days, and traffic from Google stops. Only do this for a new or test domain.\n\nThe change takes effect when you press Save settings.',
+  maintOn:
+    'Turn on maintenance mode?\n\nReaders will see only the "back soon" page until you turn it off. Signed-in staff still see the site.\n\nThe change takes effect when you press Save settings.',
+};
+
 /** Every theme option of one Settings tab, grouped into panels by sub-section. The list lives in src/utils/themeOptions.ts. */
+
 export const ThemeFields: React.FC<{ tab: ThemeTab; value: Raw; onChange: (patch: Raw) => void }> = ({ tab, value, onChange }) => {
   const th = themeOf({ themeOptions: value });
   const fields = THEME_FIELDS.filter((f) => f.tab === tab);
@@ -29,7 +38,7 @@ export const ThemeFields: React.FC<{ tab: ThemeTab; value: Raw; onChange: (patch
                 <legend className="sr-only">{g}</legend>
                 {checks.map((f) => (
                   <label key={f.key} className="kd-check">
-                    <input type="checkbox" id={`th-${f.key}`} checked={!!th[f.key]} onChange={(e) => onChange({ [f.key]: e.target.checked })} />
+                    <input type="checkbox" id={`th-${f.key}`} checked={!!th[f.key]} onChange={(e) => (!e.target.checked || !TURN_ON_WARNING[f.key] || window.confirm(TURN_ON_WARNING[f.key])) && onChange({ [f.key]: e.target.checked })} />
                     <span>
                       {f.label}
                       {f.help && <small className="kd-help"> {f.help}</small>}

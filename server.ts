@@ -76,6 +76,8 @@ async function sendPage(req: Request, res: Response, template: string) {
     return;
   }
   if (page.status === 503) res.set('Retry-After', '3600');
+  // The same noindex as the <meta> tag, for crawlers that read headers first.
+  if (/noindex/.test(page.head.robots || '')) res.set('X-Robots-Tag', page.head.robots);
   const nonce = res.locals.cspNonce as string | undefined;
   const html = injectHead(template, renderHead(page.head));
   res

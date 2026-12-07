@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNewsroom, PageHead, Field, Denied } from './context';
+import { useNewsroom, PageHead, Field, Denied, useSettingsSave, ConflictNote, reloadable } from './context';
 import type { ArticleSidebarWidgets, PortalSettings } from '../../types/news';
 import { RASHIS } from '../../utils/widgets';
 import { indiaToday } from '../ArchivePageView';
@@ -11,11 +11,13 @@ const POLL_FIELDS = ['pollQuestion', 'pollOptionA', 'pollOptionB', 'pollOptionC'
  * Daily widgets: reader poll, gold/silver rates, Rashifal. Nothing is generated: each widget shows only
  * what is entered here, and hides itself when the data is missing or old.
  */
-export const WidgetsScreen: React.FC = () => {
-  const { settings, saveSettings, me, notify } = useNewsroom();
+const WidgetsForm: React.FC<{ reload: () => void }> = ({ reload }) => {
+  const { settings, me, notify } = useNewsroom();
   const saved = settings.sidebarWidgets || ({} as ArticleSidebarWidgets);
   const [w, setW] = useState<ArticleSidebarWidgets>(() => JSON.parse(JSON.stringify(saved)));
   const [saving, setSaving] = useState(false);
+  const dirty = JSON.stringify(w) !== JSON.stringify(saved);
+  const { save: safeSave, conflict } = useSettingsSave(dirty);
   if (!me.isAdmin) return <Denied what="changing the daily widgets" />;
 
   const set = (patch: Partial<ArticleSidebarWidgets>) => setW((x) => ({ ...x, ...patch }));
@@ -28,7 +30,7 @@ export const WidgetsScreen: React.FC = () => {
     set({ customRashifalList: [...list, cur] });
   };
 
-  const save = async () => {
+  const save = async (force = false) => {
     const next = { ...w };
     // A changed question or options is a new poll: votes start again from zero.
     if (POLL_FIELDS.some((k) => (next[k] || '').trim() !== (saved[k] || '').trim()) || !next.pollId) next.pollId = `poll-${Date.now().toString(36)}`;
@@ -38,9 +40,9 @@ export const WidgetsScreen: React.FC = () => {
     }
     setSaving(true);
     try {
-      await saveSettings({ sidebarWidgets: next } as Partial<PortalSettings>);
+      if (!(await safeSave({ sidebarWidgets: next } as Partial<PortalSettings>, force))) return;
       setW(next);
-      notify('Widgets saved. The public site updates right away.');
+      notify('Widgets saved. The public site shows them within a minute.');
     } catch {
       notify('Could not save. Check your connection and role.', 'error');
     } finally {
@@ -54,11 +56,12 @@ export const WidgetsScreen: React.FC = () => {
         title="Daily widgets"
         sub="Poll, gold/silver rates and Rashifal appear in the sidebar only with data entered here. Old rates and Rashifal hide themselves."
         actions={
-          <button type="button" className="kd-btn kd-btn--primary" onClick={save} disabled={saving}>
-            {saving ? 'Saving…' : 'Save'}
+          <button type="button" className="kd-btn kd-btn--primary" onClick={() => save()} disabled={saving || !dirty}>
+            {saving ? 'Saving…' : dirty ? 'Save' : 'Saved'}
           </button>
         }
       />
+      {conflict && <ConflictNote keys={conflict} onReload={reload} onOverwrite={() => save(true)} />}
 
       <section className="kd-panel kd-form kd-form--2" aria-labelledby="wg-poll">
         <h2 id="wg-poll" className="kd-span">
@@ -135,3 +138,5 @@ export const WidgetsScreen: React.FC = () => {
     </div>
   );
 };
+
+export const WidgetsScreen = reloadable(WidgetsForm);

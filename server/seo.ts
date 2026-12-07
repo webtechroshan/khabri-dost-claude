@@ -274,11 +274,14 @@ export function buildRss(articles: PublicArticle[], count = 50): string {
   );
 }
 
+/**
+ * Hidden site: crawling stays allowed so search engines can read each page's noindex (a robots.txt
+ * block would hide that tag and pages could stay listed); only the sitemap lines go.
+ * https://developers.google.com/search/docs/crawling-indexing/block-indexing
+ */
 export const buildRobots = (hide = false) =>
-  hide
-    ? `User-agent: *\nDisallow: /\n`
-    : `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /login\nDisallow: /search\nDisallow: /api/\n\n` +
-  `Sitemap: ${siteUrl()}/sitemap.xml\nSitemap: ${siteUrl()}/news-sitemap.xml\n`;
+  `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /login\nDisallow: /search\nDisallow: /api/\n` +
+  (hide ? '' : `\nSitemap: ${siteUrl()}/sitemap.xml\nSitemap: ${siteUrl()}/news-sitemap.xml\n`);
 
 /** ads.txt: the Google line from the AdSense publisher ID, then any lines the owner adds for other ad networks. */
 export function buildAdsTxt(publisherId = '', extra = ''): string {
