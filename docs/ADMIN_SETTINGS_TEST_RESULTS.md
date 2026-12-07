@@ -41,6 +41,21 @@ Playwright against the local preview (`npm run preview:local`, emulator data), s
 
 Two bugs were found by these checks and fixed before commit (RC10, RC11 in `ADMIN_SETTINGS_DEEP_AUDIT.md`).
 
+## Search, design and review fixes (`claude/settings-search`, `claude/design-polish`)
+
+| Check | Result |
+|---|---|
+| `npm run check`: typecheck, 202 unit tests (4 new for search), build | PASS |
+| `npm run test:rules` (new: an editor cannot raise another part's revision) | PASS |
+| Layout matrix with the stricter overflow check (also inside `.kd-app`, `main`, `.kd-main-col`) | 3920/3920 PASS |
+| Newsroom test (admin at 1366 and 390, reporter, reader) and scheduler test | PASS |
+| Browser: "logo" opens Branding with the logo field focused; "rss" opens the SEO field; no-match message | PASS |
+| Browser: Reset to defaults puts the RSS count back to 50 and hides the button | PASS |
+| Browser at 390 px: search in the menu drawer opens the setting and closes the menu; no sideways scroll | PASS |
+
+The stricter matrix found hidden overflow on article pages at 320–375 px (byline) and in the home main column; both are
+fixed in `claude/design-polish`.
+
 ## Not tested
 
 - Production data and the live document size (testing production is not allowed).

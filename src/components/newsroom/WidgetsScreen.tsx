@@ -13,11 +13,11 @@ const POLL_FIELDS = ['pollQuestion', 'pollOptionA', 'pollOptionB', 'pollOptionC'
  */
 const WidgetsForm: React.FC<{ reload: () => void }> = ({ reload }) => {
   const { settings, me, notify } = useNewsroom();
-  const saved = settings.sidebarWidgets || ({} as ArticleSidebarWidgets);
+  const [saved] = useState(() => settings.sidebarWidgets || ({} as ArticleSidebarWidgets));
   const [w, setW] = useState<ArticleSidebarWidgets>(() => JSON.parse(JSON.stringify(saved)));
   const [saving, setSaving] = useState(false);
   const dirty = JSON.stringify(w) !== JSON.stringify(saved);
-  const { save: safeSave, conflict } = useSettingsSave(dirty);
+  const { save: safeSave, conflict } = useSettingsSave(dirty, reload);
   if (!me.isAdmin) return <Denied what="changing the daily widgets" />;
 
   const set = (patch: Partial<ArticleSidebarWidgets>) => setW((x) => ({ ...x, ...patch }));

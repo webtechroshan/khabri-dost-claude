@@ -6,7 +6,7 @@ Stacked pull requests, one topic each. Nothing is merged or deployed without the
 |---|---|---|---|
 | 1 | `claude/settings-safety` | Patch-only saves with revision numbers and conflict note; unsaved-change warnings on all settings screens; e-paper rule for editors; hide-from-Google fix; one link rule; changed settings in the activity log; generated and tested inventory; these docs | Built, tested |
 | 2 | `claude/settings-backup` | Settings › Backup & move: export, import with preview and section choice, automatic backup before an import, restore from backups, activity entries; shared Save sends only changed parts | Built, tested |
-| 3 | later | Settings search across all 287 controls (the inventory already lists label, page and group); per-field “reset to default” for theme options | Recommendation |
+| 3 | `claude/settings-search` | Settings search across all 287 controls; “Reset to defaults” per theme section | **Done** |
 | 4 | later | Value checks for the main parts in `firestore.rules`; old and new values in an admin-only change history | Recommendation |
 | 5 | when needed | Settings version in the feed, for several server instances; staff records keyed by user id | Recommendation |
 

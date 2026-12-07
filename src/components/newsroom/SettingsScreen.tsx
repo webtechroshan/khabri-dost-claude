@@ -94,7 +94,7 @@ const SettingsForm: React.FC<{ initialSection?: string; reload: () => void }> = 
   const [dirtyIn, setDirtyIn] = useState<string[]>([]);
   const dirty = dirtyIn.length > 0;
   const touch = () => setDirtyIn((d) => (d.includes(current.label) ? d : [...d, current.label]));
-  const { save: safeSave, conflict } = useSettingsSave(dirty);
+  const { save: safeSave, conflict } = useSettingsSave(dirty, reload);
   if (!me.isAdmin) return <Denied what="changing site settings" />;
 
   const set = (patch: Partial<HeaderFooterSettings>) => {

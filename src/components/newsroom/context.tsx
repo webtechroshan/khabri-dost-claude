@@ -58,10 +58,16 @@ export function useNewsroom(): NewsroomData {
  * (so a stale screen never overwrites a newer save), warns before leaving with unsaved changes, and
  * reports a conflict instead of overwriting.
  */
-export function useSettingsSave(dirty: boolean) {
+export function useSettingsSave(dirty: boolean, reload: () => void) {
   const { settings, saveSettings, setUnsaved } = useNewsroom();
   const base = useRef<Record<string, number>>({ ...settings.revisions });
   const [conflict, setConflict] = useState<string[] | null>(null);
+  // Saved elsewhere (or the live copy arrived after this screen opened) and nothing typed here: show the latest.
+  const revs = settings.revisions || {};
+  const newer = Object.keys({ ...revs, ...base.current }).some((k) => (revs[k] || 0) !== (base.current[k] || 0));
+  useEffect(() => {
+    if (newer && !dirty) reload();
+  }, [newer, dirty]);
   useEffect(() => setUnsaved(dirty), [dirty, setUnsaved]);
   useEffect(() => () => setUnsaved(false), [setUnsaved]);
   useEffect(() => {
@@ -75,6 +81,7 @@ export function useSettingsSave(dirty: boolean) {
     try {
       base.current = await saveSettings(patch, force ? undefined : base.current);
       setConflict(null);
+      reload(); // start again from what is now saved, so the screen is no longer "changed"
       return true;
     } catch (e: any) {
       if (e instanceof SettingsConflict || e?.name === 'SettingsConflict') {

@@ -207,6 +207,8 @@ describe('settings, submissions, inquiries, subscribers', () => {
     const ed = doc(EDITOR(), 'settings', 'portal_config');
     await assertSucceeds(setDoc(ed, { epaperSettings: { editionsList: [] }, revisions: { themeOptions: 1, epaperSettings: 1 } }, { merge: true }));
     await assertFails(setDoc(ed, { themeOptions: { annOn: true } }, { merge: true }));
+    // ...and only the e-paper revision number (bumping another part's number would block admins' saves).
+    await assertFails(setDoc(ed, { revisions: { themeOptions: 9, epaperSettings: 2 } }, { merge: true }));
     await assertFails(setDoc(ed, { epaperSettings: {}, googleServices: { adsenseClientId: 'ca-pub-1234567890' } }, { merge: true }));
     await assertFails(setDoc(doc(REPORTER(), 'settings', 'portal_config'), { epaperSettings: {} }, { merge: true }));
     // Editors cannot create the document or touch other settings documents.

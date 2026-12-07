@@ -7,18 +7,18 @@ import { psiUrl, summarizePsi, type SpeedReport } from '../../utils/pagespeed';
 const GoogleForm: React.FC<{ reload: () => void }> = ({ reload }) => {
   const { settings, me, notify } = useNewsroom();
   const g = settings.googleServices || ({} as NonNullable<typeof settings.googleServices>);
-  const savedV = {
+  const [savedV] = useState(() => ({
     googleAnalyticsId: g.googleAnalyticsId || '',
     googleTagManagerId: g.googleTagManagerId || '',
     searchConsoleVerification: g.searchConsoleVerification || '',
     bingVerification: g.bingVerification || '',
     adsenseClientId: g.adsenseClientId || '',
     adsTxtExtra: g.adsTxtExtra || '',
-  };
+  }));
   const [v, setV] = useState(savedV);
   const [saving, setSaving] = useState(false);
   const dirty = JSON.stringify(v) !== JSON.stringify(savedV);
-  const { save: safeSave, conflict } = useSettingsSave(dirty);
+  const { save: safeSave, conflict } = useSettingsSave(dirty, reload);
   if (!me.isAdmin) return <Denied what="Google services" />;
   const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setV((x) => ({ ...x, [k]: e.target.value }));
   const t = (k: keyof typeof v) => v[k].trim();
@@ -45,7 +45,6 @@ const GoogleForm: React.FC<{ reload: () => void }> = ({ reload }) => {
           adsTxtExtra: v.adsTxtExtra.trim().slice(0, 5000),
         };
       if (!(await safeSave({ googleServices }, force))) return;
-      setV({ ...savedV, ...googleServices });
       notify('Google services saved. The site uses them within a minute.');
     } catch {
       notify('Could not save.', 'error');

@@ -27,3 +27,20 @@ All changes are on stacked branches; nothing is merged or deployed.
 - The shared settings Save now sends only parts that really changed, so two admins on different settings pages no
   longer clash. (RC10)
 - A restore can undo the first import of a part that had never been saved. (RC11)
+
+## `claude/settings-search` (base: `claude/settings-backup`)
+
+- "Find a setting" box at the top of the newsroom menu: searches the 287 settings by name, section, page or stored
+  name; opening a match goes to its page, scrolls to the setting, marks it and puts the cursor in it. Staff only see
+  settings on pages they can open. Keyboard: arrows, Enter, Escape.
+- "Reset to defaults" on each theme section that has changed values (asks first; nothing is saved until Save).
+
+## `claude/design-polish` (base: `claude/settings-search`)
+
+- Public site: no hidden sideways overflow on phones (home main column, article byline, previous/next links).
+- Newsroom on phones: name hidden in the top bar, tabs scroll with a fade, story tables show "views" after the number;
+  dates no longer wrap on wider screens.
+- The layout test now also measures overflow inside `.kd-app`, `main` and `.kd-main-col` (the page hides it from
+  `scrollWidth`).
+- Review fixes: unchanged settings screens reload after another save (RC12); editors can bump only the e-paper revision
+  (RC13).

@@ -214,7 +214,8 @@ service cloud.firestore {
                       (isAdmin() ||
                        // Editors publish e-paper editions: they may change only that part (and its revision number).
                        (isEditor() && settingId == 'portal_config' && resource != null &&
-                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['epaperSettings', 'revisions'])));
+                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['epaperSettings', 'revisions']) &&
+                        request.resource.data.get('revisions', {}).diff(resource.data.get('revisions', {})).affectedKeys().hasOnly(['epaperSettings'])));
     }
 
     // ---------- Reader poll votes ----------

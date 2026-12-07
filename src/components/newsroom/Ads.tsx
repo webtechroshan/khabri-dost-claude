@@ -28,8 +28,9 @@ const AdsForm: React.FC<{ reload: () => void }> = ({ reload }) => {
   const { settings, me, notify } = useNewsroom();
   const [cfg, setCfg] = useState<SidebarAdsConfig>(() => ({ ...(settings.sidebarAdsConfig as SidebarAdsConfig) }));
   const [saving, setSaving] = useState(false);
-  const dirty = JSON.stringify(cfg) !== JSON.stringify({ ...settings.sidebarAdsConfig });
-  const { save: safeSave, conflict } = useSettingsSave(dirty);
+  const [opened] = useState(() => JSON.stringify(cfg));
+  const dirty = JSON.stringify(cfg) !== opened;
+  const { save: safeSave, conflict } = useSettingsSave(dirty, reload);
   if (!me.isAdmin) return <Denied what="managing advertisements" />;
 
   const setSlot = (k: SlotKey, patch: Partial<SidebarAdSlotConfig>) => setCfg((c) => ({ ...c, [k]: { ...(c[k] as SidebarAdSlotConfig), ...patch } }));
