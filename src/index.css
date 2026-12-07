@@ -496,6 +496,8 @@ a.kd-kicker:hover {
 }
 .kd-main-col {
   display: grid;
+  /* minmax(0, 1fr): a wide scrolling row (category chips) must not widen the column past the screen */
+  grid-template-columns: minmax(0, 1fr);
   gap: 32px;
   min-width: 0;
 }
@@ -3911,6 +3913,8 @@ button.kd-stat:hover {
   vertical-align: -2px;
 }
 .kd-byline .kd-byline__meta > span:has(svg) {
+  /* inline-block: the spans touch with no space between them, so this is what lets the line break before one */
+  display: inline-block;
   white-space: nowrap;
 }
 .kd-byline .kd-byline__meta time {
@@ -5655,4 +5659,33 @@ html[data-kd-submit='off'] li:has(> a[href='/submit-news']) {
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
+}
+
+/* Newsroom polish: phone header, tab strip, table cells */
+@media (max-width: 639px) {
+  .kd-nr__who {
+    display: none;
+  }
+  .kd-tabs {
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  }
+  .kd-table td.kd-td-views::after {
+    content: " views";
+  }
+}
+@media (min-width: 640px) {
+  .kd-td-date {
+    white-space: nowrap;
+  }
+}
+
+/* Previous / next story: one column on phones, so long Hindi titles are not squeezed into half the width */
+@media (max-width: 599px) {
+  .kd-prevnext {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kd-prevnext > span:empty {
+    display: none;
+  }
 }

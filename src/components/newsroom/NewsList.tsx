@@ -234,8 +234,8 @@ export const NewsList: React.FC<{ initialTab?: string; go: (s: ScreenId, arg?: s
                       <StatusPill status={a.status} />
                     </td>
                     <td>{categoryLabel(a.category)}</td>
-                    <td>{fmtDate(a.updatedAt || a.createdAt)}</td>
-                    <td>{a.viewsCount || 0}</td>
+                    <td className="kd-td-date">{fmtDate(a.updatedAt || a.createdAt)}</td>
+                    <td className="kd-td-views">{a.viewsCount || 0}</td>
                     <td>
                       <div className="kd-table__actions">
                         {a.status === 'trash' ? (

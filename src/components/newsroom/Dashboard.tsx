@@ -112,7 +112,7 @@ export const Dashboard: React.FC<{ go: (s: ScreenId, arg?: string) => void }> = 
                     <td>
                       <StatusPill status={a.status} />
                     </td>
-                    <td>{fmtDate(a.updatedAt || a.createdAt)}</td>
+                    <td className="kd-td-date">{fmtDate(a.updatedAt || a.createdAt)}</td>
                     <td>
                       <button type="button" className="kd-btn kd-btn--secondary kd-btn--sm" onClick={() => go('editor', a.id)}>
                         Edit

@@ -55,7 +55,8 @@ for (const path of PAGES) {
         return r.bottom >= innerHeight - 2 && r.width > innerWidth * 0.6;
       }).length;
       return {
-        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        // The page clips sideways overflow (overflow-x: clip), so also measure the app and main column themselves.
+        overflow: Math.max(document.documentElement.scrollWidth, ...[...document.querySelectorAll('.kd-app, main, .kd-main-col')].map((e) => e.getBoundingClientRect().left + e.scrollWidth)) - document.documentElement.clientWidth,
         h1: document.querySelectorAll('h1').length,
         header: Math.round(header),
         smallText,
