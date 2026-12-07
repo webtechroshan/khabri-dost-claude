@@ -4561,6 +4561,28 @@ html[data-kd-links='off'] .kd-prose a:focus-visible {
 .kd-topcats .kd-card--row {
   grid-template-columns: minmax(0, 1fr) 96px;
 }
+/* Phones: the home page is long, so category boxes become a sideways swipe row and the "latest" side list
+   (same stories as the feed above) is left out. */
+@media (max-width: 599px) {
+  .kd-topcats__grid {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    margin-inline: calc(-1 * var(--kd-gutter, 16px));
+    padding-inline: var(--kd-gutter, 16px);
+    scroll-padding-inline: var(--kd-gutter, 16px);
+  }
+  .kd-topcats__box {
+    flex: 0 0 86%;
+    scroll-snap-align: start;
+  }
+  .kd-side-latest--home {
+    display: none;
+  }
+}
 
 /* ---------- Ads: phone sizes, device targeting, sticky dock (AD-001/002) ---------- */
 .kd-ad__slot picture {

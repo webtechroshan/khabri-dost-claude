@@ -137,7 +137,8 @@ export const HomeView: React.FC<Props> = ({ articles, filtered, categories, cate
     <aside className="kd-aside" aria-label="साइडबार">
       <AdPlacement slot={ads?.topSlot} adsenseClient={client} size="336x280" />
       {!isSearch && th.sideLatest && (
-        <section aria-labelledby="sb-latest">
+        // On phones the home page already lists these stories above, so the list is hidden there (CSS).
+        <section aria-labelledby="sb-latest" className={isHome ? 'kd-side-latest--home' : undefined}>
           <h2 id="sb-latest" className="kd-widget__title">
             {String(th.sideLatestTitle)}
           </h2>
