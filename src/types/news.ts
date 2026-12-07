@@ -1143,6 +1143,10 @@ export interface LiveNewsUpdate {
   content: string;
   authorName?: string;
   imageUrl?: string;
+  /** YouTube link or an .mp4/.webm file, played on the live page. */
+  videoUrl?: string;
+  /** Link to a social post or source (X, Instagram, Facebook, …), shown as a link card. */
+  linkUrl?: string;
   isImportant?: boolean;
   tag?: string; // e.g. 'संसद', 'बड़ा बयान', 'अपडेट'
   createdAt: string;

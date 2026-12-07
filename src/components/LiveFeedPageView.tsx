@@ -4,6 +4,8 @@ import { fullDate, timeAgo } from './site/format';
 import { publishedTime } from '../utils/articleVisibility';
 import { BriefPanel } from './site/Spotlight';
 import { SidebarWidgets } from './site/Widgets';
+import { VideoPlayer } from './site/Media';
+import { BrandIcon } from './site/BrandIcons';
 
 interface Props {
   liveBlog: LiveBlogEvent;
@@ -15,6 +17,41 @@ interface Props {
   settings?: PortalSettings;
   onOpenArticle?: (a: NewsArticle) => void;
 }
+
+/** Social post or source link → platform name and icon key (no outside scripts are loaded). */
+const PLATFORMS: Array<[RegExp, string, string]> = [
+  [/(^|\.)(x|twitter)\.com$/, 'X', 'twitter'],
+  [/(^|\.)instagram\.com$/, 'Instagram', 'instagram'],
+  [/(^|\.)(facebook|fb)\.(com|watch)$/, 'Facebook', 'facebook'],
+  [/(^|\.)(youtube\.com|youtu\.be)$/, 'YouTube', 'youtube'],
+  [/(^|\.)threads\.(net|com)$/, 'Threads', ''],
+];
+export function linkInfo(url: string) {
+  try {
+    const u = new URL(url);
+    if (u.protocol !== 'https:') return null;
+    const host = u.hostname.replace(/^www\./, '');
+    const hit = PLATFORMS.find(([re]) => re.test(host));
+    return { href: u.href, host, name: hit?.[1] || host, icon: hit?.[2] || '' };
+  } catch {
+    return null;
+  }
+}
+const LinkCard: React.FC<{ url: string }> = ({ url }) => {
+  const l = linkInfo(url);
+  if (!l) return null;
+  return (
+    <a className="kd-livelink" href={l.href} target="_blank" rel="noopener noreferrer nofollow">
+      <span className="kd-livelink__icon" aria-hidden="true">
+        {l.icon ? <BrandIcon name={l.icon} size={20} /> : <span>↗</span>}
+      </span>
+      <span className="kd-livelink__text">
+        <b>{l.name} पर पोस्ट देखें</b>
+        <span>{l.host}</span>
+      </span>
+    </a>
+  );
+};
 
 const newestFirst = (a: LiveNewsUpdate, b: LiveNewsUpdate) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0);
 const timeOf = (u: LiveNewsUpdate) => {
@@ -133,7 +170,14 @@ export const LiveFeedPageView: React.FC<Props> = ({ liveBlog: blog, allLiveBlogs
                   </p>
                   {u.title && <h2 className="kd-timeline__title">{u.title}</h2>}
                   {u.content && <p className="kd-timeline__body">{u.content}</p>}
-                  {u.imageUrl && <img className="kd-timeline__img" src={u.imageUrl} alt={u.title || ''} loading="lazy" decoding="async" />}
+                  {u.videoUrl ? (
+                    <div className="kd-timeline__video">
+                      <VideoPlayer a={{ id: u.id, title: u.title || blog.title, videoUrl: u.videoUrl, imageUrl: u.imageUrl || '' } as NewsArticle} />
+                    </div>
+                  ) : (
+                    u.imageUrl && <img className="kd-timeline__img" src={u.imageUrl} alt={u.title || ''} loading="lazy" decoding="async" />
+                  )}
+                  {u.linkUrl && <LinkCard url={u.linkUrl} />}
                   {u.authorName && <p className="kd-meta">— {u.authorName}</p>}
                 </li>
               ))}

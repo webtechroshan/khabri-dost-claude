@@ -4,6 +4,7 @@ import { uploadImage } from '../../utils/imageUpload';
 import { categoryLabel } from '../site/format';
 import { CATEGORY_IDS } from '../../utils/routes';
 import type { LiveBlogEvent, LiveNewsUpdate, NewsCategory } from '../../types/news';
+import { videoSource } from '../site/Media';
 
 const newId = (p: string) => `${p}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
@@ -13,7 +14,8 @@ export const LiveManager: React.FC = () => {
   const [openId, setOpenId] = useState<string | null>(liveBlogs[0]?.id || null);
   const [busy, setBusy] = useState(false);
   const [nb, setNb] = useState({ title: '', summary: '', category: 'national' as NewsCategory });
-  const [up, setUp] = useState({ title: '', content: '', tag: '', isImportant: false, imageUrl: '' });
+  const EMPTY_UP = { title: '', content: '', tag: '', isImportant: false, imageUrl: '', videoUrl: '', linkUrl: '' };
+  const [up, setUp] = useState(EMPTY_UP);
   const blog = liveBlogs.find((b) => b.id === openId) || null;
 
   if (!me.isEditor) return <Denied what="managing live coverage" />;
@@ -46,9 +48,25 @@ export const LiveManager: React.FC = () => {
 
   const post = async () => {
     if (!blog) return;
-    if (!up.title.trim() && !up.content.trim()) return notify('Write the update first.', 'error');
-    const u: LiveNewsUpdate = { id: newId('up'), timestamp: '', title: up.title.trim(), content: up.content.trim(), authorName: me.name, tag: up.tag.trim(), isImportant: up.isImportant, createdAt: new Date().toISOString(), ...(up.imageUrl ? { imageUrl: up.imageUrl } : {}) };
-    if (await save({ ...blog, updates: [u, ...(blog.updates || [])] }, 'Update posted.')) setUp({ title: '', content: '', tag: '', isImportant: false, imageUrl: '' });
+    const videoUrl = up.videoUrl.trim();
+    const linkUrl = up.linkUrl.trim();
+    if (!up.title.trim() && !up.content.trim() && !up.imageUrl && !videoUrl && !linkUrl) return notify('Write the update first.', 'error');
+    if (videoUrl && !videoSource(videoUrl)) return notify('Video link must be a YouTube link or an https link to an .mp4 or .webm file.', 'error');
+    if (linkUrl && !/^https:\/\/[^\s]+$/.test(linkUrl)) return notify('Post link must start with https://', 'error');
+    const u: LiveNewsUpdate = {
+      id: newId('up'),
+      timestamp: '',
+      title: up.title.trim(),
+      content: up.content.trim(),
+      authorName: me.name,
+      tag: up.tag.trim(),
+      isImportant: up.isImportant,
+      createdAt: new Date().toISOString(),
+      ...(up.imageUrl ? { imageUrl: up.imageUrl } : {}),
+      ...(videoUrl ? { videoUrl } : {}),
+      ...(linkUrl ? { linkUrl } : {}),
+    };
+    if (await save({ ...blog, updates: [u, ...(blog.updates || [])] }, 'Update posted.')) setUp(EMPTY_UP);
   };
 
   const attach = async (f?: File) => {
@@ -168,7 +186,18 @@ export const LiveManager: React.FC = () => {
                   <input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => (attach(e.target.files?.[0]), (e.target.value = ''))} />
                 </label>
                 {up.imageUrl && <img src={up.imageUrl} alt="" width={64} height={40} style={{ objectFit: 'cover', borderRadius: 4 }} />}
+                {up.imageUrl && (
+                  <button type="button" className="kd-btn kd-btn--ghost kd-btn--sm" onClick={() => setUp({ ...up, imageUrl: '' })}>
+                    Remove photo
+                  </button>
+                )}
               </div>
+              <Field label="Video link (optional)" id="up-video" help="YouTube link, or an https link to an .mp4 / .webm file. Plays inside the update.">
+                <input id="up-video" className="kd-input" type="url" inputMode="url" placeholder="https://www.youtube.com/watch?v=…" maxLength={500} value={up.videoUrl} onChange={(e) => setUp({ ...up, videoUrl: e.target.value })} />
+              </Field>
+              <Field label="Social post or source link (optional)" id="up-link" help="A post on X, Instagram, Facebook, Threads or any https page. Shown as a link card; no outside scripts are loaded.">
+                <input id="up-link" className="kd-input" type="url" inputMode="url" placeholder="https://x.com/…" maxLength={500} value={up.linkUrl} onChange={(e) => setUp({ ...up, linkUrl: e.target.value })} />
+              </Field>
               <button type="button" className="kd-btn kd-btn--primary" disabled={busy} onClick={post}>
                 {busy ? 'Posting…' : 'Post update'}
               </button>
@@ -184,6 +213,9 @@ export const LiveManager: React.FC = () => {
                     <div>
                       <span className="kd-help">{u.createdAt ? new Date(u.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) : u.timestamp}</span>
                       {u.isImportant && <strong> · important</strong>}
+                      {u.imageUrl && <span className="kd-help"> · photo</span>}
+                      {u.videoUrl && <span className="kd-help"> · video</span>}
+                      {u.linkUrl && <span className="kd-help"> · link</span>}
                       <p lang="hi" style={{ margin: '2px 0 0' }}>
                         <strong>{u.title}</strong> {u.content}
                       </p>
