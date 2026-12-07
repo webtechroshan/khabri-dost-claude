@@ -2689,13 +2689,14 @@ a.kd-kicker:hover {
 }
 .kd-toc {
   max-width: var(--kd-measure);
-  margin: 0 0 24px;
+  margin: 24px 0;
   padding: 14px 18px;
   border: 1px solid var(--kd-line);
 }
 .kd-toc h2 {
   margin: 0 0 8px;
   font-size: 1rem;
+  font-weight: 700;
   line-height: 1.3;
 }
 .kd-toc ol {

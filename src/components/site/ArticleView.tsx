@@ -117,10 +117,10 @@ const ShareButtons: React.FC<{ url: string; title: string; compact?: boolean; me
 };
 
 /** Settings → Article page → Table of contents: the story's subheadings (at least 3), read from the rendered text. */
-const Contents: React.FC<{ body: React.RefObject<HTMLDivElement | null>; content: unknown }> = ({ body, content }) => {
+const Contents: React.FC<{ body: HTMLDivElement | null; content: unknown }> = ({ body, content }) => {
   const [items, setItems] = useState<Array<{ id: string; text: string }>>([]);
   useLayoutEffect(() => {
-    const hs = Array.from(body.current?.querySelectorAll<HTMLElement>('h2, h3') || []).filter((h) => h.textContent?.trim());
+    const hs = Array.from(body?.querySelectorAll<HTMLElement>('h2, h3') || []).filter((h) => h.textContent?.trim());
     hs.forEach((h, i) => (h.id ||= `kd-s-${i + 1}`));
     setItems(hs.length >= 3 ? hs.map((h) => ({ id: h.id, text: h.textContent!.trim() })) : []);
   }, [body, content]);
@@ -255,7 +255,8 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
   // What the byline and toolbar show: Newsroom → Settings → Article page.
   const th = themeOf(settings);
   const brk = useContext(BreakingOptions);
-  const prose = useRef<HTMLDivElement>(null);
+  // State, not a ref: the contents box comes before the text, so it needs a re-render once the text is there.
+  const [prose, setProse] = useState<HTMLDivElement | null>(null);
   const m: ArticleMetaSettings = {
     ...DEFAULT_ARTICLE_META_SETTINGS,
     ...settings.articleMetaSettings,
@@ -441,7 +442,7 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
           )}
 
           {th.toc && <Contents body={prose} content={blocks} />}
-          <div className="kd-prose article-content-container" ref={prose}>
+          <div className="kd-prose article-content-container" ref={setProse}>
             {blocks.map((b, i) => (
               <React.Fragment key={i}>
                 {renderArticleBlock(b, `b${i}`)}
