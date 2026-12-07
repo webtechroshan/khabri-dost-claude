@@ -4072,7 +4072,7 @@ button.kd-stat:hover {
 .kd-vslot {
   aspect-ratio: 16 / 9;
 }
-.kd-vstudio__player--float {
+.kd-vstudio__player.kd-vstudio__player--float {
   position: fixed;
   right: 16px;
   bottom: 16px;
@@ -4082,7 +4082,7 @@ button.kd-stat:hover {
 }
 @media (max-width: 767px) {
   /* Above the phone share bar. */
-  .kd-vstudio__player--float {
+  .kd-vstudio__player.kd-vstudio__player--float {
     bottom: calc(72px + env(safe-area-inset-bottom));
   }
 }
