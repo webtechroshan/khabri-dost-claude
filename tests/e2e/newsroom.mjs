@@ -238,6 +238,10 @@ for (const width of [1366, 390]) {
       );
     }
     await go(p, 'Advertisements');
+    expect(await p.isDisabled('button:has-text("Save advertisements")'), 'admin: Save advertisements is off until something changes');
+    const dev = p.locator('select[id$="-dev"]').first();
+    const other = await dev.evaluate((s) => [...s.options].find((o) => o.value !== s.value).value);
+    await dev.selectOption(other);
     await p.click('button:has-text("Save advertisements")');
     expect(await noticeMatches(p, /saved/), 'admin: save advertisements');
     // Google → Services: ads.txt and the Search Console tag come from the server right after saving.
