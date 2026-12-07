@@ -33,10 +33,20 @@ async function open(email, width = 1366) {
   return { p, errors };
 }
 const nav = (p) => p.$$eval('.kd-nr__navbtn', (b) => b.map((x) => x.querySelector('span')?.textContent.trim() || ''));
-const go = async (p, label) => {
-  const menu = await p.$('.kd-nr__menu');
-  if (menu && (await menu.isVisible())) await menu.click();
-  await p.click(`.kd-nr__navbtn:has-text("${label}")`);
+/** Open a newsroom page: "Menu" opens the menu's first page, "Menu › Page" then the page listed under it (WordPress style). */
+const go = async (p, path) => {
+  const [menuLabel, pageLabel] = path.split(' › ');
+  const drawer = async () => {
+    const m = await p.$('.kd-nr__menu');
+    if (m && (await m.isVisible()) && (await m.getAttribute('aria-expanded')) !== 'true') await m.click();
+  };
+  await drawer();
+  await p.click(`.kd-nr__navbtn:has-text("${menuLabel}")`);
+  if (pageLabel) {
+    await p.waitForTimeout(300);
+    await drawer();
+    await p.click(`.kd-nr__sub .kd-nr__subbtn:has-text("${pageLabel}")`);
+  }
   await p.waitForTimeout(500);
 };
 const overflow = (p) =>
@@ -105,15 +115,22 @@ const contactSubject = `परीक्षण संपर्क ${stamp}`;
 for (const width of [1366, 390]) {
   const { p, errors } = await open('admin@example.test', width);
   await p.waitForSelector('.kd-nr', { timeout: 15000 });
-  const screens = ['Dashboard', 'News', 'Write article', 'Live coverage', 'Inbox', 'Media', 'Advertisements', 'SEO & sitemaps', 'Settings', 'Audience', 'My profile', 'Users & roles', 'Daily widgets'];
-  expect((await nav(p)).length === 15, `admin@${width}: expected 15 screens`);
+  const screens = ['Dashboard', 'News', 'News › Add news', 'News › Tags', 'Live coverage', 'Inbox', 'Inbox › Contact messages', 'Media', 'Media › E-paper', 'Appearance', 'Appearance › Daily widgets', 'Advertisements', 'SEO', 'Users', 'Users › Audience', 'Users › Profile', 'Users › Activity log', 'Settings'];
+  expect((await nav(p)).join() === 'Dashboard,News,Live coverage,Media,Inbox,Appearance,Advertisements,SEO,Users,Settings', `admin@${width}: WordPress-style menus (${await nav(p)})`);
+  if (width === 1366) {
+    // A closed menu shows its pages beside it on hover; the open one lists them under it.
+    await p.hover('.kd-nr__navbtn:has-text("Appearance")');
+    expect(await p.isVisible('.kd-nr__fly .kd-nr__subbtn:has-text("Homepage")'), 'admin: hover shows the Appearance pages');
+    await p.click('.kd-nr__fly .kd-nr__subbtn:has-text("Homepage")');
+    expect(await p.isVisible('.kd-nr__sub .kd-nr__subbtn[aria-current="page"]:has-text("Homepage")'), 'admin: Appearance › Homepage opens and stays listed');
+  }
   for (const s of screens) {
     await go(p, s);
     expect((await p.$$('.kd-nr__main h1')).length === 1, `admin@${width} ${s}: one h1`);
     expect((await overflow(p)) <= 0, `admin@${width} ${s}: horizontal overflow`);
   }
   if (width === 1366) {
-    await go(p, 'Write article');
+    await go(p, 'News › Add news');
     await p.fill('#ed-title', 'परीक्षण: संपादक की ओर से प्रकाशित ख़बर');
     const body = await p.$('[contenteditable="true"]');
     await body.click();
@@ -188,9 +205,7 @@ for (const width of [1366, 390]) {
     expect(await noticeMatches(p, /saved/), 'admin: save settings');
     // Category description: shown under the category heading and used as its search description.
     {
-      const menu = await p.$('.kd-nr__menu');
-      if (menu && (await menu.isVisible())) await menu.click();
-      await p.click('.kd-nr__subbtn:has-text("Navigation")');
+      await go(p, 'Appearance › Menus & categories');
     }
     const descId = await p.$eval('textarea[id^="desc-"]', (el) => el.id);
     const catId = descId.slice('desc-'.length);
@@ -208,7 +223,7 @@ for (const width of [1366, 390]) {
       await pub.close();
     }
     // Tags: rename a tag in every story that has it.
-    await go(p, 'Tags');
+    await go(p, 'News › Tags');
     const tagRows = await p.$$eval('.kd-table tbody tr', (r) => r.map((x) => [x.cells[0].firstChild?.textContent || '', Number(x.cells[1].textContent)]));
     const target = tagRows.find(([t]) => t !== 'परीक्षण');
     expect(tagRows.some(([t, n]) => t === 'परीक्षण' && n > 1) && !!target, `admin: Tags lists the seeded tags (${tagRows.length})`);
@@ -225,7 +240,7 @@ for (const width of [1366, 390]) {
     await go(p, 'Advertisements');
     await p.click('button:has-text("Save advertisements")');
     expect(await noticeMatches(p, /saved/), 'admin: save advertisements');
-    await go(p, 'Users & roles');
+    await go(p, 'Users');
     const who = `new${Date.now() % 100000}@example.test`;
     await p.fill('#u-email', who);
     await p.fill('#u-name', 'New Member');
@@ -235,7 +250,7 @@ for (const width of [1366, 390]) {
       'admin: add a newsroom member'
     );
     // Public profile: fill it in, then the author page shows it and the server adds ProfilePage JSON-LD.
-    await go(p, 'My profile');
+    await go(p, 'Users › Profile');
     await p.waitForFunction(() => !!document.getElementById('pf-name')?.value, null, { timeout: 8000 }).catch(() => {});
     const byline = await p.$eval('#pf-name', (el) => el.value);
     const bio = 'परीक्षण परिचय: यह संवाददाता दस वर्षों से राजनीति और प्रशासन से जुड़ी ख़बरें लिखते हैं और ज़मीनी रिपोर्टिंग करते हैं।';
@@ -302,13 +317,13 @@ for (const width of [1366, 390]) {
     }
 
     // Staff search by name.
-    await go(p, 'Users & roles');
+    await go(p, 'Users');
     await p.fill('#u-find', 'New Member');
     const rows = await p.$$eval('.kd-table:not(#role-table) tbody tr', (r) => r.length);
     expect(rows === 1, `admin: staff search shows ${rows} rows`);
 
     // Unsaved changes: Cancel keeps the editor open; leaving asks first.
-    await go(p, 'Write article');
+    await go(p, 'News › Add news');
     await p.fill('#ed-title', 'परीक्षण: बिना सहेजे बदलाव');
     p.dismissNext = true;
     await p.click('.kd-nr__navbtn:has-text("Dashboard")');
@@ -339,14 +354,14 @@ for (const width of [1366, 390]) {
     expect(!!(await p.$('.kd-agenda')), 'admin: 14-day schedule shows on the Scheduled tab');
 
     const seen = (text) => p.waitForFunction((w) => document.body.textContent.includes(w), text, { timeout: 8000 }).then(() => true).catch(() => false);
-    await go(p, 'Audience');
+    await go(p, 'Users › Audience');
     expect(await seen(subscriberEmail), 'admin: newsletter subscriber visible in Audience');
     await go(p, 'Inbox');
     await p.click('.kd-tabs [role="tab"]:nth-child(2)');
     expect(await seen(contactSubject), 'admin: contact message visible in Inbox');
 
     // Activity log records the bulk unpublish and the restore above.
-    await go(p, 'Activity log');
+    await go(p, 'Users › Activity log');
     expect(await seen('Unpublished a story'), 'admin: activity log shows the unpublish');
     expect(await seen('Restored a story'), 'admin: activity log shows the restore');
     await p.selectOption('#ac-what', 'restored');
@@ -362,8 +377,8 @@ for (const width of [1366, 390]) {
   const { p, errors } = await open('reporter@example.test', 390);
   await p.waitForSelector('.kd-nr', { timeout: 15000 });
   const n = await nav(p);
-  expect(!n.includes('Advertisements') && !n.includes('Users & roles') && !n.includes('Inbox') && !n.includes('Live coverage') && !n.includes('Activity log'), `reporter: restricted nav (${n.join(', ')})`);
-  await go(p, 'Write article');
+  expect(!n.includes('Advertisements') && !n.includes('Users') && n.includes('Profile') && !n.includes('Inbox') && !n.includes('Live coverage') && !n.includes('Activity log'), `reporter: restricted nav (${n.join(', ')})`);
+  await go(p, 'News › Add news');
   const buttons = await p.$$eval('.kd-editor__side button', (b) => b.map((x) => x.textContent.trim()));
   expect(!buttons.includes('Publish now'), 'reporter: no publish button');
   await p.fill('#ed-title', 'परीक्षण: रिपोर्टर की ड्राफ़्ट ख़बर');

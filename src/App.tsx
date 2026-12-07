@@ -692,9 +692,10 @@ function NewsPortalMain() {
       {showAdminBackend && isStaff && user && (
         <NewsroomApp
           initialScreen={adminInitialTab}
-          onClose={() => setShowAdminBackend(false)}
+          onClose={() => (setShowAdminBackend(false), setAdminInitialTab('dashboard'))}
           onSignOut={() => {
             setShowAdminBackend(false);
+            setAdminInitialTab('dashboard');
             logoutStaff();
           }}
           articles={staffArticles}
@@ -731,6 +732,7 @@ function NewsPortalMain() {
           }}
           viewArticle={(art) => {
             setShowAdminBackend(false);
+            setAdminInitialTab('dashboard');
             handleSelectArticle(art);
           }}
         />

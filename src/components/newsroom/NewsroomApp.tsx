@@ -7,11 +7,12 @@ import { ArticleEditor } from './ArticleEditor';
 import { Inbox } from './Inbox';
 import { Ads } from './Ads';
 import { Users } from './Users';
-import { SettingsScreen, SETTINGS_SECTIONS } from './SettingsScreen';
+import { SettingsScreen } from './SettingsScreen';
 import { SeoScreen } from './SeoScreen';
 import { WidgetsScreen } from './WidgetsScreen';
 import { Audience } from './Audience';
 import { LiveScreen, MediaScreen } from './Embedded';
+import { newsroomMenus, visibleMenus, activeOf, type Need } from './menu';
 import { ProfileScreen } from './ProfileScreen';
 import { TagsScreen } from './TagsScreen';
 import { ActivityScreen } from './ActivityScreen';
@@ -23,7 +24,6 @@ import { themeOf } from '../../utils/themeOptions';
 
 export type ScreenId = 'dashboard' | 'news' | 'editor' | 'live' | 'media' | 'inbox' | 'ads' | 'audience' | 'seo' | 'users' | 'settings' | 'widgets' | 'profile' | 'tags' | 'activity';
 
-type NavItem = { id: ScreenId; label: string; badge?: number; need?: 'editor' | 'admin' };
 
 interface Props extends Omit<NewsroomData, 'notify' | 'setUnsaved'> {
   initialScreen?: string;
@@ -113,42 +113,15 @@ export const NewsroomApp: React.FC<Props> = ({ initialScreen, onClose, onSignOut
   const review = data.articles.filter((a) => a.status === 'pending_review').length;
   const newInbox = data.submissions.filter((s) => s.status === 'pending').length + data.inquiries.filter((i) => i.status === 'new').length;
 
-  const groups: Array<{ title: string; items: NavItem[] }> = useMemo(
-    () => [
-      {
-        title: 'Newsroom',
-        items: [
-          { id: 'dashboard', label: 'Dashboard' },
-          { id: 'news', label: 'News', badge: review || undefined },
-          { id: 'editor', label: 'Write article' },
-          { id: 'live', label: 'Live coverage', need: 'editor' },
-          { id: 'inbox', label: 'Inbox', badge: newInbox || undefined, need: 'editor' },
-        ],
-      },
-      { title: 'Content', items: [{ id: 'media', label: 'Media' }, { id: 'tags', label: 'Tags', need: 'editor' }] },
-      {
-        title: 'Site',
-        items: [
-          { id: 'ads', label: 'Advertisements', need: 'admin' },
-          { id: 'seo', label: 'SEO & sitemaps' },
-          { id: 'widgets', label: 'Daily widgets', need: 'admin' },
-          { id: 'settings', label: 'Settings', need: 'admin' },
-        ],
-      },
-      {
-        title: 'People',
-        items: [
-          { id: 'profile', label: 'My profile' },
-          { id: 'audience', label: 'Audience', need: 'admin' },
-          { id: 'users', label: 'Users & roles', need: 'admin' },
-          { id: 'activity', label: 'Activity log', need: 'admin' },
-        ],
-      },
-    ],
-    [review, newInbox]
-  );
-
-  const allowed = (n: NavItem) => !n.need || (n.need === 'admin' ? me.isAdmin : me.isEditor);
+  const may = (need?: Need) => !need || (need === 'admin' ? me.isAdmin : me.isEditor);
+  const menus = useMemo(() => visibleMenus(newsroomMenus(review, newInbox), may), [review, newInbox, me.isAdmin, me.isEditor]);
+  const active = activeOf(menus, screen, arg);
+  // Desktop: hovering (or tabbing into) a closed menu shows its pages beside it, like WordPress.
+  const [fly, setFly] = useState<{ key: string; top: number; left: number } | null>(null);
+  const showFly = (key: string) => (e: React.SyntheticEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    setFly({ key, top: r.top, left: r.right });
+  };
 
   // Every change made through the newsroom is written to the activity log here, in one place.
   const by = { uid: me.uid, name: me.name };
@@ -211,36 +184,44 @@ export const NewsroomApp: React.FC<Props> = ({ initialScreen, onClose, onSignOut
           </button>
         </header>
 
-        <nav className={`kd-nr__side${navOpen ? ' kd-nr__side--open' : ''}`} aria-label="Newsroom">
-          {groups.map((g) => {
-            const items = g.items.filter(allowed);
-            if (!items.length) return null;
+        <nav className={`kd-nr__side${navOpen ? ' kd-nr__side--open' : ''}`} aria-label="Newsroom" onScroll={() => setFly(null)}>
+          {menus.map((m) => {
+            const single = m.items.length === 1;
+            const open = active.menu === m.key;
+            const first = m.items[0];
+            const badge = (n?: number) => (n ? <em aria-label={`${n} waiting`}>{n}</em> : null);
+            const pages = m.items.map((it) => (
+              <button key={it.label} type="button" className="kd-nr__subbtn" aria-current={active.item === it ? 'page' : undefined} onClick={() => (setFly(null), go(it.screen, it.arg))}>
+                <span>{it.label}</span>
+                {badge(it.badge)}
+              </button>
+            ));
             return (
-              <div key={g.title}>
-                <div className="kd-nr__group">{g.title}</div>
-                {items.map((n) => (
-                  <React.Fragment key={n.id}>
-                    <button
-                      type="button"
-                      className="kd-nr__navbtn"
-                      aria-current={screen === n.id && n.id !== 'settings' ? 'page' : undefined}
-                      aria-expanded={n.id === 'settings' ? screen === 'settings' : undefined}
-                      onClick={() => go(n.id)}
-                    >
-                      <span>{n.label}</span>
-                      {n.badge ? <em aria-label={`${n.badge} waiting`}>{n.badge}</em> : null}
-                    </button>
-                    {n.id === 'settings' && screen === 'settings' && (
-                      <div className="kd-nr__sub">
-                        {SETTINGS_SECTIONS.map((s) => (
-                          <button key={s.id} type="button" className="kd-nr__subbtn" aria-current={(arg || 'branding') === s.id ? 'page' : undefined} onClick={() => go('settings', s.id)}>
-                            {s.label}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </React.Fragment>
-                ))}
+              <div
+                key={m.key}
+                className="kd-nr__menuitem"
+                onMouseEnter={single || open ? undefined : showFly(m.key)}
+                onMouseLeave={() => setFly(null)}
+                onFocus={single || open ? undefined : showFly(m.key)}
+                onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setFly(null)}
+                onKeyDown={(e) => e.key === 'Escape' && setFly(null)}
+              >
+                <button
+                  type="button"
+                  className="kd-nr__navbtn"
+                  aria-current={single && open ? 'page' : undefined}
+                  aria-expanded={single ? undefined : open}
+                  onClick={() => (setFly(null), go(first.screen, first.arg))}
+                >
+                  <span>{single ? first.label : m.label}</span>
+                  {badge(m.badge)}
+                </button>
+                {!single && open && <div className="kd-nr__sub" aria-label={m.label}>{pages}</div>}
+                {!single && !open && fly?.key === m.key && (
+                  <div className="kd-nr__fly" aria-label={m.label} style={{ top: fly.top, left: fly.left }}>
+                    {pages}
+                  </div>
+                )}
               </div>
             );
           })}
@@ -252,8 +233,8 @@ export const NewsroomApp: React.FC<Props> = ({ initialScreen, onClose, onSignOut
           {screen === 'editor' && <ArticleEditor key={`${editorKey}-${arg || 'new'}`} articleId={arg} go={go} />}
           {screen === 'live' && <LiveScreen />}
           {screen === 'profile' && <ProfileScreen />}
-          {screen === 'media' && <MediaScreen />}
-          {screen === 'inbox' && <Inbox initialTab={arg} />}
+          {screen === 'media' && <MediaScreen key={arg || 'library'} initialTab={arg} />}
+          {screen === 'inbox' && <Inbox key={arg || 'tips'} initialTab={arg} />}
           {screen === 'ads' && <Ads />}
           {screen === 'audience' && <Audience />}
           {screen === 'seo' && <SeoScreen go={go} />}

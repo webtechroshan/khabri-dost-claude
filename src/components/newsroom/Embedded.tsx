@@ -8,8 +8,8 @@ import { LiveManager } from './LiveManager';
 export const LiveScreen: React.FC = () => <LiveManager />;
 
 /** Media: image library and the e-paper editions. */
-export const MediaScreen: React.FC = () => {
-  const [tab, setTab] = useState<'library' | 'epaper'>('library');
+export const MediaScreen: React.FC<{ initialTab?: string }> = ({ initialTab }) => {
+  const [tab, setTab] = useState<'library' | 'epaper'>(initialTab === 'epaper' ? 'epaper' : 'library');
   return (
     <div className="kd-nr__page">
       <PageHead title="Media" sub="Use only images, videos and PDFs the newsroom has the right to publish." />

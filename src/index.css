@@ -5327,7 +5327,7 @@ html[data-kd-links='off'] .kd-prose a:focus-visible {
   justify-items: end;
 }
 
-/* Settings pages listed under Settings in the newsroom menu, like WordPress. */
+/* Pages listed under the open newsroom menu, like WordPress. */
 .kd-nr__sub {
   margin: 2px 0 6px 10px;
   padding-left: 8px;
@@ -5470,4 +5470,46 @@ html[data-kd-submit='off'] li:has(> a[href='/submit-news']) {
 .kd-notice-box a {
   color: var(--kd-brand-ink);
   text-decoration: underline;
+}
+
+/* Newsroom menu, WordPress style: the open menu lists its pages under it; on desktop a closed menu shows them beside it on hover or focus. */
+.kd-nr__menuitem + .kd-nr__menuitem {
+  margin-top: 2px;
+}
+.kd-nr__subbtn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.kd-nr__subbtn em {
+  font-style: normal;
+  font-size: 12px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--kd-surface-2);
+  color: var(--kd-ink-3);
+}
+.kd-nr__fly {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .kd-nr__fly {
+    position: fixed;
+    z-index: 5;
+    display: block;
+    min-width: 220px;
+    margin-left: 6px;
+    padding: 6px;
+    border: 1px solid var(--kd-line);
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: var(--kd-pop);
+  }
+  /* Invisible bridge so the pointer can move from the menu to the pages beside it. */
+  .kd-nr__fly::before {
+    content: '';
+    position: absolute;
+    inset: 0 100% 0 -10px;
+  }
 }
