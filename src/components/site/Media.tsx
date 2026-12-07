@@ -32,17 +32,36 @@ const thumb = (a: NewsArticle) => {
 };
 
 /** One article's video: an MP4 player, or a YouTube facade that loads the embed only after a click. */
-export const VideoPlayer: React.FC<{ a: NewsArticle }> = ({ a }) => {
-  const [playing, setPlaying] = useState(false);
+/** `autoplay`: start muted at once (not for readers who ask for less motion). `float`: once playing, keep it in a corner while scrolled past. */
+export const VideoPlayer: React.FC<{ a: NewsArticle; autoplay?: boolean; float?: boolean }> = ({ a, autoplay, float }) => {
+  const auto = !!autoplay && typeof window !== 'undefined' && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const [playing, setPlaying] = useState(auto);
+  const [past, setPast] = useState(false);
+  const [closed, setClosed] = useState(false);
+  const slot = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = slot.current;
+    if (!float || !playing || !el || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([e]) => setPast(!e.isIntersecting && e.boundingClientRect.top < 0));
+    io.observe(el);
+    return () => io.disconnect();
+  }, [float, playing]);
   const src = videoSource(a.videoUrl);
   if (!src) return null;
+  const floating = !!float && playing && past && !closed;
   return (
-    <div className="kd-vstudio__player">
+    <div ref={slot} className={float ? 'kd-vslot' : undefined}>
+    <div className={`kd-vstudio__player${floating ? ' kd-vstudio__player--float' : ''}`}>
+      {floating && (
+        <button type="button" className="kd-vfloat__close" onClick={() => setClosed(true)} aria-label="छोटी विंडो बंद करें">
+          <X size={16} aria-hidden="true" />
+        </button>
+      )}
       {'file' in src ? (
-        <video src={src.file} poster={cardImage(a) || undefined} controls preload="none" playsInline />
+        <video src={src.file} poster={cardImage(a) || undefined} controls preload={auto ? 'metadata' : 'none'} playsInline autoPlay={auto} muted={auto} onPlay={() => setPlaying(true)} />
       ) : playing ? (
         <iframe
-          src={`https://www.youtube-nocookie.com/embed/${src.yt}?autoplay=1&rel=0`}
+          src={`https://www.youtube-nocookie.com/embed/${src.yt}?autoplay=1&rel=0${auto ? '&mute=1&playsinline=1' : ''}`}
           title={a.title}
           allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
           allowFullScreen
@@ -55,6 +74,7 @@ export const VideoPlayer: React.FC<{ a: NewsArticle }> = ({ a }) => {
           </span>
         </button>
       )}
+    </div>
     </div>
   );
 };

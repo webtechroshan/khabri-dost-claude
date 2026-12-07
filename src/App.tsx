@@ -543,6 +543,7 @@ function NewsPortalMain() {
         hasLive={liveBlogs.some((b) => b.isLive)}
         isStaff={isStaff}
         onOpenNewsroom={() => setShowAdminBackend(true)}
+        suggestFrom={articles}
       />
 
       {adKind(portalSettings.sidebarAdsConfig?.headerSlot, portalSettings.googleServices?.adsenseClientId) && (

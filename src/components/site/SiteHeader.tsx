@@ -27,7 +27,15 @@ interface Props {
   hasLive: boolean;
   isStaff: boolean;
   onOpenNewsroom: () => void;
+  /** Stories for "suggestions while typing" (Settings → Header → Search). */
+  suggestFrom: NewsArticle[];
 }
+
+/** Up to `max` headlines containing the typed text (2+ characters). */
+export const suggestHeadlines = (items: NewsArticle[], q: string, max = 6) => {
+  const s = q.trim().toLowerCase();
+  return s.length < 2 ? [] : items.filter((a) => (a.title || '').toLowerCase().includes(s)).slice(0, max);
+};
 
 const todayHindi = () =>
   new Date().toLocaleDateString('hi-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' });
@@ -88,12 +96,15 @@ export const SiteHeader: React.FC<Props> = ({
   hasLive,
   isStaff,
   onOpenNewsroom,
+  suggestFrom,
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(!!searchQuery);
   const [q, setQ] = useState(searchQuery);
   const searchRef = useRef<HTMLInputElement>(null);
+  // Which search form has focus ('desk' or 'box'); suggestions show only under that one.
+  const [typingIn, setTypingIn] = useState('');
   const showEPaper = settings.headerFooter?.headerShowEPaper !== false;
   const socials = socialLinksOf(settings);
   const th = themeOf(settings);
@@ -106,8 +117,28 @@ export const SiteHeader: React.FC<Props> = ({
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
+    setTypingIn('');
     if (q.trim()) onSearch(q.trim());
   };
+  const hits = th.searchSuggest ? suggestHeadlines(suggestFrom, q) : [];
+  const focusProps = (id: string) => ({
+    onFocus: () => setTypingIn(id),
+    onBlur: (e: React.FocusEvent<HTMLFormElement>) => !e.currentTarget.contains(e.relatedTarget as Node) && setTypingIn(''),
+    onKeyDown: (e: React.KeyboardEvent) => e.key === 'Escape' && setTypingIn(''),
+  });
+  const suggestions = (id: string) =>
+    typingIn === id &&
+    hits.length > 0 && (
+      <ul className="kd-suggest" aria-label="मिलती-जुलती ख़बरें">
+        {hits.map((a) => (
+          <li key={a.id}>
+            <a href={articleHref(a)} onClick={() => (setTypingIn(''), setSearchOpen(false))}>
+              {a.title}
+            </a>
+          </li>
+        ))}
+      </ul>
+    );
 
   const navLink = (c: NavCategory) => (
     <li key={c.id}>
@@ -169,12 +200,13 @@ export const SiteHeader: React.FC<Props> = ({
             <Wordmark settings={settings} />
             {settings.headerFooter?.siteTagline?.trim() && <span className="kd-logo__tag">{settings.headerFooter.siteTagline.trim()}</span>}
           </a>
-          <form role="search" className="kd-mast__search" onSubmit={submit}>
+          <form role="search" className="kd-mast__search" onSubmit={submit} {...focusProps('desk')}>
             <Search size={16} aria-hidden="true" />
             <label htmlFor="kd-q-desk" className="sr-only">
               ख़बर खोजें
             </label>
             <input id="kd-q-desk" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ख़बरें खोजें…" />
+            {suggestions('desk')}
           </form>
           <button
             type="button"
@@ -189,7 +221,7 @@ export const SiteHeader: React.FC<Props> = ({
         </div>
         {searchOpen && (
           <div className="kd-container" id="kd-search">
-            <form role="search" className="kd-search-row kd-search-row--header" onSubmit={submit}>
+            <form role="search" className="kd-search-row kd-search-row--header" onSubmit={submit} {...focusProps('box')}>
               <label htmlFor="kd-q" className="sr-only">
                 ख़बर खोजें
               </label>
@@ -197,6 +229,7 @@ export const SiteHeader: React.FC<Props> = ({
               <button type="submit" className="kd-btn kd-btn--primary">
                 खोजें
               </button>
+              {suggestions('box')}
             </form>
           </div>
         )}

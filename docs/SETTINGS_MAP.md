@@ -72,7 +72,7 @@ Settings is for administrators only. Other screens (Ads, SEO & sitemaps, Widgets
 | Option | What it does | Default | Status |
 |---|---|---|---|
 | Search button | Shows the search button and box | on | PR 1 |
-| Suggestions while typing | Matching headlines appear under the box | off | PR 2 |
+| Suggestions while typing | Matching headlines appear under the box (from the newest stories already loaded) | off | Built (PR 2d) |
 
 ### 2.3 Category bar
 | Option | What it does | Default | Status |
@@ -205,9 +205,9 @@ Each section has: **on/off**, **move up/down**, **heading text** (where it has a
 |---|---|---|
 | Listen button, text size button | on | Built |
 | Print button | on | PR 1 |
-| Default text size (normal / large) | normal | PR 2 |
+| Default text size (normal / large) | normal | Covered by Cards & design → Story text size (17–20 px) |
 | Large first letter (drop cap) | off | PR 1 |
-| Underline links in the story | on | PR 2 |
+| Underline links in the story | on | Built (PR 2d; off still underlines on hover and focus) |
 
 ### 7.3 Sharing
 | Option | Default | Status |
@@ -229,8 +229,8 @@ Each section has: **on/off**, **move up/down**, **heading text** (where it has a
 ### 7.5 Photos and video in stories
 | Option | Default | Status |
 |---|---|---|
-| Tap a gallery photo to open it full screen | on | PR 2 |
-| Play the story video muted on its own | off | PR 2 |
+| Tap a gallery photo to open it full screen | on | Built (PR 2d) |
+| Play the story video muted on its own | off | Built (PR 2d; not for readers who ask for less motion) |
 
 ### 7.6 Ads in stories
 | Option | Default | Status |
@@ -305,7 +305,7 @@ The Ads screen keeps slots and AdSense (Built).
 | Contact form | On the contact page | on | Built (PR 2c; the grievance form always stays) |
 | Writer pages | Team and writer pages on/off | on | PR 3 |
 | Writer social links | In the byline and writer box | on | PR 3 |
-| Add to home screen (PWA) | App name, icon and colour for phones | off | PR 2d |
+| Add to home screen (PWA) | App name, icon and colour for phones | off | Not now (owner, Dec 2026) |
 
 ## Tab 16. Live and breaking
 | Option | Default | Status |
@@ -364,10 +364,10 @@ The owner's own WordPress site runs the Foxiz theme (134 option sections) with R
 | Next / previous story links | 7.4 After the story | Next/Prev Post Pagination | PR 1 |
 | Newsletter box after the story | 7.4 After the story | Content Area → Bottom Newsletter | PR 1 |
 | Story text width (narrow / normal) | 7.2 Reading tools | Content Area → Paragraph Line Length | PR 1 |
-| Floating share bar on the left (desktop) | 7.3 Sharing | Share on Socials → Fixed Left Share Bar | PR 2 |
+| Floating share bar on the left (desktop) | 7.3 Sharing | Share on Socials → Fixed Left Share Bar | Built (PR 2d; 1440 px and wider) |
 | Pinterest and Reddit share buttons | 7.3 Sharing | Share on Socials | PR 1 |
-| Video keeps playing in a small window while scrolling | 7.5 Photos and video | Single Post → Floating | PR 2 |
-| "Sponsored" label for paid stories (per story, label text in settings) | 7.1, editor | Sponsored Post | PR 2 |
+| Video keeps playing in a small window while scrolling | 7.5 Photos and video | Single Post → Floating | Built (PR 2d) |
+| "Sponsored" label for paid stories (per story, label text in settings) | 7.1, editor | Sponsored Post | Built (PR 2d; article page only, not on cards) |
 | Table of contents for long stories | 7.4 | Table of Contents | PR 3 |
 | Select text to share it | 7.3 Sharing | Highlight Shares | PR 3 |
 | 404 page: search box on/off | 17 Text labels | 404 Page | PR 3 |

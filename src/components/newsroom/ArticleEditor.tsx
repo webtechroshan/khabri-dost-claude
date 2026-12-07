@@ -592,6 +592,10 @@ export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg
                   <span>Breaking news (shows the red band for 24 hours)</span>
                 </label>
                 <label className="kd-check">
+                  <input type="checkbox" checked={!!d.sponsored} onChange={(e) => set('sponsored', e.target.checked)} />
+                  <span>Sponsored (paid story; shows the label from Settings → Article page)</span>
+                </label>
+                <label className="kd-check">
                   <input type="checkbox" checked={!!d.isTopStory} onChange={(e) => set('isTopStory', e.target.checked)} />
                   <span>Lead story on the homepage</span>
                 </label>

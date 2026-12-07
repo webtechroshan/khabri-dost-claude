@@ -73,6 +73,8 @@ export interface NewsArticle {
   location: string;
   sourceAttribution?: string;
   isBreaking?: boolean;
+  /** Paid story: shows Settings → Article page → Sponsored label. */
+  sponsored?: boolean;
   isTopStory?: boolean;
   isPinned?: boolean;
   isEditorsPick?: boolean;

@@ -71,3 +71,15 @@ describe('site extras (settings PR 2c)', () => {
     expect(themeRootAttrs(th).data.kdSubmit).toBe('off');
   });
 });
+
+describe('article extras (settings PR 2d)', () => {
+  it('defaults keep today’s behaviour', () => {
+    const th = themeOf({});
+    expect([th.searchSuggest, th.linkUnderline, th.galleryZoom, th.videoAutoplay, th.videoFloat, th.shareFloat, th.sponsoredLabel]).toEqual([false, true, true, false, false, false, 'प्रायोजित']);
+    expect(themeRootAttrs(th).data).toMatchObject({ kdLinks: 'on', kdSharefloat: 'off' });
+  });
+  it('root attributes follow the switches', () => {
+    const th = themeOf({ themeOptions: { linkUnderline: false, shareFloat: true } } as any);
+    expect(themeRootAttrs(th).data).toMatchObject({ kdLinks: 'off', kdSharefloat: 'on' });
+  });
+});

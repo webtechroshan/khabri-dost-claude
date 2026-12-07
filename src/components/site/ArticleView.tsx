@@ -1,6 +1,6 @@
 import { subLabel } from '../../utils/subcategories';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Share2, Link2, Check, Mail, Printer, ChevronLeft, ChevronRight, MapPin, Eye, ArrowLeft, Camera } from 'lucide-react';
+import { Share2, Link2, Check, Mail, Printer, ChevronLeft, ChevronRight, MapPin, Eye, ArrowLeft, Camera, X, Maximize2 } from 'lucide-react';
 import type { ArticleMetaSettings, NewsArticle, PortalSettings } from '../../types/news';
 import { DEFAULT_ARTICLE_META_SETTINGS } from '../../data/portalDefaults';
 import { splitArticleContent, renderArticleBlock } from '../../utils/articleContentParser';
@@ -143,16 +143,45 @@ const ShareMenu: React.FC<{ url: string; title: string; meta: ArticleMetaSetting
 };
 
 /** Lead image, or a photo carousel when the article has gallery images (original hero carousel). */
-const ArticleGallery: React.FC<{ a: NewsArticle }> = ({ a }) => {
+const ArticleGallery: React.FC<{ a: NewsArticle; zoom: boolean }> = ({ a, zoom }) => {
   const images = useMemo(() => Array.from(new Set([a.imageUrl, ...(a.galleryImages || [])].filter((u): u is string => !!u && /^(https?:|data:image\/|\/)/.test(u)))), [a.imageUrl, a.galleryImages]);
   const [i, setI] = useState(0);
+  const box = useRef<HTMLDialogElement>(null);
   if (images.length === 0) return null;
   const many = images.length > 1;
   const go = (step: number) => setI((n) => (n + step + images.length) % images.length);
+  const nav = (cls = '') =>
+    many && (
+      <>
+        <button type="button" className={`kd-gallery__nav kd-gallery__nav--prev${cls}`} onClick={() => go(-1)} aria-label="पिछली फ़ोटो">
+          <ChevronLeft size={22} aria-hidden="true" />
+        </button>
+        <button type="button" className={`kd-gallery__nav kd-gallery__nav--next${cls}`} onClick={() => go(1)} aria-label="अगली फ़ोटो">
+          <ChevronRight size={22} aria-hidden="true" />
+        </button>
+      </>
+    );
   return (
-    <figure className="kd-figure kd-gallery" aria-roledescription={many ? 'carousel' : undefined} aria-label={many ? 'फ़ोटो गैलरी' : undefined}>
+    <figure className={`kd-figure kd-gallery${zoom ? ' kd-gallery--zoom' : ''}`} aria-roledescription={many ? 'carousel' : undefined} aria-label={many ? 'फ़ोटो गैलरी' : undefined}>
+      {/* Settings → Article page → Photos and video: tap a photo to see it full screen. */}
+      {zoom && (
+        <dialog ref={box} className="kd-lightbox" aria-label="फ़ोटो पूरी स्क्रीन पर" onClick={(e) => e.target === e.currentTarget && box.current?.close()}>
+          <img src={images[i]} alt={i === 0 ? a.imageAltText || '' : `${a.title} — फ़ोटो ${i + 1}`} decoding="async" />
+          <button type="button" className="kd-lightbox__close" onClick={() => box.current?.close()} aria-label="बंद करें">
+            <X size={24} aria-hidden="true" />
+          </button>
+          {nav(' kd-lightbox__nav')}
+          {many && <span className="kd-lightbox__count">{i + 1} / {images.length}</span>}
+        </dialog>
+      )}
       <div className="kd-gallery__frame">
+        {zoom && (
+          <button type="button" className="kd-gallery__zoom" onClick={() => box.current?.showModal()} aria-label="फ़ोटो पूरी स्क्रीन पर देखें">
+            <Maximize2 size={18} aria-hidden="true" />
+          </button>
+        )}
         <img
+          onClick={zoom ? () => box.current?.showModal() : undefined}
           src={images[i]}
           srcSet={i === 0 ? a.imageSrcset || undefined : undefined}
           sizes={i === 0 && a.imageSrcset ? '(min-width: 1024px) 812px, 100vw' : undefined}
@@ -167,12 +196,7 @@ const ArticleGallery: React.FC<{ a: NewsArticle }> = ({ a }) => {
             <span className="kd-gallery__count">
               <Camera size={14} aria-hidden="true" /> {i + 1} / {images.length}
             </span>
-            <button type="button" className="kd-gallery__nav kd-gallery__nav--prev" onClick={() => go(-1)} aria-label="पिछली फ़ोटो">
-              <ChevronLeft size={22} aria-hidden="true" />
-            </button>
-            <button type="button" className="kd-gallery__nav kd-gallery__nav--next" onClick={() => go(1)} aria-label="अगली फ़ोटो">
-              <ChevronRight size={22} aria-hidden="true" />
-            </button>
+            {nav()}
           </>
         )}
       </div>
@@ -281,6 +305,7 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
               {a.isBreaking ? 'ब्रेकिंग · ' : ''}
               {subLabel(a.category, a.subcategory) || label}
             </a>
+            {a.sponsored && <span className="kd-badge-sponsored">{String(th.sponsoredLabel)}</span>}
             {/* One compact toolbar: text size, print, listen. */}
             {(m.showFontSizeControl !== false || m.showPdfButton !== false || m.showListenButton !== false) && (
             <div className="kd-article__tools kd-sizer" role="group" aria-label="पढ़ने के विकल्प">
@@ -312,10 +337,10 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
           {/* A story with a video shows the player in place of the lead photo (the photo becomes its poster). */}
           {videoSource(a.videoUrl) ? (
             <figure className="kd-figure">
-              <VideoPlayer a={a} />
+              <VideoPlayer a={a} autoplay={!!th.videoAutoplay} float={!!th.videoFloat} />
             </figure>
           ) : (
-            <ArticleGallery a={a} />
+            <ArticleGallery a={a} zoom={!!th.galleryZoom} />
           )}
 
           {/* "Site | Edited By: name · role | Updated on: date IST | place | 👁 n" + one share button; Settings → Article page. */}
