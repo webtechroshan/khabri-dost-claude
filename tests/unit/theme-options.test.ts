@@ -83,3 +83,14 @@ describe('article extras (settings PR 2d)', () => {
     expect(themeRootAttrs(th).data).toMatchObject({ kdLinks: 'off', kdSharefloat: 'on' });
   });
 });
+
+describe('typography options', () => {
+  it('sets only the chosen sizes and fonts', () => {
+    const { data, vars } = themeRootAttrs(themeOf({ themeOptions: { fsTitle: '36', fsCard: '99', fontHead: 'mukta' } }));
+    expect(data.kdFs).toBe('fsTitle');
+    expect(vars['--kd-fstitle']).toBe('36px');
+    expect(vars['--kd-fscard']).toBe(''); // 99 is not offered: theme default
+    expect(vars['--kd-font-head']).toContain('"Mukta"');
+    expect(vars['--kd-font']).toBe('');
+  });
+});

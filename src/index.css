@@ -6403,3 +6403,67 @@ html[data-kd-submit='off'] li:has(> a[href='/submit-news']) {
 .kd-wbox--poll .kd-panel-title::before {
   display: none;
 }
+
+/* ---------- Typography (Settings → Cards and design → Fonts / Text sizes) ----------
+   Headline font: --kd-font-head (unset = the text font). Sizes apply only when set (html[data-kd-fs] lists them);
+   headlines show at 80% on phones, never under 12px. */
+h1,
+h2,
+h3,
+.kd-card__title,
+.kd-section-title,
+.kd-spot__head,
+.kd-panel-title,
+.kd-widget__title,
+.kd-article__title {
+  font-family: var(--kd-font-head, var(--kd-font));
+}
+:root[data-kd-fs~='fsTitle'] .kd-article__title {
+  font-size: var(--kd-fstitle) !important;
+}
+:root[data-kd-fs~='fsDeck'] .kd-article__deck {
+  font-size: var(--kd-fsdeck) !important;
+}
+:root[data-kd-fs~='fsSub'] .kd-prose h2 {
+  font-size: var(--kd-fssub) !important;
+}
+:root[data-kd-fs~='fsSub'] .kd-prose h3 {
+  font-size: calc(var(--kd-fssub) * 0.85) !important;
+}
+:root[data-kd-fs~='fsMeta'] .kd-byline .kd-byline__meta,
+:root[data-kd-fs~='fsMeta'] .kd-byline .kd-byline__who .kd-byline__name {
+  font-size: var(--kd-fsmeta) !important;
+}
+:root[data-kd-fs~='fsTags'] .kd-tags a {
+  font-size: var(--kd-fstags) !important;
+}
+:root[data-kd-fs~='fsCard'] .kd-card__title {
+  font-size: var(--kd-fscard) !important;
+}
+:root[data-kd-fs~='fsLead'] .kd-card--lead .kd-card__title,
+:root[data-kd-fs~='fsLead'] .kd-spot__slider .kd-card__title {
+  font-size: var(--kd-fslead) !important;
+}
+:root[data-kd-fs~='fsSection'] .kd-section-title,
+:root[data-kd-fs~='fsSection'] .kd-spot__head {
+  font-size: var(--kd-fssection) !important;
+}
+:root[data-kd-fs~='fsSide'] .kd-list a {
+  font-size: var(--kd-fsside) !important;
+}
+@media (max-width: 599px) {
+  :root[data-kd-fs~='fsTitle'] .kd-article__title {
+    font-size: max(20px, calc(var(--kd-fstitle) * 0.8)) !important;
+  }
+  :root[data-kd-fs~='fsSub'] .kd-prose h2 {
+    font-size: max(17px, calc(var(--kd-fssub) * 0.85)) !important;
+  }
+  :root[data-kd-fs~='fsLead'] .kd-card--lead .kd-card__title,
+  :root[data-kd-fs~='fsLead'] .kd-spot__slider .kd-card__title {
+    font-size: max(18px, calc(var(--kd-fslead) * 0.8)) !important;
+  }
+  :root[data-kd-fs~='fsSection'] .kd-section-title,
+  :root[data-kd-fs~='fsSection'] .kd-spot__head {
+    font-size: max(18px, calc(var(--kd-fssection) * 0.85)) !important;
+  }
+}

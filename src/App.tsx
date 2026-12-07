@@ -21,6 +21,7 @@ import { HomeView } from './components/site/HomeView';
 import { ArticleView } from './components/site/ArticleView';
 import { categoryLabel } from './components/site/format';
 import { themeOf, themeRootAttrs } from './utils/themeOptions';
+import { loadFont } from './utils/fonts';
 import { isOwnerEmail } from './utils/roles';
 import { publishedTime, isArticlePubliclyVisible } from './utils/articleVisibility';
 import { fetchPublicArticle, loadNewsService } from './services/publicApi';
@@ -180,6 +181,8 @@ function NewsPortalMain() {
     const { data, vars } = themeRootAttrs(theme);
     Object.entries(data).forEach(([k, v]) => (root.dataset[k] = v));
     Object.entries(vars).forEach(([k, v]) => root.style.setProperty(k, v));
+    loadFont(String(theme.fontBody));
+    loadFont(String(theme.fontHead));
   }, [theme]);
   // Smart sticky: mark the scroll direction so CSS can slide the category bar away while reading down.
   useEffect(() => {

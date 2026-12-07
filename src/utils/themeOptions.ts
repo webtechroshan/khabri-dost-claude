@@ -1,4 +1,5 @@
 import type { PortalSettings } from '../types/news';
+import { FONT_CHOICES, fontStack } from './fonts';
 
 /**
  * Theme options (Settings → Header, Homepage, Sidebar, Listings, Cards & design, Article page, Footer).
@@ -125,8 +126,20 @@ export const THEME_FIELDS: ThemeField[] = [
   b('design', 'Story cards', 'roundCorners', 'Rounded corners on cards and photos'),
   s('design', 'Page', 'pageWidth', 'Page width (desktop)', '1280', [['1200', '1200 px'], ['1280', '1280 px'], ['1360', '1360 px']]),
   s('design', 'Page', 'headingStyle', 'Section heading style', 'rule', [['rule', 'Line above'], ['box', 'Coloured box'], ['underline', 'Short underline']]),
-  s('design', 'Text', 'bodySize', 'Story text size', '18', [['17', '17 px'], ['18', '18 px'], ['19', '19 px'], ['20', '20 px']]),
+  s('design', 'Text', 'bodySize', 'Story text size', '18', [['16', '16 px'], ['17', '17 px'], ['18', '18 px'], ['19', '19 px'], ['20', '20 px'], ['21', '21 px'], ['22', '22 px']]),
   s('design', 'Text', 'headlineSize', 'Headline size', 'm', [['s', 'Small'], ['m', 'Medium'], ['l', 'Large']]),
+  // Typography: fonts and exact sizes. "Theme default" keeps the built-in size, which already adapts to phones.
+  s('design', 'Fonts', 'fontHead', 'Headline font', 'noto', FONT_CHOICES, 'Headlines, section titles and the site name text.'),
+  s('design', 'Fonts', 'fontBody', 'Text font', 'noto', FONT_CHOICES, 'Story text, summaries and everything else. Each extra font adds a little download for readers.'),
+  s('design', 'Text sizes: article page', 'fsTitle', 'Article headline', 'auto', [['auto', 'Theme default'], ['24', '24 px'], ['26', '26 px'], ['28', '28 px'], ['30', '30 px'], ['32', '32 px'], ['34', '34 px'], ['36', '36 px'], ['38', '38 px'], ['40', '40 px'], ['42', '42 px'], ['44', '44 px']], 'Phones show headlines a little smaller (80%).'),
+  s('design', 'Text sizes: article page', 'fsDeck', 'Summary under the headline', 'auto', [['auto', 'Theme default'], ['15', '15 px'], ['16', '16 px'], ['17', '17 px'], ['18', '18 px'], ['19', '19 px'], ['20', '20 px'], ['21', '21 px'], ['22', '22 px']]),
+  s('design', 'Text sizes: article page', 'fsSub', 'Subheadings inside the story', 'auto', [['auto', 'Theme default'], ['18', '18 px'], ['20', '20 px'], ['22', '22 px'], ['24', '24 px'], ['26', '26 px'], ['28', '28 px'], ['30', '30 px']]),
+  s('design', 'Text sizes: article page', 'fsMeta', 'Writer and date line', 'auto', [['auto', 'Theme default'], ['12', '12 px'], ['13', '13 px'], ['14', '14 px'], ['15', '15 px'], ['16', '16 px']]),
+  s('design', 'Text sizes: article page', 'fsTags', 'Tags', 'auto', [['auto', 'Theme default'], ['12', '12 px'], ['13', '13 px'], ['14', '14 px'], ['15', '15 px'], ['16', '16 px']]),
+  s('design', 'Text sizes: homepage and lists', 'fsLead', 'Big headline (slider and lead story)', 'auto', [['auto', 'Theme default'], ['20', '20 px'], ['22', '22 px'], ['24', '24 px'], ['26', '26 px'], ['28', '28 px'], ['30', '30 px'], ['32', '32 px'], ['34', '34 px'], ['36', '36 px'], ['38', '38 px'], ['40', '40 px']]),
+  s('design', 'Text sizes: homepage and lists', 'fsCard', 'Story card headlines', 'auto', [['auto', 'Theme default'], ['14', '14 px'], ['15', '15 px'], ['16', '16 px'], ['17', '17 px'], ['18', '18 px'], ['19', '19 px'], ['20', '20 px'], ['21', '21 px'], ['22', '22 px']]),
+  s('design', 'Text sizes: homepage and lists', 'fsSection', 'Section titles (ताज़ा ख़बरें …)', 'auto', [['auto', 'Theme default'], ['18', '18 px'], ['20', '20 px'], ['22', '22 px'], ['24', '24 px'], ['26', '26 px'], ['28', '28 px'], ['30', '30 px']]),
+  s('design', 'Text sizes: homepage and lists', 'fsSide', 'Sidebar headlines', 'auto', [['auto', 'Theme default'], ['14', '14 px'], ['15', '15 px'], ['16', '16 px'], ['17', '17 px'], ['18', '18 px'], ['19', '19 px'], ['20', '20 px']]),
   // Article page
   b('article', 'Byline and dates', 'readingTime', 'Reading time (“3 मिनट में पढ़ें”)', false),
   s('article', 'Byline and dates', 'clock', 'Time format', '12', [['12', '8:03 pm'], ['24', '20:03']]),
@@ -185,9 +198,12 @@ export function themeOf(settings?: Pick<PortalSettings, 'themeOptions'> | null):
   return out as Theme;
 }
 
+const FS_KEYS = ['fsTitle', 'fsDeck', 'fsSub', 'fsMeta', 'fsTags', 'fsLead', 'fsCard', 'fsSection', 'fsSide'];
+
 /** Root data attributes and CSS variables for the options that are pure styling (set once on <html>). */
 export function themeRootAttrs(th: Theme): { data: Record<string, string>; vars: Record<string, string> } {
   const on = (k: string) => (th[k] ? 'on' : 'off');
+  const px = (k: string) => (th[k] === 'auto' ? '' : `${th[k]}px`);
   return {
     data: {
       kdDate: on('showDate'),
@@ -212,10 +228,24 @@ export function themeRootAttrs(th: Theme): { data: Record<string, string>; vars:
       kdFcenter: on('footerCentered'),
       kdTop: `${on('backToTop')}-${on('backToTopPhones')}`,
       kdSubmit: on('submitOn'),
+      // Which exact text sizes are set: "fsTitle-fsCard" etc. CSS uses only the ones listed.
+      kdFs: FS_KEYS.filter((k) => th[k] !== 'auto').join(' '),
     },
     vars: {
       '--kd-container': `${th.pageWidth}px`,
       '--kd-fs-prose': `${th.bodySize}px`,
+      // Empty removes the variable, so "Theme default" falls back to the built-in sizes and fonts.
+      '--kd-fstitle': px('fsTitle'),
+      '--kd-fsdeck': px('fsDeck'),
+      '--kd-fssub': px('fsSub'),
+      '--kd-fsmeta': px('fsMeta'),
+      '--kd-fstags': px('fsTags'),
+      '--kd-fslead': px('fsLead'),
+      '--kd-fscard': px('fsCard'),
+      '--kd-fssection': px('fsSection'),
+      '--kd-fsside': px('fsSide'),
+      '--kd-font': th.fontBody === 'noto' ? '' : fontStack(String(th.fontBody)),
+      '--kd-font-head': th.fontHead === 'noto' ? '' : fontStack(String(th.fontHead)),
       '--kd-card-ratio': String(th.cardRatio).replace('/', ' / '),
     },
   };

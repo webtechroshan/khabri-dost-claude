@@ -174,10 +174,12 @@ const OTHERS: InventoryItem[] = [
   ]),
 ];
 
+// Theme options added after the 7 Dec 2026 chart (Fonts and Text sizes, Dec 2026).
+const THEME_ADDED = new Set(['fontHead', 'fontBody', 'fsTitle', 'fsDeck', 'fsSub', 'fsMeta', 'fsTags', 'fsLead', 'fsCard', 'fsSection', 'fsSide']);
 const THEME_ITEMS: InventoryItem[] = THEME_FIELDS.map((f) => {
   const [menu, page] = THEME_PAGE[f.tab];
   const kind = f.type === 'bool' ? 'switch' : f.type === 'num' ? `number ${f.min}–${f.max}` : f.type === 'select' ? `choice: ${f.options.map((o) => o[1]).join(' / ')}` : 'text';
-  return { menu, page, group: f.group, label: f.label, path: `themeOptions.${f.key}`, save: 'settings', file: TF, kind };
+  return { menu, page, group: f.group, label: f.label, path: `themeOptions.${f.key}`, save: 'settings', file: TF, kind, ...(THEME_ADDED.has(f.key) ? { extra: true } : {}) };
 });
 
 const MENU_ORDER = ['Settings', 'Appearance', 'Inbox', 'Media', 'Advertisements', 'SEO', 'Google'];
