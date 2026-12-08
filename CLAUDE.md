@@ -27,7 +27,7 @@ Design blueprint and reports: `docs/design-blueprint/` (start with `00_START_HER
   Firestore over REST under the same rules. The only admin credential is the optional service account used by the
   scheduled-publishing job (`server/scheduler.ts`, `FIREBASE_SERVICE_ACCOUNT_FILE`); use it for nothing else. Keep role lists identical in
   `firestore.rules` and `src/utils/roles.ts`.
-- Staff sign in with Google only; roles come from `staff/{email}` (owner emails are the bootstrap admins).
+- Staff sign in with Google or with email + password (address must be confirmed; reset by email link). Either way roles come from `staff/{email}` (owner emails are the bootstrap admins), and rules require `email_verified`.
 - The admin is `src/components/newsroom/` (15 screens, one editor). Show only settings that change the public site.
 - Never render stored HTML without `sanitizeArticleHtml()` (`src/utils/sanitizeHtml.ts`). No regex sanitisers.
   Ad code goes through `AdCode` / `AdPlacement`.

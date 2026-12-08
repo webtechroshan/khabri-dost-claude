@@ -7,7 +7,8 @@ import type { ThemeTab } from '../../utils/themeOptions';
 import { CATEGORY_IDS } from '../../utils/routes';
 import { CATEGORY_LABELS } from '../../utils/head';
 import { readableCategoryColor } from '../../utils/categoryStyle';
-import type { ArticleMetaSettings, HeaderFooterSettings, PortalPopupConfig, PortalSettings, TrendingSectionConfig } from '../../types/news';
+import { MAX_MENU_LINKS, menuUrlOk } from '../../utils/menuLinks';
+import type { ArticleMetaSettings, CustomSocialChannel, HeaderFooterSettings, MenuLink, PortalPopupConfig, PortalSettings, TrendingSectionConfig } from '../../types/news';
 import { DEFAULT_ARTICLE_META_SETTINGS, DEFAULT_POPUP_CONFIG } from '../../data/portalDefaults';
 import { POPUP_KICKERS } from '../../utils/readerTools';
 import { TRENDING_STYLES, trendingSettings } from '../../utils/homeSections';
@@ -48,6 +49,48 @@ const POLICY_FIELDS: Array<{ key: string; label: string }> = [
   { key: 'dmcaNotice', label: 'DMCA / copyright' },
   { key: 'ownershipFunding', label: 'Ownership and funding' },
 ];
+
+/** Appearance → Menus: a short list of name + link rows (add, edit, move, remove). */
+const MenuLinksEditor: React.FC<{ title: string; help: string; id: string; list: MenuLink[]; onChange: (next: MenuLink[]) => void }> = ({ title, help, id, list, onChange }) => {
+  const put = (i: number, patch: Partial<MenuLink>) => onChange(list.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  const move = (i: number, d: -1 | 1) => {
+    const next = [...list];
+    [next[i], next[i + d]] = [next[i + d], next[i]];
+    onChange(next);
+  };
+  return (
+    <section className="kd-panel kd-form" aria-labelledby={`${id}-links-h`}>
+      <h2 id={`${id}-links-h`}>{title}</h2>
+      <p className="kd-panel__note">{help}</p>
+      {list.map((l, i) => (
+        <div key={i} className="kd-form kd-form--2 kd-morelink">
+          <Field label="Name readers see" id={`${id}-l${i}-name`}>
+            <input id={`${id}-l${i}-name`} className="kd-input kd-input--hi" value={l.label} maxLength={30} onChange={(e) => put(i, { label: e.target.value })} lang="hi" />
+          </Field>
+          <Field label="Link" id={`${id}-l${i}-url`} error={l.url.trim() && !menuUrlOk(l.url.trim()) ? 'Start with / or https://' : undefined}>
+            <input id={`${id}-l${i}-url`} className="kd-input" value={l.url} onChange={(e) => put(i, { url: e.target.value })} placeholder="/about or https://…" />
+          </Field>
+          <div className="kd-span">
+            <button type="button" className="kd-btn kd-btn--ghost kd-btn--sm" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move ${l.label || 'link'} up`}>
+              ↑
+            </button>{' '}
+            <button type="button" className="kd-btn kd-btn--ghost kd-btn--sm" disabled={i === list.length - 1} onClick={() => move(i, 1)} aria-label={`Move ${l.label || 'link'} down`}>
+              ↓
+            </button>{' '}
+            <button type="button" className="kd-btn kd-btn--danger kd-btn--sm" onClick={() => onChange(list.filter((_, j) => j !== i))}>
+              Remove
+            </button>
+          </div>
+        </div>
+      ))}
+      <div>
+        <button type="button" className="kd-btn kd-btn--secondary kd-btn--sm" disabled={list.length >= MAX_MENU_LINKS} onClick={() => onChange([...list, { label: '', url: '' }])}>
+          + Add a link
+        </button>
+      </div>
+    </section>
+  );
+};
 
 const SOCIAL_FIELDS: Array<{ key: string; label: string }> = [
   { key: 'whatsappChannel', label: 'WhatsApp channel' },
@@ -124,7 +167,16 @@ const SettingsForm: React.FC<{ initialSection?: string; reload: () => void }> = 
 
   const save = async (force = false) => {
     const links = (hf.socialLinks || {}) as unknown as Record<string, string>;
-    const bad = [hf.logoUrl, hf.mobileLogoUrl, hf.footerLogoUrl, hf.faviconUrl, ...Object.values(links)].filter((u) => !urlOk(u));
+    const more = hf.customSocialChannels || [];
+    const bad = [hf.logoUrl, hf.mobileLogoUrl, hf.footerLogoUrl, hf.faviconUrl, ...Object.values(links), ...more.map((c) => c.url)].filter((u) => !urlOk(u));
+    if ([...(hf.menuLinks || []), ...(hf.footerLinks || [])].some((l) => !l.label.trim() || !menuUrlOk(l.url.trim()))) {
+      notify('Every menu link needs a name and a link starting with / or https:// (or remove the row).', 'error');
+      return;
+    }
+    if (more.some((c) => !(c.platform || '').trim() || !(c.url || '').trim())) {
+      notify('Every extra social link needs a name and a link (or remove the row).', 'error');
+      return;
+    }
     if ([popup.imageUrl, popup.ctaLink, theme.annLink as string, theme.seoImage as string, theme.ed1Url as string, theme.ed2Url as string].some((u) => !linkOk(u))) {
       notify('Popup, announcement, share-image and edition links must start with https:// or /.', 'error');
       return;
@@ -343,6 +395,12 @@ const SettingsForm: React.FC<{ initialSection?: string; reload: () => void }> = 
       )}
 
       {section === 'navigation' && <CategoryLook hf={hf} set={set} />}
+      {section === 'navigation' && (
+        <>
+          <MenuLinksEditor title="Extra links in the top menu" help="Shown after the categories, on desktop and in the phone menu. A page on this site (/about, /tag/चुनाव) or an https:// address." id="menu" list={hf.menuLinks || []} onChange={(menuLinks) => set({ menuLinks })} />
+          <MenuLinksEditor title="Extra links in the footer" help="Added to the footer's site column, after the built-in pages." id="foot" list={hf.footerLinks || []} onChange={(footerLinks) => set({ footerLinks })} />
+        </>
+      )}
       {section === 'homepage' && (
         <section className="kd-panel kd-form kd-form--2" aria-labelledby="s-trend-h">
           <h2 id="s-trend-h" className="kd-span">
@@ -469,6 +527,43 @@ const SettingsForm: React.FC<{ initialSection?: string; reload: () => void }> = 
               />
             </Field>
           ))}
+          <div className="kd-span">
+            <h3>More links</h3>
+            <p className="kd-help">Any other account (LinkedIn, Threads, ShareChat, Dailyhunt…). It shows with a globe icon. Untick to hide it for a while.</p>
+          </div>
+          {(hf.customSocialChannels || []).map((c, i) => {
+            const list = hf.customSocialChannels || [];
+            const put = (patch: Partial<CustomSocialChannel>) => set({ customSocialChannels: list.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
+            return (
+              <div key={c.id} className="kd-span kd-form kd-form--2 kd-morelink">
+                <Field label="Name" id={`soc-more-${c.id}-name`}>
+                  <input id={`soc-more-${c.id}-name`} className="kd-input" value={c.platform} maxLength={30} onChange={(e) => put({ platform: e.target.value })} placeholder="LinkedIn" />
+                </Field>
+                <Field label="Link" id={`soc-more-${c.id}-url`}>
+                  <input id={`soc-more-${c.id}-url`} className="kd-input" type="url" value={c.url} onChange={(e) => put({ url: e.target.value })} placeholder="https://…" />
+                </Field>
+                <label className="kd-check">
+                  <input type="checkbox" checked={c.enabled !== false} onChange={(e) => put({ enabled: e.target.checked })} />
+                  <span>Show on the site</span>
+                </label>
+                <div>
+                  <button type="button" className="kd-btn kd-btn--danger kd-btn--sm" onClick={() => set({ customSocialChannels: list.filter((_, j) => j !== i) })}>
+                    Remove
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+          <div className="kd-span">
+            <button
+              type="button"
+              className="kd-btn kd-btn--secondary kd-btn--sm"
+              disabled={(hf.customSocialChannels || []).length >= 8}
+              onClick={() => set({ customSocialChannels: [...(hf.customSocialChannels || []), { id: Date.now().toString(36), platform: '', url: '', enabled: true }] })}
+            >
+              + Add a link
+            </button>
+          </div>
         </section>
       )}
 

@@ -12,7 +12,8 @@ export const ADMIN_EMAIL = OWNER_EMAILS[0];
 export const isPlatformAdminEmail = isOwnerEmail;
 
 /**
- * The signed-in newsroom member. It is always derived from a verified Google account plus the
+ * The signed-in newsroom member. It is always derived from a verified account (Google, or email and
+ * password with a confirmed address) plus the
  * `staff/{email}` record an administrator created; nothing is trusted from localStorage.
  */
 export interface StaffAuthSession {
@@ -20,9 +21,13 @@ export interface StaffAuthSession {
   name: string;
   role: StaffRole;
   photoURL?: string;
-  loginMethod: 'google';
+  loginMethod: 'google' | 'password';
   loggedAt: string;
 }
+
+export type StaffLoginResult = { success: boolean; error?: string; staff?: StaffAuthSession };
+
+export const MIN_PASSWORD = 8;
 
 interface AuthContextType {
   user: User | null;
@@ -38,7 +43,13 @@ interface AuthContextType {
   isReporter: boolean;
   loading: boolean;
   signInWithGoogle: () => Promise<void>;
-  loginAsStaffWithGoogle: () => Promise<{ success: boolean; error?: string; staff?: StaffAuthSession }>;
+  loginAsStaffWithGoogle: () => Promise<StaffLoginResult>;
+  /** Email and password: the address must be confirmed (a link is sent the first time). */
+  loginAsStaffWithPassword: (email: string, password: string) => Promise<StaffLoginResult>;
+  /** First time with a password: creates the account and sends the confirmation link. */
+  createStaffPassword: (email: string, password: string) => Promise<{ success: boolean; message: string }>;
+  /** Sends a reset link. The answer never says whether the address has an account. */
+  resetStaffPassword: (email: string) => Promise<{ success: boolean; message: string }>;
   logoutStaff: () => Promise<void>;
   logout: () => Promise<void>;
 }
@@ -54,6 +65,9 @@ const AuthContext = createContext<AuthContextType>({
   loading: true,
   signInWithGoogle: async () => {},
   loginAsStaffWithGoogle: async () => ({ success: false }),
+  loginAsStaffWithPassword: async () => ({ success: false }),
+  createStaffPassword: async () => ({ success: false, message: '' }),
+  resetStaffPassword: async () => ({ success: false, message: '' }),
   logoutStaff: async () => {},
   logout: async () => {},
 });
@@ -92,6 +106,9 @@ if ((import.meta as any).env?.VITE_AUTH_EMULATOR && typeof window !== 'undefined
   };
 }
 
+const methodOf = (user: User): StaffAuthSession['loginMethod'] =>
+  user.providerData.some((p) => p.providerId === 'google.com') ? 'google' : 'password';
+
 function sessionFor(user: User, record: EditorialUser | null): StaffAuthSession | null {
   if (!user.email || !user.emailVerified) return null;
   if (isOwnerEmail(user.email)) {
@@ -100,7 +117,7 @@ function sessionFor(user: User, record: EditorialUser | null): StaffAuthSession 
       name: user.displayName || record?.name || 'Administrator',
       role: 'super_admin',
       photoURL: user.photoURL || undefined,
-      loginMethod: 'google',
+      loginMethod: methodOf(user),
       loggedAt: new Date().toISOString(),
     };
   }
@@ -110,7 +127,7 @@ function sessionFor(user: User, record: EditorialUser | null): StaffAuthSession 
     name: record.name || user.displayName || user.email,
     role: record.role,
     photoURL: user.photoURL || record.photoURL || undefined,
-    loginMethod: 'google',
+    loginMethod: methodOf(user),
     loggedAt: new Date().toISOString(),
   };
 }
@@ -238,42 +255,105 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const loginAsStaffWithGoogle = async (): Promise<{ success: boolean; error?: string; staff?: StaffAuthSession }> => {
+  type Kit = Awaited<ReturnType<typeof loadKit>>;
+  /** After any sign-in: only confirmed addresses with an active staff record (or an owner) stay signed in. */
+  const admit = async (kit: Kit, signedIn: User): Promise<StaffLoginResult> => {
+    const { doc, getDoc } = kit.fs;
+    const signOut = async () => {
+      markSignedIn(false);
+      await kit.fa.signOut(kit.fb.auth);
+    };
+    const email = signedIn.email;
+    if (!email) {
+      await signOut();
+      return { success: false, error: 'This account has no email address.' };
+    }
+    if (!signedIn.emailVerified) {
+      try {
+        await kit.fa.sendEmailVerification(signedIn);
+      } catch {
+        // Too many requests: the earlier link still works.
+      }
+      await signOut();
+      return { success: false, error: `Please confirm ${email} first: open the link we just emailed, then sign in again.` };
+    }
+    let record: EditorialUser | null = null;
+    if (!isOwnerEmail(email)) {
+      try {
+        const snap = await getDoc(doc(kit.fb.db, STAFF_COLLECTION, staffDocId(email)));
+        record = snap.exists() ? (snap.data() as EditorialUser) : null;
+      } catch {
+        record = null;
+      }
+    }
+    const session = sessionFor(signedIn, record);
+    if (!session) {
+      await signOut();
+      return {
+        success: false,
+        error: `${email} is not an active newsroom member. Ask an administrator to invite this address in Users & roles.`,
+      };
+    }
+    return { success: true, staff: session };
+  };
+
+  const loginAsStaffWithGoogle = async (): Promise<StaffLoginResult> => {
     try {
       const { kit, result } = await popup();
-      const { doc, getDoc } = kit.fs;
-      const db = kit.fb.db;
-      const signOut = async () => {
-        markSignedIn(false);
-        await kit.fa.signOut(kit.fb.auth);
-      };
-      const email = result.user.email;
-      if (!email) {
-        await signOut();
-        return { success: false, error: 'This Google account has no email address.' };
-      }
-      let record: EditorialUser | null = null;
-      if (!isOwnerEmail(email)) {
-        try {
-          const snap = await getDoc(doc(db, STAFF_COLLECTION, staffDocId(email)));
-          record = snap.exists() ? (snap.data() as EditorialUser) : null;
-        } catch {
-          record = null;
-        }
-      }
-      const session = sessionFor(result.user, record);
-      if (!session) {
-        await signOut();
-        return {
-          success: false,
-          error: `${email} is not an active newsroom member. Ask an administrator to invite this address in Users & roles.`,
-        };
-      }
-      return { success: true, staff: session };
+      return await admit(kit, result.user);
     } catch (err: any) {
       if (err?.code === 'auth/popup-closed-by-user') return { success: false, error: 'The sign-in window was closed.' };
       return { success: false, error: 'Google sign-in failed. Please try again.' };
     }
+  };
+
+  const loginAsStaffWithPassword = async (email: string, password: string): Promise<StaffLoginResult> => {
+    try {
+      const kit = await loadKit();
+      setStarted(true);
+      const result = await kit.fa.signInWithEmailAndPassword(kit.fb.auth, email.trim(), password);
+      markSignedIn(true);
+      return await admit(kit, result.user);
+    } catch (err: any) {
+      const code = String(err?.code || '');
+      if (code === 'auth/too-many-requests') return { success: false, error: 'Too many tries. Wait a few minutes, or reset the password.' };
+      if (code === 'auth/operation-not-allowed') return { success: false, error: 'Password sign-in is switched off for this site. Use Google, or ask the owner to turn it on.' };
+      if (code === 'auth/network-request-failed') return { success: false, error: 'No connection. Check the internet and try again.' };
+      return { success: false, error: 'Wrong email or password. If you have never set a password, choose “First time? Set a password”.' };
+    }
+  };
+
+  const createStaffPassword = async (email: string, password: string) => {
+    if (password.length < MIN_PASSWORD) return { success: false, message: `Use at least ${MIN_PASSWORD} characters.` };
+    try {
+      const kit = await loadKit();
+      const { user: created } = await kit.fa.createUserWithEmailAndPassword(kit.fb.auth, email.trim(), password);
+      await kit.fa.sendEmailVerification(created);
+      await kit.fa.signOut(kit.fb.auth);
+      markSignedIn(false);
+      return { success: true, message: `Almost done: open the confirmation link we emailed to ${email.trim()}, then sign in with your password.` };
+    } catch (err: any) {
+      const code = String(err?.code || '');
+      if (code === 'auth/email-already-in-use') return { success: false, message: 'This address already has an account (for example through Google). Use “Forgot password” to set a password for it.' };
+      if (code === 'auth/invalid-email') return { success: false, message: 'That email address does not look right.' };
+      if (code === 'auth/weak-password' || code === 'auth/password-does-not-meet-requirements') return { success: false, message: 'Choose a longer password with letters and numbers.' };
+      if (code === 'auth/operation-not-allowed') return { success: false, message: 'Password sign-in is switched off for this site. Ask the owner to turn it on.' };
+      return { success: false, message: 'Could not set the password. Please try again.' };
+    }
+  };
+
+  const resetStaffPassword = async (email: string) => {
+    try {
+      const kit = await loadKit();
+      await kit.fa.sendPasswordResetEmail(kit.fb.auth, email.trim());
+    } catch (err: any) {
+      const code = String(err?.code || '');
+      if (code === 'auth/invalid-email') return { success: false, message: 'That email address does not look right.' };
+      if (code === 'auth/too-many-requests') return { success: false, message: 'Too many tries. Wait a few minutes.' };
+      // user-not-found: answer the same as success so nobody can test which addresses exist.
+      if (code !== 'auth/user-not-found') return { success: false, message: 'Could not send the email. Check the connection and try again.' };
+    }
+    return { success: true, message: `If ${email.trim()} has an account, a reset link is on its way. Check the inbox and spam folder.` };
   };
 
   const logout = async () => {
@@ -304,6 +384,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         loading: (started && !authLoaded) || (!!user && staffLoadedFor !== user.email),
         signInWithGoogle,
         loginAsStaffWithGoogle,
+        loginAsStaffWithPassword,
+        createStaffPassword,
+        resetStaffPassword,
         logoutStaff: logout,
         logout,
       }}

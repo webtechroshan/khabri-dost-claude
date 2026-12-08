@@ -3,9 +3,9 @@
 Written by `npx tsx scripts/settings-inventory.mts` from `src/utils/settingsInventory.ts` and `THEME_FIELDS`.
 Do not edit by hand. `tests/unit/settings-inventory.test.ts` checks the same list on every `npm run check`.
 
-- Controls found in the code: **332**
+- Controls found in the code: **339**
 - In the 7 December 2026 flow chart (`docs/settings-flow-reference.html`): **271** (the chart said 271; see the feature-parity notes below)
-- Found in the code but missing from the chart: **61** (marked “new in inventory”)
+- Found in the code but missing from the chart: **68** (marked “new in inventory”)
 - Controls with no reader-side or server consumer found: **0**
 
 All of them are stored in the one Firestore document `settings/portal_config`.
@@ -18,14 +18,14 @@ All of them are stored in the one Firestore document `settings/portal_config`.
 |---|---:|---:|
 | Settings › General | 11 | 10 |
 | Settings › Contact & legal | 7 | 6 |
-| Settings › Social links | 8 | 7 |
+| Settings › Social links | 9 | 7 |
 | Settings › Policy pages | 10 | 10 |
 | Settings › Notices | 11 | 11 |
+| Appearance › Menus & categories | 10 | 8 |
 | Appearance › Homepage | 24 | 21 |
-| Appearance › Menus & categories | 8 | 8 |
 | Appearance › Article page | 45 | 44 |
 | Appearance › Daily widgets | 14 | 11 |
-| Appearance › Header | 19 | 19 |
+| Appearance › Header | 23 | 19 |
 | Appearance › Sidebar | 8 | 8 |
 | Appearance › Category & search pages | 8 | 8 |
 | Appearance › Cards & design | 20 | 9 |
@@ -37,7 +37,7 @@ All of them are stored in the one Firestore document `settings/portal_config`.
 | Advertisements › Ads extras | 3 | 3 |
 | SEO › SEO & feeds settings | 10 | 10 |
 | Google › Services | 6 | 6 |
-| **Total** | **332** | **271** |
+| **Total** | **339** | **271** |
 
 ## Feature parity with the flow chart
 
@@ -46,6 +46,9 @@ The flow chart was drawn from the screens by hand. The code has every control th
 - Settings › General › Branding: Show the e-paper link (`headerFooter.headerShowEPaper`)
 - Settings › Contact & legal › Contact: Show the registration number (`headerFooter.showRniNumber`)
 - Settings › Social links › Links: WhatsApp group (`headerFooter.socialLinks.whatsappGroup`)
+- Settings › Social links › More links: More links (name, link, shown on / off; up to 8) (`headerFooter.customSocialChannels`)
+- Appearance › Menus & categories › Extra links: Extra links in the top menu (name and link; up to 8) (`headerFooter.menuLinks`)
+- Appearance › Menus & categories › Extra links: Extra links in the footer (name and link; up to 8) (`headerFooter.footerLinks`)
 - Appearance › Homepage › Homepage blocks: Block order (`themeOptions.homeOrder`)
 - Appearance › Homepage › Homepage blocks: Block shown on / off (one per block) (`themeOptions.homeOn.*`)
 - Appearance › Homepage › Homepage blocks: Block heading (one per block) (`themeOptions.homeTitle.*`)
@@ -53,6 +56,10 @@ The flow chart was drawn from the screens by hand. The code has every control th
 - Appearance › Daily widgets › Poll: Show the poll (`sidebarWidgets.showOpinionPoll`)
 - Appearance › Daily widgets › Gold and silver rates: Show the rates (`sidebarWidgets.showGoldRate`)
 - Appearance › Daily widgets › Rashifal: Show Rashifal (`sidebarWidgets.showRashifal`)
+- Appearance › Header › Top strip (desktop): Date format (`themeOptions.dateStyle`)
+- Appearance › Header › Top strip (desktop): Current time (India time, updates by itself) (`themeOptions.showTime`)
+- Appearance › Header › Top strip (desktop): Time format (`themeOptions.topClock`)
+- Appearance › Header › Top strip (desktop): Social icon size (top strip and footer) (`themeOptions.socialSize`)
 - Appearance › Cards & design › Fonts: Headline font (`themeOptions.fontHead`)
 - Appearance › Cards & design › Fonts: Text font (`themeOptions.fontBody`)
 - Appearance › Cards & design › Text sizes: article page: Article headline (`themeOptions.fsTitle`)
@@ -149,6 +156,7 @@ Nothing in the chart is missing from the code.
 | 6 | Links | YouTube | link | `headerFooter.socialLinks.youtube` | settings | `src/components/LiveFeedPageView.tsx`, `src/components/site/AuthorCard.tsx`, `src/components/site/BrandIcons.tsx` +5 |
 | 7 | Links | Instagram | link | `headerFooter.socialLinks.instagram` | settings | `src/components/LiveFeedPageView.tsx`, `src/components/site/AuthorCard.tsx`, `src/components/site/BrandIcons.tsx` +2 |
 | 8 | Links | Google News | link | `headerFooter.socialLinks.googleNews` | settings | `src/components/site/ArticleView.tsx`, `src/components/site/BrandIcons.tsx`, `src/components/site/SiteHeader.tsx` |
+| 9 | More links | More links (name, link, shown on / off; up to 8) *(new in inventory)* | list | `headerFooter.customSocialChannels` | settings | `src/components/site/SiteHeader.tsx` |
 
 ### Settings › Policy pages
 
@@ -181,6 +189,21 @@ Nothing in the chart is missing from the code.
 | 10 | Maintenance mode | Readers see a “back soon” page; signed-in staff see the site as normal | switch | `themeOptions.maintOn` | settings | `src/App.tsx`, `server/seo.ts` |
 | 11 | Maintenance mode | Message | text | `themeOptions.maintText` | settings | `src/components/site/Notices.tsx` |
 
+### Appearance › Menus & categories
+
+| # | Group | Setting | Control | Stored at | Save | Used by |
+|---|---|---|---|---|---|---|
+| 1 | Extra links | Extra links in the top menu (name and link; up to 8) *(new in inventory)* | list | `headerFooter.menuLinks` | settings | `src/components/site/SiteFooter.tsx`, `src/components/site/SiteHeader.tsx`, `src/utils/menuLinks.ts` |
+| 2 | Extra links | Extra links in the footer (name and link; up to 8) *(new in inventory)* | list | `headerFooter.footerLinks` | settings | `src/components/site/SiteFooter.tsx` |
+| 3 | Categories in the navigation (one row per category) | Order ↑ ↓ | order | `headerFooter.navCategoryOrder` | settings | `src/App.tsx` |
+| 4 | Categories in the navigation (one row per category) | Label readers see | text | `headerFooter.customCategoryLabels.*` | settings | `src/App.tsx` |
+| 5 | Categories in the navigation (one row per category) | Description (up to 300 characters) | textarea | `headerFooter.categoryDescriptions.*` | settings | `src/App.tsx`, `src/components/site/HomeView.tsx`, `src/hooks/useDocumentHead.ts` +1 |
+| 6 | Categories in the navigation (one row per category) | Shown on / off | switch | `headerFooter.disabledCategories` | settings | `src/App.tsx` |
+| 7 | Trending tags | Trending tags (comma separated, up to 12) | text | `trendingTopics` | settings | `src/components/site/SiteHeader.tsx`, `src/utils/settingsTransfer.ts` |
+| 8 | Category colour and header image | Category (picker) | choice | — | settings | picker only |
+| 9 | Category colour and header image | Colour | colour | `headerFooter.categoryColors.*` | settings | `src/App.tsx`, `src/utils/settingsTransfer.ts` |
+| 10 | Category colour and header image | Header image (wide 4:1 banner) | image | `headerFooter.categoryImages.*` | settings | `src/components/site/HomeView.tsx`, `src/utils/settingsTransfer.ts` |
+
 ### Appearance › Homepage
 
 | # | Group | Setting | Control | Stored at | Save | Used by |
@@ -210,19 +233,6 @@ Nothing in the chart is missing from the code.
 | 23 | More | Stories added by each “और देखें” tap (3–12) | number 3–12 | `themeOptions.feedStep` | settings | `src/components/site/HomeView.tsx` |
 | 24 | More | Stories on the homepage | choice: Any age / Last 7 days / Last 30 days / Last 90 days | `themeOptions.homeMaxAgeDays` | settings | `src/components/site/HomeView.tsx` |
 
-### Appearance › Menus & categories
-
-| # | Group | Setting | Control | Stored at | Save | Used by |
-|---|---|---|---|---|---|---|
-| 1 | Categories in the navigation (one row per category) | Order ↑ ↓ | order | `headerFooter.navCategoryOrder` | settings | `src/App.tsx` |
-| 2 | Categories in the navigation (one row per category) | Label readers see | text | `headerFooter.customCategoryLabels.*` | settings | `src/App.tsx` |
-| 3 | Categories in the navigation (one row per category) | Description (up to 300 characters) | textarea | `headerFooter.categoryDescriptions.*` | settings | `src/App.tsx`, `src/components/site/HomeView.tsx`, `src/hooks/useDocumentHead.ts` +1 |
-| 4 | Categories in the navigation (one row per category) | Shown on / off | switch | `headerFooter.disabledCategories` | settings | `src/App.tsx` |
-| 5 | Trending tags | Trending tags (comma separated, up to 12) | text | `trendingTopics` | settings | `src/components/site/SiteHeader.tsx`, `src/utils/settingsTransfer.ts` |
-| 6 | Category colour and header image | Category (picker) | choice | — | settings | picker only |
-| 7 | Category colour and header image | Colour | colour | `headerFooter.categoryColors.*` | settings | `src/App.tsx`, `src/utils/settingsTransfer.ts` |
-| 8 | Category colour and header image | Header image (wide 4:1 banner) | image | `headerFooter.categoryImages.*` | settings | `src/components/site/HomeView.tsx`, `src/utils/settingsTransfer.ts` |
-
 ### Appearance › Article page
 
 | # | Group | Setting | Control | Stored at | Save | Used by |
@@ -251,7 +261,7 @@ Nothing in the chart is missing from the code.
 | 22 | Share buttons to show | LinkedIn | switch | `articleMetaSettings.platforms.linkedin` | settings | `src/components/site/ArticleView.tsx`, `src/components/site/AuthorCard.tsx` |
 | 23 | Share buttons to show | Copy link | switch | `articleMetaSettings.platforms.copyLink` | settings | `src/components/site/ArticleView.tsx` |
 | 24 | Byline and dates | Reading time (“3 मिनट में पढ़ें”) | switch | `themeOptions.readingTime` | settings | `src/components/site/ArticleView.tsx` |
-| 25 | Byline and dates | Time format | choice: 8:03 pm / 20:03 | `themeOptions.clock` | settings | `src/components/site/ArticleView.tsx` |
+| 25 | Byline and dates | Time format | choice: 8:03 pm / 20:03 | `themeOptions.clock` | settings | `src/components/site/ArticleView.tsx`, `src/components/site/SiteHeader.tsx` |
 | 26 | Reading tools | Reading progress bar at the top | switch | `themeOptions.progressBar` | settings | `src/components/site/ArticleView.tsx` |
 | 27 | Reading tools | Large first letter | switch | `themeOptions.dropCap` | settings | `src/index.css (data-kd-dropcap)` |
 | 28 | Reading tools | Underline links in the story | switch | `themeOptions.linkUnderline` | settings | `src/index.css (data-kd-links)` |
@@ -296,25 +306,29 @@ Nothing in the chart is missing from the code.
 
 | # | Group | Setting | Control | Stored at | Save | Used by |
 |---|---|---|---|---|---|---|
-| 1 | Top strip (desktop) | Today's date | switch | `themeOptions.showDate` | settings | `src/index.css (data-kd-date)` |
-| 2 | Top strip (desktop) | Social icons (from Social links) | switch | `themeOptions.headerSocial` | settings | `src/index.css (data-kd-hsocial)` |
-| 3 | Other editions (desktop top strip) | Edition 1 name | text | `themeOptions.ed1Name` | settings | `src/components/site/SiteHeader.tsx` |
-| 4 | Other editions (desktop top strip) | Edition 1 link | text | `themeOptions.ed1Url` | settings | `src/components/site/SiteHeader.tsx`, `src/utils/settingsTransfer.ts` |
-| 5 | Other editions (desktop top strip) | Edition 2 name | text | `themeOptions.ed2Name` | settings | `src/components/site/SiteHeader.tsx` |
-| 6 | Other editions (desktop top strip) | Edition 2 link | text | `themeOptions.ed2Url` | settings | `src/components/site/SiteHeader.tsx`, `src/utils/settingsTransfer.ts` |
-| 7 | Search | Search button and box | switch | `themeOptions.showSearch` | settings | `src/index.css (data-kd-search)` |
-| 8 | Search | Matching headlines appear under the box while typing | switch | `themeOptions.searchSuggest` | settings | `src/components/site/SiteHeader.tsx` |
-| 9 | Category bar | Stays at the top while scrolling (desktop) | switch | `themeOptions.stickyNav` | settings | `src/App.tsx` |
-| 10 | Category bar | Smart sticky: hides while scrolling down, comes back when scrolling up | switch | `themeOptions.smartSticky` | settings | `src/App.tsx` |
-| 11 | Tickers | Breaking / latest headline ticker | switch | `themeOptions.breakingTicker` | settings | `src/components/site/SiteHeader.tsx` |
-| 12 | Tickers | Trending ticker | switch | `themeOptions.trendingTicker` | settings | `src/components/site/SiteHeader.tsx` |
-| 13 | Tickers | Latest ticker label | text | `themeOptions.latestLabel` | settings | `src/components/site/SiteHeader.tsx` |
-| 14 | Tickers | Trending ticker label | text | `themeOptions.trendingLabel` | settings | `src/components/site/SiteHeader.tsx` |
-| 15 | Tickers | Breaking label | text | `themeOptions.breakingLabel` | settings | `src/App.tsx`, `src/components/site/SiteHeader.tsx` |
-| 16 | Tickers | Breaking tag ends after | choice: Never (staff untick it) / 2 hours / 6 hours / 12 hours / 24 hours | `themeOptions.breakingHours` | settings | `src/App.tsx` |
-| 17 | Tickers | Ticker speed | choice: Slow / Normal / Fast | `themeOptions.tickerSpeed` | settings | `src/components/site/SiteHeader.tsx` |
-| 18 | Phones | Bottom menu bar on phones | switch | `themeOptions.phoneBottomBar` | settings | `src/index.css (data-kd-bnav)` |
-| 19 | Phones | “Newsroom sign in” link in the phone menu | switch | `themeOptions.staffLink` | settings | `src/components/site/SiteHeader.tsx` |
+| 1 | Top strip (desktop) | Date and time strip | switch | `themeOptions.showDate` | settings | `src/index.css (data-kd-date)` |
+| 2 | Top strip (desktop) | Date format *(new in inventory)* | choice: मंगलवार, 8 दिसंबर 2026 / 8 दिसंबर 2026 / 08/12/2026 / Tuesday, 8 December 2026 | `themeOptions.dateStyle` | settings | `src/components/site/SiteHeader.tsx` |
+| 3 | Top strip (desktop) | Current time (India time, updates by itself) *(new in inventory)* | switch | `themeOptions.showTime` | settings | `src/components/site/SiteHeader.tsx` |
+| 4 | Top strip (desktop) | Time format *(new in inventory)* | choice: 8:03 pm / 20:03 / 8:03:15 pm (with seconds) | `themeOptions.topClock` | settings | `src/components/site/SiteHeader.tsx` |
+| 5 | Top strip (desktop) | Social icons (from Social links) | switch | `themeOptions.headerSocial` | settings | `src/index.css (data-kd-hsocial)` |
+| 6 | Top strip (desktop) | Social icon size (top strip and footer) *(new in inventory)* | choice: Small / Medium / Large | `themeOptions.socialSize` | settings | `src/index.css (data-kd-soc)` |
+| 7 | Other editions (desktop top strip) | Edition 1 name | text | `themeOptions.ed1Name` | settings | `src/components/site/SiteHeader.tsx` |
+| 8 | Other editions (desktop top strip) | Edition 1 link | text | `themeOptions.ed1Url` | settings | `src/components/site/SiteHeader.tsx`, `src/utils/settingsTransfer.ts` |
+| 9 | Other editions (desktop top strip) | Edition 2 name | text | `themeOptions.ed2Name` | settings | `src/components/site/SiteHeader.tsx` |
+| 10 | Other editions (desktop top strip) | Edition 2 link | text | `themeOptions.ed2Url` | settings | `src/components/site/SiteHeader.tsx`, `src/utils/settingsTransfer.ts` |
+| 11 | Search | Search button and box | switch | `themeOptions.showSearch` | settings | `src/index.css (data-kd-search)` |
+| 12 | Search | Matching headlines appear under the box while typing | switch | `themeOptions.searchSuggest` | settings | `src/components/site/SiteHeader.tsx` |
+| 13 | Category bar | Stays at the top while scrolling (desktop) | switch | `themeOptions.stickyNav` | settings | `src/App.tsx` |
+| 14 | Category bar | Smart sticky: hides while scrolling down, comes back when scrolling up | switch | `themeOptions.smartSticky` | settings | `src/App.tsx` |
+| 15 | Tickers | Breaking / latest headline ticker | switch | `themeOptions.breakingTicker` | settings | `src/components/site/SiteHeader.tsx` |
+| 16 | Tickers | Trending ticker | switch | `themeOptions.trendingTicker` | settings | `src/components/site/SiteHeader.tsx` |
+| 17 | Tickers | Latest ticker label | text | `themeOptions.latestLabel` | settings | `src/components/site/SiteHeader.tsx` |
+| 18 | Tickers | Trending ticker label | text | `themeOptions.trendingLabel` | settings | `src/components/site/SiteHeader.tsx` |
+| 19 | Tickers | Breaking label | text | `themeOptions.breakingLabel` | settings | `src/App.tsx`, `src/components/site/SiteHeader.tsx` |
+| 20 | Tickers | Breaking tag ends after | choice: Never (staff untick it) / 2 hours / 6 hours / 12 hours / 24 hours | `themeOptions.breakingHours` | settings | `src/App.tsx` |
+| 21 | Tickers | Ticker speed | choice: Slow / Normal / Fast | `themeOptions.tickerSpeed` | settings | `src/components/site/SiteHeader.tsx` |
+| 22 | Phones | Bottom menu bar on phones | switch | `themeOptions.phoneBottomBar` | settings | `src/index.css (data-kd-bnav)` |
+| 23 | Phones | “Newsroom sign in” link in the phone menu | switch | `themeOptions.staffLink` | settings | `src/components/site/SiteHeader.tsx` |
 
 ### Appearance › Sidebar
 

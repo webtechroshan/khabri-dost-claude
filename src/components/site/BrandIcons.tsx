@@ -1,4 +1,5 @@
 import React from 'react';
+import { Globe } from 'lucide-react';
 
 /**
  * Official brand logos (paths from simple-icons 16.39.0, CC0-1.0, https://simpleicons.org) and brand colours.
@@ -16,10 +17,11 @@ export const BRAND_ICONS: Record<string, { path: string; color: string }> = {
 };
 BRAND_ICONS.whatsappGroup = BRAND_ICONS.whatsappChannel;
 
-/** A brand logo as a 24×24 SVG; decorative (the link around it carries the name). */
+/** A brand logo as a 24×24 SVG; decorative (the link around it carries the name). Links added under
+ * Social links → More links have no logo here and get a globe. */
 export const BrandIcon: React.FC<{ name: string; size?: number }> = ({ name, size = 16 }) => {
   const icon = BRAND_ICONS[name];
-  if (!icon) return null;
+  if (!icon) return name.startsWith('custom:') ? <Globe width={size} height={size} aria-hidden="true" focusable="false" /> : null;
   return (
     <svg viewBox="0 0 24 24" width={size} height={size} fill="currentColor" aria-hidden="true" focusable="false">
       <path d={icon.path} />

@@ -800,6 +800,12 @@ export interface CitizenNewsSubmission {
   editorialNotes?: string;
 }
 
+export interface MenuLink {
+  label: string;
+  /** A path on this site (/…) or https://… */
+  url: string;
+}
+
 export interface CustomSocialChannel {
   id: string;
   platform: string; // e.g. 'Threads', 'LinkedIn', 'Koo', 'Dailyhunt'
@@ -887,6 +893,10 @@ export interface HeaderFooterSettings {
     googleNews?: string;
   };
   customSocialChannels?: CustomSocialChannel[];
+  /** Appearance → Menus: extra links after the categories in the top menu (and the phone menu). */
+  menuLinks?: MenuLink[];
+  /** Appearance → Menus: extra links in the footer's site column. */
+  footerLinks?: MenuLink[];
   // Desktop & mobile navigation category ordering and enable/disable
   navCategoryOrder?: string[]; // IDs of categories in custom sequence
   categoryOrder?: string[]; // Alias for navCategoryOrder

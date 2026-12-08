@@ -76,6 +76,11 @@ const OTHERS: InventoryItem[] = [
     [['WhatsApp channel', 'whatsappChannel'], ['WhatsApp group', 'whatsappGroup', true], ['Telegram', 'telegramChannel'], ['Facebook page', 'facebook'], ['X (Twitter)', 'twitter'], ['YouTube', 'youtube'], ['Instagram', 'instagram'], ['Google News', 'googleNews']].map(
       ([l, k, extra]) => [l, `headerFooter.socialLinks.${k}`, 'link', ...(extra ? [true] : [])] as [string, string, string]
     )),
+  ...m('Appearance', 'Menus & categories', 'Extra links', SET, 'settings', [
+    ['Extra links in the top menu (name and link; up to 8)', 'headerFooter.menuLinks', 'list', true],
+    ['Extra links in the footer (name and link; up to 8)', 'headerFooter.footerLinks', 'list', true],
+  ]),
+  ...m('Settings', 'Social links', 'More links', SET, 'settings', [['More links (name, link, shown on / off; up to 8)', 'headerFooter.customSocialChannels', 'list', true]]),
   ...m('Settings', 'Policy pages', 'Policy (choose one, then write its text)', SET, 'settings',
     [
       ['Editorial policy', 'editorialEthics'], ['Corrections policy', 'correctionPolicy'], ['Fact-checking policy', 'factCheckPolicy'], ['Privacy policy', 'privacyPolicy'], ['Terms of use', 'termsOfService'],
@@ -179,7 +184,7 @@ const OTHERS: InventoryItem[] = [
 ];
 
 // Theme options added after the 7 Dec 2026 chart (Fonts and Text sizes, Dec 2026).
-const THEME_ADDED = new Set(['fontHead', 'fontBody', 'fsTitle', 'fsDeck', 'fsSub', 'fsMeta', 'fsTags', 'fsLead', 'fsCard', 'fsSection', 'fsSide']);
+const THEME_ADDED = new Set(['dateStyle', 'showTime', 'topClock', 'socialSize', 'fontHead', 'fontBody', 'fsTitle', 'fsDeck', 'fsSub', 'fsMeta', 'fsTags', 'fsLead', 'fsCard', 'fsSection', 'fsSide']);
 const THEME_ITEMS: InventoryItem[] = THEME_FIELDS.map((f) => {
   const [menu, page] = THEME_PAGE[f.tab];
   const kind = f.type === 'bool' ? 'switch' : f.type === 'num' ? `number ${f.min}–${f.max}` : f.type === 'select' ? `choice: ${f.options.map((o) => o[1]).join(' / ')}` : 'text';

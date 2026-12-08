@@ -72,8 +72,17 @@ export const THEME_FIELDS: ThemeField[] = [
   t('readers', 'Page not found (404)', 'nfTitle', 'Heading', 'यह पेज नहीं मिला', 60),
   t('readers', 'Page not found (404)', 'nfText', 'Text', 'हो सकता है पता गलत हो, या ख़बर हटा दी गई हो। ख़बर खोजें या होमपेज पर जाएँ।', 200),
   // Header
-  b('header', 'Top strip (desktop)', 'showDate', "Today's date"),
+  b('header', 'Top strip (desktop)', 'showDate', 'Date and time strip'),
+  s('header', 'Top strip (desktop)', 'dateStyle', 'Date format', 'long', [
+    ['long', 'मंगलवार, 8 दिसंबर 2026'],
+    ['medium', '8 दिसंबर 2026'],
+    ['short', '08/12/2026'],
+    ['en', 'Tuesday, 8 December 2026'],
+  ]),
+  b('header', 'Top strip (desktop)', 'showTime', 'Current time (India time, updates by itself)'),
+  s('header', 'Top strip (desktop)', 'topClock', 'Time format', '12', [['12', '8:03 pm'], ['24', '20:03'], ['12s', '8:03:15 pm (with seconds)']]),
   b('header', 'Top strip (desktop)', 'headerSocial', 'Social icons (from Social links)'),
+  s('header', 'Top strip (desktop)', 'socialSize', 'Social icon size (top strip and footer)', 'm', [['s', 'Small'], ['m', 'Medium'], ['l', 'Large']]),
   t('header', 'Other editions (desktop top strip)', 'ed1Name', 'Edition 1 name', '', 30, 'For example “English”. Shown only with a link.'),
   t('header', 'Other editions (desktop top strip)', 'ed1Url', 'Edition 1 link', '', 300, 'https://…'),
   t('header', 'Other editions (desktop top strip)', 'ed2Name', 'Edition 2 name', '', 30),
@@ -207,6 +216,7 @@ export function themeRootAttrs(th: Theme): { data: Record<string, string>; vars:
   return {
     data: {
       kdDate: on('showDate'),
+      kdSoc: String(th.socialSize),
       kdHsocial: on('headerSocial'),
       kdSearch: on('showSearch'),
       kdSticky: th.stickyNav ? (th.smartSticky ? 'smart' : 'on') : 'off',

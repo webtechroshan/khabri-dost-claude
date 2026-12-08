@@ -4,6 +4,7 @@ import { POLICY_PATHS } from '../../utils/routes';
 import { POLICIES } from '../../utils/policies';
 import { categoryHref } from './format';
 import { socialLinksOf, type NavCategory } from './SiteHeader';
+import { menuLinksOf } from '../../utils/menuLinks';
 import { BrandIcon, BRAND_ICONS } from './BrandIcons';
 import { NewsletterSignup } from './NewsletterSignup';
 import { ArrowUp } from 'lucide-react';
@@ -151,6 +152,13 @@ export const SiteFooter: React.FC<Props> = ({ settings, categories }) => {
             {pages.map(([href, label]) => (
               <li key={href}>
                 <a href={href}>{label}</a>
+              </li>
+            ))}
+            {menuLinksOf(hf?.footerLinks).map((l) => (
+              <li key={l.url + l.label}>
+                <a href={l.url} {...(l.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+                  {l.label}
+                </a>
               </li>
             ))}
           </ul>
