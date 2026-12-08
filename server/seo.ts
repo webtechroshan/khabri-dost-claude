@@ -5,6 +5,9 @@ import { SUBCATEGORIES } from '../src/utils/subcategories';
  */
 import type { Express, Request, Response } from 'express';
 import { parseRoute, legacyRedirect, buildPath, POLICY_PATHS, CATEGORY_IDS, type Route } from '../src/utils/routes';
+import { articlePath } from '../src/utils/articleSeo';
+import { applyPageSeo, hiddenPaths } from '../src/utils/pageSeo';
+import { matchRedirect, normalizePath } from '../src/utils/redirects';
 import { headFor as sharedHeadFor, applySeo, verifyToken, SITE_NAME, SITE_NAME_EN, CATEGORY_LABELS, DEFAULT_DESCRIPTION, clip, type HeadData } from '../src/utils/head';
 import { siteUrl } from './config';
 import { listPublishedArticles, getPublishedArticle, listLiveBlogs, listAuthors, getPublicSettings, type PublicArticle, type PublicLiveBlog, type PublicAuthor } from './content';
@@ -120,6 +123,10 @@ export function enrichStructured(structured: HeadData['structured'], settings: R
 
 /** Decide status code, redirect and head tags for a page request. */
 export async function resolvePage(pathname: string, search: string): Promise<PageResult> {
+  // SEO → Redirects (managed by admins) come first, so a moved or deleted story answers 301/302/410.
+  const rule = matchRedirect((await getPublicSettings())?.redirects, pathname);
+  if (rule?.type === 410) return { status: 410, head: headFor({ page: 'not-found' }) };
+  if (rule) return { status: rule.type, redirect: rule.to.trim(), head: headFor({ page: 'home' }) };
   const page = await resolveBasePage(pathname, search);
   if (page.redirect || page.status !== 200) return page;
   const [settings, authors] = await Promise.all([getPublicSettings(), listAuthors()]);
@@ -150,7 +157,8 @@ export async function resolvePage(pathname: string, search: string): Promise<Pag
   if (route.page === 'team') head = { ...head, description: `${SITE_NAME} की संपादकीय टीम: रिपोर्टर और संपादक।` };
   const g = settings?.googleServices || {};
   head = { ...head, googleVerify: verifyToken(g.searchConsoleVerification), bingVerify: verifyToken(g.bingVerification) };
-  return { ...page, head: applySeo(head, route, th, String(settings?.headerFooter?.logoUrl || ''), siteUrl()) };
+  const seo = applySeo(head, route, th, String(settings?.headerFooter?.logoUrl || ''), siteUrl());
+  return { ...page, head: applyPageSeo(seo, settings?.pageSeo, pathname, route.pageNumber) };
 }
 
 async function resolveBasePage(pathname: string, search: string): Promise<PageResult> {
@@ -212,7 +220,7 @@ export function liveBlogJsonLd(blog: PublicLiveBlog, base = siteUrl()) {
 
 const day = (iso: string) => (iso && !Number.isNaN(Date.parse(iso)) ? new Date(iso).toISOString() : new Date().toISOString());
 
-export function buildSitemap(articles: PublicArticle[], categories = true, team = true): string {
+export function buildSitemap(articles: PublicArticle[], categories = true, team = true, hidden: Set<string> = new Set()): string {
   const now = new Date().toISOString();
   const urls: Array<{ loc: string; lastmod: string }> = [
     { loc: `${siteUrl()}/`, lastmod: articles[0]?.updatedAt ? day(articles[0].updatedAt) : now },
@@ -225,8 +233,9 @@ export function buildSitemap(articles: PublicArticle[], categories = true, team 
       loc: `${siteUrl()}${p}`,
       lastmod: now,
     })),
-    ...articles.map((a) => ({ loc: `${siteUrl()}/article/${encodeURIComponent(a.id)}`, lastmod: day(a.updatedAt) })),
-  ];
+    ...articles.filter((a) => !a.noIndex).map((a) => ({ loc: `${siteUrl()}${articlePath(a.id, a.urlSlug)}`, lastmod: day(a.updatedAt) })),
+
+  ].filter((u) => !hidden.has(normalizePath(u.loc.slice(siteUrl().length) || '/')));
   return (
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
     urls.map((u) => `  <url><loc>${escapeXml(u.loc)}</loc><lastmod>${u.lastmod}</lastmod></url>`).join('\n') +
@@ -236,14 +245,14 @@ export function buildSitemap(articles: PublicArticle[], categories = true, team 
 
 export function buildNewsSitemap(articles: PublicArticle[], nowMs = Date.now(), name = SITE_NAME): string {
   const cutoff = nowMs - 48 * 3600_000;
-  const recent = articles.filter((a) => Date.parse(a.createdAt) >= cutoff).slice(0, 1000);
+  const recent = articles.filter((a) => !a.noIndex && Date.parse(a.createdAt) >= cutoff).slice(0, 1000);
   return (
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" ` +
     `xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">\n` +
     recent
       .map(
         (a) =>
-          `  <url><loc>${escapeXml(`${siteUrl()}/article/${encodeURIComponent(a.id)}`)}</loc><news:news>` +
+          `  <url><loc>${escapeXml(`${siteUrl()}${articlePath(a.id, a.urlSlug)}`)}</loc><news:news>` +
           `<news:publication><news:name>${escapeXml(name)}</news:name><news:language>hi</news:language></news:publication>` +
           `<news:publication_date>${day(a.createdAt)}</news:publication_date><news:title>${escapeXml(a.title)}</news:title>` +
           `</news:news></url>`
@@ -255,7 +264,7 @@ export function buildNewsSitemap(articles: PublicArticle[], nowMs = Date.now(), 
 
 export function buildRss(articles: PublicArticle[], count = 50): string {
   const items = articles.slice(0, count).map((a) => {
-    const link = `${siteUrl()}/article/${encodeURIComponent(a.id)}`;
+    const link = `${siteUrl()}${articlePath(a.id, a.urlSlug)}`;
     return (
       `    <item>\n      <title>${escapeXml(a.title)}</title>\n      <link>${escapeXml(link)}</link>\n` +
       `      <guid isPermaLink="true">${escapeXml(link)}</guid>\n` +
@@ -303,8 +312,9 @@ export function registerSeoRoutes(app: Express) {
   };
   const theme = async () => themeOf((await getPublicSettings()) as any);
   app.get('/sitemap.xml', async (_req: Request, res: Response) => {
-    const th = await theme();
-    xml(res, buildSitemap(await listPublishedArticles(), th.sitemapCats !== false, th.writerPages !== false), 1800);
+    const settings = await getPublicSettings();
+    const th = themeOf(settings as any);
+    xml(res, buildSitemap(await listPublishedArticles(), th.sitemapCats !== false, th.writerPages !== false, hiddenPaths((settings as any)?.pageSeo)), 1800);
   });
   app.get('/news-sitemap.xml', async (_req: Request, res: Response) =>
     xml(res, buildNewsSitemap(await listPublishedArticles(100), Date.now(), String((await theme()).seoNewsName || '') || SITE_NAME), 600)

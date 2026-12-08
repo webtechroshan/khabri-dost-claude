@@ -3211,6 +3211,56 @@ button.kd-stat:hover {
   color: var(--kd-ink);
   border-bottom-color: var(--kd-brand);
 }
+/* News list → Screen options (WordPress-style) and pages */
+.kd-screenopts {
+  margin: 8px 0 12px;
+  font-size: 13px;
+}
+.kd-screenopts summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--kd-ink-2);
+}
+.kd-screenopts__body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 28px;
+  align-items: flex-end;
+  margin-top: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--kd-line);
+  border-radius: var(--kd-r2);
+  background: var(--kd-surface-2);
+}
+.kd-screenopts fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.kd-screenopts legend {
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.kd-nr-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 14px;
+}
+/* Dashboard → Most read */
+.kd-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.kd-table-wrap--scroll {
+  max-height: 520px;
+  overflow-y: auto;
+}
 .kd-table-wrap {
   position: relative;
   overflow-x: auto;
@@ -6558,3 +6608,13 @@ h3,
     color: var(--kd-ink-3);
   }
 }
+
+/* Editor → lead image chooser and category finder */
+.kd-leadpick__current{display:flex;align-items:center;gap:12px}
+.kd-leadpick__grid{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;max-height:360px;overflow:auto}
+.kd-leadpick__grid button{display:flex;flex-direction:column;gap:4px;width:100%;padding:4px;border:2px solid transparent;border-radius:8px;background:#fff;cursor:pointer;text-align:left;font-size:13px}
+.kd-leadpick__grid button[aria-pressed='true']{border-color:var(--kd-brand)}
+.kd-leadpick__grid button:focus-visible{outline:2px solid var(--kd-brand);outline-offset:2px}
+.kd-leadpick__grid img{width:100%;aspect-ratio:16/9;height:auto;object-fit:cover;border-radius:4px}
+.kd-leadpick__grid span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kd-catpick{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}

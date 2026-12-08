@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { useNewsroom, PageHead, StatusPill, fmtDate } from './context';
 import type { ScreenId } from './NewsroomApp';
+import { MostRead } from './MostRead';
 
 /** Real counts only — nothing estimated. */
 export const Dashboard: React.FC<{ go: (s: ScreenId, arg?: string) => void }> = ({ go }) => {
@@ -84,6 +85,8 @@ export const Dashboard: React.FC<{ go: (s: ScreenId, arg?: string) => void }> = 
           </ul>
         </section>
       )}
+
+      <MostRead go={go} />
 
       <section className="kd-panel" aria-labelledby="recent">
         <h2 id="recent">Recently changed</h2>

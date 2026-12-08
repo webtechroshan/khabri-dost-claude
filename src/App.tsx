@@ -8,6 +8,7 @@ const SubmitNewsPageView = lazy(() => import('./components/SubmitNewsPageView').
 import type { LegalPolicyType } from './components/LegalPolicyPageView';
 const LegalPolicyPageView = lazy(() => import('./components/LegalPolicyPageView').then((m) => ({ default: m.LegalPolicyPageView })));
 import { parseRoute, buildPath, legacyRedirect, POLICY_PATHS, type PolicyKey } from './utils/routes';
+import { matchRedirect } from './utils/redirects';
 import { ListingPageView } from './components/ListingPageView';
 import { NotFoundView } from './components/NotFoundView';
 import { useDocumentHead } from './hooks/useDocumentHead';
@@ -221,8 +222,16 @@ function NewsPortalMain() {
   const [subCategory, setSubCategory] = useState('');
   const applyingUrl = useRef(false);
 
+  // SEO → Redirects: links followed inside the app (the server answers direct visits itself).
+  const redirectsRef = useRef<unknown>(null);
+  redirectsRef.current = portalSettings?.redirects;
   const applyLocation = useCallback(() => {
     const { pathname, search, hash } = window.location;
+    const rule = matchRedirect(redirectsRef.current, pathname);
+    if (rule && rule.type !== 410) {
+      window.location.replace(rule.to.trim());
+      return;
+    }
     const redirect = legacyRedirect(pathname, search, hash);
     if (redirect) window.history.replaceState(null, '', redirect);
     const route = parseRoute(window.location.pathname, window.location.search);
@@ -392,7 +401,8 @@ function NewsPortalMain() {
     currentView === 'not-found',
     portalSettings.headerFooter?.categoryDescriptions,
     theme,
-    portalSettings.headerFooter?.logoUrl || ''
+    portalSettings.headerFooter?.logoUrl || '',
+    portalSettings.pageSeo
   );
 
   // Every view change starts at the top of the page.

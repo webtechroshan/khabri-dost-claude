@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
+import { applyPageSeo } from '../utils/pageSeo';
 import { applySeo, clip, headFor, type HeadArticle } from '../utils/head';
-import { parseRoute } from '../utils/routes';
+import { parseRoute, type Route } from '../utils/routes';
 import type { NewsArticle } from '../types/news';
 
 const setMeta = (attr: 'name' | 'property', key: string, value?: string) => {
@@ -45,6 +46,9 @@ export const toHeadArticle = (a: NewsArticle): HeadArticle => ({
   createdAt: a.publishedAt || a.createdAt,
   updatedAt: a.updatedAt || a.publishedAt || a.createdAt,
   videoUrl: a.videoUrl || '',
+  urlSlug: a.urlSlug || '',
+  ogImage: a.ogImage || '',
+  noIndex: a.noIndex === true,
 });
 
 /**
@@ -57,7 +61,8 @@ export function useDocumentHead(
   notFound: boolean,
   categoryDescriptions?: Record<string, string>,
   theme: Record<string, unknown> = {},
-  logoUrl = ''
+  logoUrl = '',
+  pageSeo?: unknown
 ) {
   useEffect(() => {
     const url = new URL(path || window.location.pathname + window.location.search, window.location.origin);
@@ -68,6 +73,7 @@ export function useDocumentHead(
     const catDesc = route.page === 'category' && !route.sub ? (categoryDescriptions?.[route.value || ''] || '').trim() : '';
     if (catDesc) h.description = clip(catDesc, 160);
     h = applySeo(h, route, theme, logoUrl, origin);
+    h = applyPageSeo(h, pageSeo, url.pathname, (route as Route).pageNumber);
     document.title = h.title;
     setMeta('name', 'description', h.description);
     setMeta('name', 'robots', h.robots);
@@ -77,5 +83,5 @@ export function useDocumentHead(
     setMeta('property', 'og:url', h.canonical);
     setMeta('property', 'og:type', h.ogType);
     setMeta('property', 'og:image', h.image);
-  }, [path, article?.id, article?.title, notFound, categoryDescriptions, theme, logoUrl]);
+  }, [path, article?.id, article?.title, notFound, categoryDescriptions, theme, logoUrl, pageSeo]);
 }

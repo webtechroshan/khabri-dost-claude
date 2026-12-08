@@ -95,6 +95,8 @@ export interface NewsArticle {
   ogTitle?: string;
   ogDescription?: string;
   ogImage?: string;
+  /** Keep this story out of search results (robots noindex, left out of sitemaps). */
+  noIndex?: boolean;
   viewsCount: number;
   likesCount: number;
   reactions?: ArticleReactions;
@@ -1010,6 +1012,9 @@ export interface GoogleTrendsConfig {
 }
 
 export interface PortalSettings {
+  /** SEO → Redirects (public-read; no secrets in notes). */
+  redirects?: import('../utils/redirects').RedirectRule[];
+  pageSeo?: import('../utils/pageSeo').PageSeoRule[];
   apiConfig?: ApiConfiguration;
   headerFooter?: HeaderFooterSettings;
   homepageSections?: HomepageSectionsConfig;

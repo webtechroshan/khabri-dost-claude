@@ -1,4 +1,5 @@
 import { isSubcategory } from './subcategories';
+import { articlePath } from './articleSeo';
 /**
  * The single URL map for Khabri Dost. Used by the browser app (to read and write the address bar)
  * and by the server (for <head> tags, HTTP status codes and redirects).
@@ -140,7 +141,8 @@ export function parseRoute(pathname: string, search = ''): Route {
 
   if (lower === '/') return { page: 'home', pageNumber };
   if (lower === '/search') return { page: 'search', value: (params.get('q') || '').trim(), pageNumber };
-  if (segs[0]?.toLowerCase() === 'article' && segs.length === 2) return { page: 'article', value: safeDecode(segs[1]) };
+  // /article/<id> or /article/<id>/<readable-words> (Search and sharing → Readable URL); the id finds the story.
+  if (segs[0]?.toLowerCase() === 'article' && (segs.length === 2 || segs.length === 3)) return { page: 'article', value: safeDecode(segs[1]), ...(segs[2] ? { sub: segs[2].toLowerCase() } : {}) };
   // Category pages: /sports, /state/up (the old /category/… form is still understood; it redirects).
   const cat = segs[0]?.toLowerCase() === 'category' ? segs.slice(1) : segs;
   if ((cat.length === 1 || cat.length === 2) && (CATEGORY_IDS as readonly string[]).includes(safeDecode(cat[0]).toLowerCase())) {
@@ -197,7 +199,7 @@ export function buildPath(route: Route): string {
     case 'search':
       return `/search?q=${encodeURIComponent(route.value || '')}${pageQuery ? `&${pageQuery}` : ''}`;
     case 'article':
-      return `/article/${encodeURIComponent(route.value || '')}`;
+      return articlePath(route.value || '', route.sub);
     case 'category':
       return withPage(`/${route.value}${route.sub ? `/${route.sub}` : ''}`);
     case 'author':
