@@ -45,7 +45,7 @@ const PUBLIC = [
   ['card-row', 'Home & listings', 'Story card — row', S + 'StoryCard.tsx', '/', '.kd-card--row', 'md'],
   ['section', 'Home & listings', 'Category section on the home page', S + 'HomeView.tsx', '/', '.kd-split', 'md'],
   ['aside', 'Home & listings', 'Sidebar: latest + most read (ranked)', S + 'HomeView.tsx', '/', '.kd-aside', 'd'],
-  ['category-head', 'Home & listings', 'Category page head + sub-category chips', 'src/components/ListingPageView.tsx', '/category/state', '.kd-crumbs, .kd-page-title, .kd-subnav', 'md'],
+  ['category-head', 'Home & listings', 'Category page head + sub-category chips', 'src/components/ListingPageView.tsx', '/state', '.kd-crumbs, .kd-page-title, .kd-subnav', 'md'],
   ['pager', 'Home & listings', 'Pagination (search results)', S + 'Pagination.tsx', '/search?q=%E0%A4%A8%E0%A4%AE%E0%A5%82%E0%A4%A8%E0%A4%BE', '.kd-pager', 'md'],
   ['archive', 'Home & listings', 'Archive date picker', 'src/components/ArchivePageView.tsx', '/archive', '.kd-page', 'md', { maxH: 520 }],
   ['article-top', 'Article', 'Article top: crumbs, kicker, H1, summary, byline, share', S + 'ArticleView.tsx', '/article/demo_01', '', 'md'],

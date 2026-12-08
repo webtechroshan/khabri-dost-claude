@@ -95,6 +95,8 @@ export interface NewsArticle {
   ogTitle?: string;
   ogDescription?: string;
   ogImage?: string;
+  /** Keep this story out of search results (robots noindex, left out of sitemaps). */
+  noIndex?: boolean;
   viewsCount: number;
   likesCount: number;
   reactions?: ArticleReactions;
@@ -582,6 +584,8 @@ export interface ArticleMetaSettings {
   showBookmarkButton: boolean;
   showNativeShare: boolean;
   showSocialIcons: boolean;
+  /** "Add as a preferred source on Google" button next to Share. */
+  showPreferredSource?: boolean;
   compactSingleLine: boolean;
   platforms: {
     whatsapp: boolean;
@@ -771,6 +775,10 @@ export interface SidebarAdsConfig {
   articleEndSlot?: SidebarAdSlotConfig;
   sidebarMiddleSlot?: SidebarAdSlotConfig;
   stickySlot?: SidebarAdSlotConfig;
+  homeTopSlot?: SidebarAdSlotConfig;
+  homeSectionSlot?: SidebarAdSlotConfig;
+  listSlot?: SidebarAdSlotConfig;
+  articleMidSlot?: SidebarAdSlotConfig;
   globalBreakpoints?: AdResponsiveBreakpoints;
 }
 
@@ -790,6 +798,12 @@ export interface CitizenNewsSubmission {
   submittedAt: string;
   status: 'pending' | 'verified' | 'rejected' | 'published';
   editorialNotes?: string;
+}
+
+export interface MenuLink {
+  label: string;
+  /** A path on this site (/…) or https://… */
+  url: string;
 }
 
 export interface CustomSocialChannel {
@@ -870,6 +884,7 @@ export interface HeaderFooterSettings {
   languageEditions?: NetworkEdition[];
   socialLinks: {
     whatsappChannel: string;
+    whatsappGroup?: string;
     telegramChannel: string;
     facebook: string;
     twitter: string;
@@ -878,6 +893,10 @@ export interface HeaderFooterSettings {
     googleNews?: string;
   };
   customSocialChannels?: CustomSocialChannel[];
+  /** Appearance → Menus: extra links after the categories in the top menu (and the phone menu). */
+  menuLinks?: MenuLink[];
+  /** Appearance → Menus: extra links in the footer's site column. */
+  footerLinks?: MenuLink[];
   // Desktop & mobile navigation category ordering and enable/disable
   navCategoryOrder?: string[]; // IDs of categories in custom sequence
   categoryOrder?: string[]; // Alias for navCategoryOrder
@@ -1003,6 +1022,9 @@ export interface GoogleTrendsConfig {
 }
 
 export interface PortalSettings {
+  /** SEO → Redirects (public-read; no secrets in notes). */
+  redirects?: import('../utils/redirects').RedirectRule[];
+  pageSeo?: import('../utils/pageSeo').PageSeoRule[];
   apiConfig?: ApiConfiguration;
   headerFooter?: HeaderFooterSettings;
   homepageSections?: HomepageSectionsConfig;
@@ -1143,6 +1165,10 @@ export interface LiveNewsUpdate {
   content: string;
   authorName?: string;
   imageUrl?: string;
+  /** YouTube link or an .mp4/.webm file, played on the live page. */
+  videoUrl?: string;
+  /** Link to a social post or source (X, Instagram, Facebook, …), shown as a link card. */
+  linkUrl?: string;
   isImportant?: boolean;
   tag?: string; // e.g. 'संसद', 'बड़ा बयान', 'अपडेट'
   createdAt: string;

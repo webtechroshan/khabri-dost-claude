@@ -4,16 +4,20 @@ import { linkOk } from '../../utils/settingsSave';
 import { ImageField } from './ImageField';
 import type { SidebarAdSlotConfig, SidebarAdsConfig } from '../../types/news';
 
-type SlotKey = 'headerSlot' | 'topSlot' | 'sidebarMiddleSlot' | 'middleSlot' | 'bottomSlot' | 'articleTopSlot' | 'articleEndSlot' | 'stickySlot';
+type SlotKey = 'headerSlot' | 'topSlot' | 'sidebarMiddleSlot' | 'middleSlot' | 'bottomSlot' | 'articleTopSlot' | 'articleEndSlot' | 'stickySlot' | 'homeTopSlot' | 'homeSectionSlot' | 'listSlot' | 'articleMidSlot';
 /** The original's 11 placements: AD-009/010/011 (footer, desktop and phone sticky ads) are one sticky dock here, so readers never get three. */
 const SLOTS: Array<{ key: SlotKey; name: string; where: string; size: string; phone?: string }> = [
   { key: 'headerSlot', name: 'Header leaderboard', where: 'Under the header on every public page.', size: '728×90', phone: '320×50' },
   { key: 'topSlot', name: 'Sidebar top', where: 'Top of the sidebar on home, category and article pages.', size: '336×280 (300×250 also fits)' },
   { key: 'sidebarMiddleSlot', name: 'Sidebar middle', where: 'Middle of the sidebar, above the daily widgets.', size: '300×250' },
   { key: 'middleSlot', name: 'Sidebar sticky', where: 'Lower sidebar; stays in view while scrolling.', size: '300×600' },
-  { key: 'bottomSlot', name: 'In-content', where: 'Between homepage sections (728×90) and inside articles after the 3rd paragraph (336×280).', size: '728×90 / 336×280' },
+  { key: 'bottomSlot', name: 'In-content', where: 'Under the homepage “ताज़ा ख़बरें” feed (728×90) and inside articles after paragraph N (Theme → Article page; 336×280).', size: '728×90 / 336×280' },
   { key: 'articleTopSlot', name: 'Article top', where: 'Above the article card, under the breadcrumb.', size: '728×90', phone: '320×50' },
   { key: 'articleEndSlot', name: 'Article end', where: 'After the article text, before “यह भी पढ़ें”.', size: '336×280' },
+  { key: 'articleMidSlot', name: 'In-article 2', where: 'Further down long articles, at twice the in-content paragraph (only when the story is long enough).', size: '336×280' },
+  { key: 'homeTopSlot', name: 'Home top banner', where: 'Homepage, under the top stories and trending row, above the feed.', size: '970×250 (728×90 also fits)', phone: '320×100' },
+  { key: 'homeSectionSlot', name: 'Between home sections', where: 'Homepage, between the lower sections (categories, videos, shorts, photos).', size: '728×90', phone: '320×100' },
+  { key: 'listSlot', name: 'Category list', where: 'Category pages, after the 6th story in the list.', size: '728×90', phone: '300×250' },
   {
     key: 'stickySlot',
     name: 'Sticky bottom bar',

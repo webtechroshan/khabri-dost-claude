@@ -7,6 +7,7 @@ import { BrandIcon, BRAND_ICONS } from './BrandIcons';
 import { POLICY_PATHS, buildPath } from '../../utils/routes';
 import { subcategoriesOf } from '../../utils/subcategories';
 import { themeOf } from '../../utils/themeOptions';
+import { menuLinksOf } from '../../utils/menuLinks';
 
 export interface NavCategory {
   id: string;
@@ -37,11 +38,36 @@ export const suggestHeadlines = (items: NewsArticle[], q: string, max = 6) => {
   return s.length < 2 ? [] : items.filter((a) => (a.title || '').toLowerCase().includes(s)).slice(0, max);
 };
 
-const todayHindi = () =>
-  new Date().toLocaleDateString('hi-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' });
+const IST = 'Asia/Kolkata';
+const DATE_FORMATS: Record<string, [string, Intl.DateTimeFormatOptions]> = {
+  long: ['hi-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }],
+  medium: ['hi-IN', { day: 'numeric', month: 'long', year: 'numeric' }],
+  short: ['en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' }],
+  en: ['en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }],
+};
+/** Date and time in India for the top strip (Appearance → Header). */
+export function indiaDateTime(now: Date, dateStyle: string, clock: string | null): string {
+  const [loc, opts] = DATE_FORMATS[dateStyle] || DATE_FORMATS.long;
+  const date = now.toLocaleDateString(loc, { ...opts, timeZone: IST });
+  if (!clock) return date;
+  const time = now.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', ...(clock === '12s' ? { second: '2-digit' } : {}), hour12: clock !== '24', timeZone: IST });
+  return `${date} · ${time} IST`;
+}
+
+/** Ticks once a second with seconds shown, otherwise every 15 s (the minute never lags long). */
+const TopDate: React.FC<{ dateStyle: string; clock: string | null }> = ({ dateStyle, clock }) => {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    if (!clock) return;
+    const id = window.setInterval(() => setNow(new Date()), clock === '12s' ? 1000 : 15000);
+    return () => window.clearInterval(id);
+  }, [clock]);
+  return <span suppressHydrationWarning>{indiaDateTime(now, dateStyle, clock)}</span>;
+};
 
 const SOCIAL_LABELS: Record<string, string> = {
   whatsappChannel: 'WhatsApp',
+  whatsappGroup: 'WhatsApp ग्रुप',
   telegramChannel: 'Telegram',
   facebook: 'Facebook',
   twitter: 'X',
@@ -52,9 +78,12 @@ const SOCIAL_LABELS: Record<string, string> = {
 
 export function socialLinksOf(settings: PortalSettings): Array<{ key: string; label: string; url: string }> {
   const links = (settings.headerFooter?.socialLinks || {}) as unknown as Record<string, string>;
-  return Object.entries(SOCIAL_LABELS)
-    .map(([key, label]) => ({ key, label, url: (links[key] || '').trim() }))
-    .filter((l) => /^https?:\/\//.test(l.url));
+  const more = (settings.headerFooter?.customSocialChannels || [])
+    .filter((c) => c && c.enabled !== false && (c.platform || '').trim())
+    .map((c) => ({ key: `custom:${c.id}`, label: c.platform.trim().slice(0, 30), url: (c.url || '').trim() }));
+  return [...Object.entries(SOCIAL_LABELS).map(([key, label]) => ({ key, label, url: (links[key] || '').trim() })), ...more].filter((l) =>
+    /^https?:\/\//.test(l.url)
+  );
 }
 
 const Wordmark: React.FC<{ settings: PortalSettings; compact?: boolean }> = ({ settings, compact }) => {
@@ -107,6 +136,7 @@ export const SiteHeader: React.FC<Props> = ({
   const [typingIn, setTypingIn] = useState('');
   const showEPaper = settings.headerFooter?.headerShowEPaper !== false;
   const socials = socialLinksOf(settings);
+  const extraLinks = menuLinksOf(settings.headerFooter?.menuLinks);
   const th = themeOf(settings);
   const speed = th.tickerSpeed === 'slow' ? 1.5 : th.tickerSpeed === 'fast' ? 0.65 : 1;
 
@@ -157,7 +187,7 @@ export const SiteHeader: React.FC<Props> = ({
       {/* Desktop utility strip */}
       <div className="kd-util">
         <div className="kd-container kd-util__row">
-          <span>{todayHindi()}</span>
+          <TopDate dateStyle={String(th.dateStyle)} clock={th.showTime ? String(th.topClock) : null} />
           <nav aria-label="उपयोगी लिंक">
             {hasLive && (
               <a href="/live" className="kd-pill kd-pill--live">
@@ -250,6 +280,13 @@ export const SiteHeader: React.FC<Props> = ({
               </a>
             </li>
             {categories.map((c) => (c.id === 'state' && subcategoriesOf(c.id).length > 0 ? <StatesMenu key={c.id} category={c} active={activeCategory === c.id} /> : navLink(c)))}
+            {extraLinks.map((l) => (
+              <li key={l.url + l.label}>
+                <a href={l.url} {...(l.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+                  {l.label}
+                </a>
+              </li>
+            ))}
             {hasLive && (
               <li>
                 <a href="/live" className="kd-nav__live">
@@ -282,6 +319,7 @@ export const SiteHeader: React.FC<Props> = ({
       {menuOpen && (
         <MenuDrawer
           categories={categories}
+          extraLinks={extraLinks}
           showEPaper={showEPaper}
           hasLive={hasLive}
           isStaff={isStaff}
@@ -307,7 +345,7 @@ export const SiteHeader: React.FC<Props> = ({
         />
       )}
 
-      {!isArticle && <BottomNav current={phoneTab(isHome, activeCategory)} onProfile={() => setProfileOpen(true)} />}
+      {<BottomNav current={phoneTab(isHome, activeCategory)} onProfile={() => setProfileOpen(true)} />}
     </>
   );
 };
@@ -356,6 +394,7 @@ const StatesMenu: React.FC<{ category: NavCategory; active: boolean }> = ({ cate
 
 const MenuDrawer: React.FC<{
   categories: NavCategory[];
+  extraLinks: ReturnType<typeof menuLinksOf>;
   showEPaper: boolean;
   hasLive: boolean;
   isStaff: boolean;
@@ -363,7 +402,7 @@ const MenuDrawer: React.FC<{
   socials: Array<{ key: string; label: string; url: string }>;
   onClose: () => void;
   onOpenNewsroom: () => void;
-}> = ({ categories, showEPaper, hasLive, isStaff, signIn, socials, onClose, onOpenNewsroom }) => {
+}> = ({ categories, extraLinks, showEPaper, hasLive, isStaff, signIn, socials, onClose, onOpenNewsroom }) => {
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
@@ -467,6 +506,15 @@ const MenuDrawer: React.FC<{
                 )}
               </li>
             ))}
+            {extraLinks.map((l) => (
+              <li key={l.url + l.label}>
+                <div className="kd-drawer__row">
+                  <a href={l.url} {...(l.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+                    {l.label}
+                  </a>
+                </div>
+              </li>
+            ))}
           </ul>
           <details className="kd-drawer__acc">
           <summary>
@@ -540,7 +588,7 @@ const Ticker: React.FC<{ label: string; items: NewsArticle[]; secondsPerItem: nu
       <div className="kd-container kd-ticker__row">
         <strong className="kd-ticker__label">{label}</strong>
         <div className="kd-ticker__viewport">
-          <div className="kd-ticker__track" style={{ animationDuration: `${Math.max(20, items.length * secondsPerItem)}s` }}>
+          <div className="kd-ticker__track" style={{ ["--kd-dur" as string]: `${Math.max(20, items.length * secondsPerItem)}s` } as React.CSSProperties}>
             {list()}
             {list(true)}
           </div>

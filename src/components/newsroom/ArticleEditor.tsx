@@ -10,6 +10,8 @@ import { useNewsroom, PageHead, Field, StatusPill, fmtDate, STATUS_LABELS } from
 import { categoryLabel } from '../site/format';
 import { CATEGORY_IDS } from '../../utils/routes';
 import { htmlToText } from '../../utils/sanitizeHtml';
+import { focusChecks, slugify, SLUG_MAX } from '../../utils/articleSeo';
+import { ImageField } from './ImageField';
 import type { NewsArticle, NewsCategory } from '../../types/news';
 import type { ScreenId } from './NewsroomApp';
 import { authFetch } from '../../utils/authFetch';
@@ -64,6 +66,9 @@ export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg
   const [ai, setAi] = useState<{ title?: string; desc?: string; tags?: string[]; source?: string } | null>(null);
   const [aiBusy, setAiBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [imgSource, setImgSource] = useState<'upload' | 'library' | 'link'>('upload');
+  const [imgQuery, setImgQuery] = useState('');
+  const [catQuery, setCatQuery] = useState('');
   /** Upload a lead image (resized in the browser) and add it to the media library. */
   const uploadLead = async (file: File) => {
     setUploading(true);
@@ -139,6 +144,20 @@ export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg
   const bodyWords = useMemo(() => words(d.content), [d.content]);
   const metaTitle = (d.seoTitle || d.title).trim();
   const metaDesc = (d.seoDescription || d.summary).trim();
+  const focus = useMemo(
+    () =>
+      focusChecks({
+        keyword: d.focusKeywords || '',
+        title: d.title,
+        seoTitle: d.seoTitle || '',
+        desc: metaDesc,
+        firstPara: htmlToText(d.content.split(/<\/p>/i)[0] || ''),
+        slug: d.urlSlug || '',
+        tags: tagText.split(','),
+        words: bodyWords,
+      }),
+    [d.focusKeywords, d.title, d.seoTitle, metaDesc, d.content, d.urlSlug, tagText, bodyWords]
+  );
 
   // Lead image width (uploaded images say it in their srcset; others are measured in the browser).
   const [imageWidth, setImageWidth] = useState<number | null>(null);
@@ -217,6 +236,7 @@ export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg
       }
       const payload: Partial<NewsArticle> = {
         ...d,
+        urlSlug: slugify(d.urlSlug || ''),
         id,
         tags,
         highlights,
@@ -288,7 +308,22 @@ export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg
     );
   }
 
-  const imageChoices = media.filter((m) => m.type === 'image' && m.url && !m.url.startsWith('data:')).slice(0, 60);
+  const imageChoices = media.filter((m) => m.type === 'image' && m.url && !m.url.startsWith('data:'));
+  const catHits = useMemo(() => {
+    const k = catQuery.trim().toLowerCase();
+    if (!k) return [];
+    const out: Array<{ cat: NewsCategory; sub?: string; label: string }> = [];
+    for (const c of CATEGORY_IDS.filter((x) => x !== 'trending')) {
+      const name = categoryLabel(c);
+      if (`${name} ${c}`.toLowerCase().includes(k)) out.push({ cat: c, label: `${name} (${c})` });
+      for (const s of subcategoriesOf(c)) if (`${s.label} ${s.id}`.toLowerCase().includes(k)) out.push({ cat: c, sub: s.id, label: `${name} › ${s.label}` });
+    }
+    return out.slice(0, 10);
+  }, [catQuery]);
+  const libraryHits = useMemo(() => {
+    const k = imgQuery.trim().toLowerCase();
+    return (k ? imageChoices.filter((m) => `${m.title} ${m.altText || ''} ${m.credit || ''} ${m.caption || ''}`.toLowerCase().includes(k)) : imageChoices).slice(0, 24);
+  }, [imageChoices, imgQuery]);
   const videoChoices = media.filter((m) => m.type === 'video' && m.url).slice(0, 60);
 
   return (
@@ -364,55 +399,87 @@ export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg
             <h2 id="ed-image" className="kd-span">
               Lead image
             </h2>
-            <Field label="Image URL" id="ed-img" span help="Use an image at least 1200px wide that the newsroom has the right to publish.">
-              <input
-                id="ed-img"
-                className="kd-input"
-                type="url"
-                value={d.imageUrl || ''}
-                onChange={(e) => (set('imageUrl', e.target.value), set('imageSrcset', ''))}
-                placeholder="https://…"
-              />
-            </Field>
-            <div className="kd-span">
-              <label className="kd-btn kd-btn--secondary" aria-disabled={uploading}>
-                {uploading ? 'Uploading…' : 'Upload an image'}
-                <input
-                  id="ed-upload"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  hidden
-                  disabled={uploading}
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    e.target.value = '';
-                    if (f) uploadLead(f);
-                  }}
-                />
-              </label>
+            {d.imageUrl && (
+              <div className="kd-span kd-leadpick__current">
+                <button type="button" className="kd-btn kd-btn--ghost kd-btn--sm" onClick={() => (set('imageUrl', ''), set('imageSrcset', ''))}>
+                  Remove image
+                </button>
+              </div>
+            )}
+            <div className="kd-span kd-tabs" role="tablist" aria-label="Where the lead image comes from">
+              {(
+                [
+                  ['upload', 'Upload new'],
+                  ['library', `Media library (${imageChoices.length})`],
+                  ['link', 'Paste a link'],
+                ] as const
+              ).map(([k, label]) => (
+                <button key={k} type="button" role="tab" aria-selected={imgSource === k} onClick={() => setImgSource(k)}>
+                  {label}
+                </button>
+              ))}
             </div>
-            {imageChoices.length > 0 && (
-              <Field label="…or pick from the media library" id="ed-imgpick" span>
-                <select
-                  id="ed-imgpick"
-                  className="kd-select"
-                  value=""
-                  onChange={(e) => {
-                    const m = imageChoices.find((x) => x.url === e.target.value);
-                    if (!m) return;
-                    set('imageUrl', m.url);
-                    set('imageSrcset', m.srcset || '');
-                    if (m.altText && !d.imageAltText) set('imageAltText', m.altText);
-                    if (m.credit && !d.imageCredit) set('imageCredit', m.credit);
-                  }}
-                >
-                  <option value="">Choose an image</option>
-                  {imageChoices.map((m) => (
-                    <option key={m.id} value={m.url}>
-                      {m.title || m.altText || m.url}
-                    </option>
-                  ))}
-                </select>
+            {imgSource === 'upload' && (
+              <div className="kd-span">
+                <label className="kd-btn kd-btn--secondary" aria-disabled={uploading}>
+                  {uploading ? 'Uploading…' : 'Choose a photo to upload'}
+                  <input
+                    id="ed-upload"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    hidden
+                    disabled={uploading}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      e.target.value = '';
+                      if (f) uploadLead(f);
+                    }}
+                  />
+                </label>
+                <p className="kd-field__help">JPEG, PNG or WebP, at least 1200px wide. It is compressed and saved to the media library automatically.</p>
+              </div>
+            )}
+            {imgSource === 'library' && (
+              <div className="kd-span">
+                <Field label="Search old photos" id="ed-imgq">
+                  <input id="ed-imgq" className="kd-input kd-input--hi" type="search" value={imgQuery} onChange={(e) => setImgQuery(e.target.value)} placeholder="Title, alt text or credit" lang="hi" />
+                </Field>
+                {libraryHits.length === 0 ? (
+                  <p className="kd-help">No photos match.</p>
+                ) : (
+                  <ul className="kd-leadpick__grid" aria-label="Photos in the media library">
+                    {libraryHits.map((m) => (
+                      <li key={m.id}>
+                        <button
+                          type="button"
+                          aria-pressed={d.imageUrl === m.url}
+                          title={m.title || m.altText || ''}
+                          onClick={() => {
+                            set('imageUrl', m.url);
+                            set('imageSrcset', m.srcset || '');
+                            if (m.altText && !d.imageAltText) set('imageAltText', m.altText);
+                            if (m.credit && !d.imageCredit) set('imageCredit', m.credit);
+                          }}
+                        >
+                          <img src={m.url} alt={m.altText || m.title || ''} loading="lazy" width={160} height={90} />
+                          <span lang="hi">{m.title || m.altText || 'Untitled'}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+            {imgSource === 'link' && (
+              <Field label="Image URL" id="ed-img" span help="Use an image at least 1200px wide that the newsroom has the right to publish.">
+                <input
+                  id="ed-img"
+                  className="kd-input"
+                  type="url"
+                  value={d.imageUrl || ''}
+                  onChange={(e) => (set('imageUrl', e.target.value), set('imageSrcset', ''))}
+                  placeholder="https://…"
+                />
               </Field>
             )}
             <Field label="Alt text (describe the image)" id="ed-alt">
@@ -467,6 +534,9 @@ export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg
             <Field label="Author role (optional)" id="ed-role">
               <input id="ed-role" className="kd-input kd-input--hi" value={d.authorRole || ''} onChange={(e) => set('authorRole', e.target.value)} lang="hi" />
             </Field>
+            <Field label="Edited by (optional)" id="ed-editor" help="Shown as “Edited By: name” next to the writer.">
+              <input id="ed-editor" className="kd-input kd-input--hi" value={d.editorName || ''} onChange={(e) => set('editorName', e.target.value)} readOnly={!me.isEditor} maxLength={120} lang="hi" />
+            </Field>
             <Field label="Short author bio (optional, real information only)" id="ed-bio" span>
               <textarea id="ed-bio" className="kd-textarea kd-textarea--hi" value={d.authorBio || ''} onChange={(e) => set('authorBio', e.target.value)} rows={2} lang="hi" />
             </Field>
@@ -486,6 +556,32 @@ export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg
             <Field label="Search description (optional)" id="ed-seodesc" help={`${metaDesc.length} characters (70–160 recommended); the summary is used when empty.`}>
               <textarea id="ed-seodesc" className="kd-textarea kd-textarea--hi" value={d.seoDescription || ''} onChange={(e) => set('seoDescription', e.target.value)} rows={2} lang="hi" />
             </Field>
+            <Field label="Focus keyword (optional)" id="ed-focus" help="The main words readers search for, e.g. सोने का भाव or gold rate. Checked below as you write.">
+              <input id="ed-focus" className="kd-input kd-input--hi" value={d.focusKeywords || ''} onChange={(e) => set('focusKeywords', e.target.value)} lang="hi" />
+            </Field>
+            {focus.length > 0 && (
+              <ul className="kd-checklist" aria-label="Focus keyword checks">
+                {focus.map((c) => (
+                  <li key={c.label}>
+                    <span className={c.ok ? 'ok' : 'todo'} aria-hidden="true">
+                      {c.ok ? '✓' : '●'}
+                    </span>
+                    <span>
+                      <span className="sr-only">{c.ok ? 'Done: ' : 'To do: '}</span>
+                      {c.label}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Field label="Readable URL (optional)" id="ed-slug" help={`English words with hyphens, up to ${SLUG_MAX} characters, e.g. gold-rate-today. Old links keep working. Changing it after publishing is fine; search engines follow the new address.`}>
+              <input id="ed-slug" className="kd-input" value={d.urlSlug || ''} onChange={(e) => set('urlSlug', e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+/, '').slice(0, SLUG_MAX))} onBlur={() => set('urlSlug', slugify(d.urlSlug || ''))} lang="en" inputMode="url" />
+            </Field>
+            <ImageField label="Share image (optional)" id="ed-ogimg" help="Shown on WhatsApp, Facebook and X instead of the lead photo. 1200×630 works best." value={d.ogImage || ''} onChange={(v) => set('ogImage', v)} />
+            <label className="kd-check">
+              <input type="checkbox" checked={d.noIndex === true} onChange={(e) => set('noIndex', e.target.checked)} />
+              <span>Hide this story from Google (noindex; left out of the sitemaps)</span>
+            </label>
             <div>
               <button type="button" className="kd-btn kd-btn--secondary kd-btn--sm" onClick={suggest} disabled={aiBusy || bodyWords < 30}>
                 {aiBusy ? 'Thinking…' : 'Suggest with AI'}
@@ -524,7 +620,7 @@ export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg
               </div>
             )}
             <div className="kd-serp" aria-label="Search result preview">
-              <div className="kd-serp__url">khabridost.com › article › {id || 'new'}</div>
+              <div className="kd-serp__url">{typeof window !== 'undefined' ? window.location.host : ''} › article › {id || 'new'}{d.urlSlug ? ` › ${d.urlSlug}` : ''}</div>
               <div className="kd-serp__title">{(metaTitle || 'Headline').slice(0, 70)} | खबरी दोस्त</div>
               <div className="kd-serp__desc">{metaDesc.slice(0, 160) || 'Summary…'}</div>
             </div>
@@ -561,6 +657,25 @@ export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg
             <div>
               <StatusPill status={d.status} />
             </div>
+            <Field label="Find a category or state" id="ed-catq">
+              <input id="ed-catq" className="kd-input kd-input--hi" type="search" value={catQuery} onChange={(e) => setCatQuery(e.target.value)} placeholder="e.g. bihar, खेल" lang="hi" />
+            </Field>
+            {catHits.length > 0 && (
+              <ul className="kd-catpick" aria-label="Matching categories">
+                {catHits.map((h) => (
+                  <li key={h.cat + (h.sub || '')}>
+                    <button
+                      type="button"
+                      className="kd-btn kd-btn--ghost kd-btn--sm"
+                      onClick={() => (set('category', h.cat), set('subcategory', h.sub || ''), setCatQuery(''))}
+                      lang="hi"
+                    >
+                      {h.label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
             <Field label="Category" id="ed-cat">
               <select id="ed-cat" className="kd-select" value={d.category} onChange={(e) => (set('category', e.target.value as NewsCategory), set('subcategory', ''))}>
                 {CATEGORY_IDS.filter((c) => c !== 'trending').map((c) => (

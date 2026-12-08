@@ -22,6 +22,9 @@ export interface PublicArticle {
   authorRole: string;
   authorUid: string;
   subcategory: string;
+  urlSlug?: string;
+  ogImage?: string;
+  noIndex?: boolean;
 }
 
 type FsValue = {
@@ -64,6 +67,9 @@ export function toArticle(doc: { name?: string; fields?: Record<string, FsValue>
     authorRole: str(f.authorRole),
     authorUid: str(f.authorUid),
     subcategory: str(f.subcategory),
+    urlSlug: str(f.urlSlug),
+    ogImage: str(f.ogImage),
+    noIndex: f.noIndex?.booleanValue === true,
   };
 }
 

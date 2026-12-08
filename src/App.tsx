@@ -8,6 +8,7 @@ const SubmitNewsPageView = lazy(() => import('./components/SubmitNewsPageView').
 import type { LegalPolicyType } from './components/LegalPolicyPageView';
 const LegalPolicyPageView = lazy(() => import('./components/LegalPolicyPageView').then((m) => ({ default: m.LegalPolicyPageView })));
 import { parseRoute, buildPath, legacyRedirect, POLICY_PATHS, type PolicyKey } from './utils/routes';
+import { matchRedirect } from './utils/redirects';
 import { ListingPageView } from './components/ListingPageView';
 import { NotFoundView } from './components/NotFoundView';
 import { useDocumentHead } from './hooks/useDocumentHead';
@@ -21,6 +22,7 @@ import { HomeView } from './components/site/HomeView';
 import { ArticleView } from './components/site/ArticleView';
 import { categoryLabel } from './components/site/format';
 import { themeOf, themeRootAttrs } from './utils/themeOptions';
+import { loadFont } from './utils/fonts';
 import { isOwnerEmail } from './utils/roles';
 import { publishedTime, isArticlePubliclyVisible } from './utils/articleVisibility';
 import { fetchPublicArticle, loadNewsService } from './services/publicApi';
@@ -180,6 +182,8 @@ function NewsPortalMain() {
     const { data, vars } = themeRootAttrs(theme);
     Object.entries(data).forEach(([k, v]) => (root.dataset[k] = v));
     Object.entries(vars).forEach(([k, v]) => root.style.setProperty(k, v));
+    loadFont(String(theme.fontBody));
+    loadFont(String(theme.fontHead));
   }, [theme]);
   // Smart sticky: mark the scroll direction so CSS can slide the category bar away while reading down.
   useEffect(() => {
@@ -218,8 +222,16 @@ function NewsPortalMain() {
   const [subCategory, setSubCategory] = useState('');
   const applyingUrl = useRef(false);
 
+  // SEO → Redirects: links followed inside the app (the server answers direct visits itself).
+  const redirectsRef = useRef<unknown>(null);
+  redirectsRef.current = portalSettings?.redirects;
   const applyLocation = useCallback(() => {
     const { pathname, search, hash } = window.location;
+    const rule = matchRedirect(redirectsRef.current, pathname);
+    if (rule && rule.type !== 410) {
+      window.location.replace(rule.to.trim());
+      return;
+    }
     const redirect = legacyRedirect(pathname, search, hash);
     if (redirect) window.history.replaceState(null, '', redirect);
     const route = parseRoute(window.location.pathname, window.location.search);
@@ -389,7 +401,8 @@ function NewsPortalMain() {
     currentView === 'not-found',
     portalSettings.headerFooter?.categoryDescriptions,
     theme,
-    portalSettings.headerFooter?.logoUrl || ''
+    portalSettings.headerFooter?.logoUrl || '',
+    portalSettings.pageSeo
   );
 
   // Every view change starts at the top of the page.
@@ -637,6 +650,9 @@ function NewsPortalMain() {
           allLiveBlogs={liveBlogs}
           onSelectLiveBlog={(blog) => setActiveLiveBlog(blog)}
           onBackToHome={handleBackToHome}
+          articles={articles}
+          settings={portalSettings}
+          onOpenArticle={handleSelectArticle}
         />
       ) : currentView === 'contact' || currentView === 'about' || currentView === 'legal' ? (
         <LegalPolicyPageView

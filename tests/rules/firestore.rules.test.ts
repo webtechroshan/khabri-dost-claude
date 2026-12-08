@@ -1,7 +1,7 @@
 import { describe, it, beforeAll, afterAll, beforeEach } from 'vitest';
 import fs from 'fs';
 import { initializeTestEnvironment, assertSucceeds, assertFails, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, query, where, increment, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, collectionGroup, getDocs, query, where, increment, serverTimestamp } from 'firebase/firestore';
 
 let env: RulesTestEnvironment;
 
@@ -90,6 +90,23 @@ describe('articles', () => {
     await assertSucceeds(updateDoc(doc(anon(), 'articles', 'pub'), { viewsCount: increment(1) }));
     await assertFails(updateDoc(doc(anon(), 'articles', 'pub'), { viewsCount: 9999 }));
     await assertFails(updateDoc(doc(anon(), 'articles', 'draft'), { viewsCount: increment(1) }));
+  });
+  it('per-day and per-month views: +1 to the current India day of a published story, staff read', async () => {
+    const t = new Date(Date.now() + 330 * 60_000);
+    const day = t.getUTCFullYear() * 10000 + (t.getUTCMonth() + 1) * 100 + t.getUTCDate();
+    const month = t.getUTCFullYear() * 100 + t.getUTCMonth() + 1;
+    const ref = (db: ReturnType<typeof anon>, id: string, period = 'viewDays', key = day) => doc(db, 'articles', id, period, String(key));
+    await assertSucceeds(setDoc(ref(anon(), 'pub'), { n: increment(1), key: day, articleId: 'pub' }, { merge: true }));
+    await assertSucceeds(setDoc(ref(anon(), 'pub'), { n: increment(1), key: day, articleId: 'pub' }, { merge: true }));
+    await assertSucceeds(setDoc(ref(anon(), 'pub', 'viewMonths', month), { n: increment(1), key: month, articleId: 'pub' }, { merge: true }));
+    await assertFails(setDoc(ref(anon(), 'pub'), { n: 50, key: day, articleId: 'pub' }, { merge: true }));
+    await assertFails(setDoc(ref(anon(), 'pub', 'viewDays', 20200101), { n: 1, key: 20200101, articleId: 'pub' }));
+    await assertFails(setDoc(ref(anon(), 'draft'), { n: 1, key: day, articleId: 'draft' }));
+    await assertFails(setDoc(ref(anon(), 'pub', 'notes', day), { n: 1, key: day, articleId: 'pub' }));
+    await assertFails(getDoc(ref(anon(), 'pub')));
+    await assertSucceeds(getDoc(ref(REPORTER(), 'pub')));
+    await assertFails(getDocs(query(collectionGroup(anon(), 'viewDays'), where('key', '==', day))));
+    await assertSucceeds(getDocs(query(collectionGroup(EDITOR(), 'viewDays'), where('key', '==', day))));
   });
   it('only administrators delete', async () => {
     await assertFails(deleteDoc(doc(EDITOR(), 'articles', 'pub')));

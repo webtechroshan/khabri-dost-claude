@@ -43,9 +43,11 @@ const THEME_PAGE: Record<ThemeTab, [string, string]> = {
 const m = (menu: string, page: string, group: string, file: string, save: SaveGroup, rows: Array<[string, string, string, boolean?]>): InventoryItem[] =>
   rows.map(([label, path, kind, extra]) => ({ menu, page, group, label, path, save, file, kind, ...(extra ? { extra } : {}) }));
 
-const AD_SLOTS = ['Header leaderboard', 'Sidebar top', 'Sidebar middle', 'Sidebar sticky', 'In-content', 'Article top', 'Article end', 'Sticky bottom bar'];
-const AD_KEYS = ['headerSlot', 'topSlot', 'sidebarMiddleSlot', 'middleSlot', 'bottomSlot', 'articleTopSlot', 'articleEndSlot', 'stickySlot'];
-const META = (group: string, rows: Array<[string, string]>) => m('Appearance', 'Article page', group, SET, 'settings', rows.map(([l, k]) => [l, `articleMetaSettings.${k}`, 'switch']));
+const AD_SLOTS = ['Header leaderboard', 'Sidebar top', 'Sidebar middle', 'Sidebar sticky', 'In-content', 'Article top', 'Article end', 'Sticky bottom bar', 'In-article 2', 'Home top banner', 'Between home sections', 'Category list'];
+const AD_KEYS = ['headerSlot', 'topSlot', 'sidebarMiddleSlot', 'middleSlot', 'bottomSlot', 'articleTopSlot', 'articleEndSlot', 'stickySlot', 'articleMidSlot', 'homeTopSlot', 'homeSectionSlot', 'listSlot'];
+/** Slots added after the 7 Dec 2026 chart (index 8 on) count as extras. */
+const AD_CHART = 8;
+const META = (group: string, rows: Array<[string, string, boolean?]>) => m('Appearance', 'Article page', group, SET, 'settings', rows.map(([l, k, extra]) => [l, `articleMetaSettings.${k}`, 'switch', ...(extra ? [true] : [])] as [string, string, string]));
 
 const OTHERS: InventoryItem[] = [
   ...m('Settings', 'General', 'Branding', SET, 'settings', [
@@ -71,9 +73,14 @@ const OTHERS: InventoryItem[] = [
     ['Technology partner link', 'headerFooter.footerBrandingPartnerUrl', 'link'],
   ]),
   ...m('Settings', 'Social links', 'Links', SET, 'settings',
-    [['WhatsApp channel', 'whatsappChannel'], ['Telegram', 'telegramChannel'], ['Facebook page', 'facebook'], ['X (Twitter)', 'twitter'], ['YouTube', 'youtube'], ['Instagram', 'instagram'], ['Google News', 'googleNews']].map(
-      ([l, k]) => [l, `headerFooter.socialLinks.${k}`, 'link'] as [string, string, string]
+    [['WhatsApp channel', 'whatsappChannel'], ['WhatsApp group', 'whatsappGroup', true], ['Telegram', 'telegramChannel'], ['Facebook page', 'facebook'], ['X (Twitter)', 'twitter'], ['YouTube', 'youtube'], ['Instagram', 'instagram'], ['Google News', 'googleNews']].map(
+      ([l, k, extra]) => [l, `headerFooter.socialLinks.${k}`, 'link', ...(extra ? [true] : [])] as [string, string, string]
     )),
+  ...m('Appearance', 'Menus & categories', 'Extra links', SET, 'settings', [
+    ['Extra links in the top menu (name and link; up to 8)', 'headerFooter.menuLinks', 'list', true],
+    ['Extra links in the footer (name and link; up to 8)', 'headerFooter.footerLinks', 'list', true],
+  ]),
+  ...m('Settings', 'Social links', 'More links', SET, 'settings', [['More links (name, link, shown on / off; up to 8)', 'headerFooter.customSocialChannels', 'list', true]]),
   ...m('Settings', 'Policy pages', 'Policy (choose one, then write its text)', SET, 'settings',
     [
       ['Editorial policy', 'editorialEthics'], ['Corrections policy', 'correctionPolicy'], ['Fact-checking policy', 'factCheckPolicy'], ['Privacy policy', 'privacyPolicy'], ['Terms of use', 'termsOfService'],
@@ -117,13 +124,14 @@ const OTHERS: InventoryItem[] = [
     ["Label before the writer's name", 'articleMetaSettings.bylineLabel', 'text'],
     ['Date format', 'articleMetaSettings.metaLanguage', 'choice'],
   ]),
-  ...META('Byline', [['Site name (and favicon) before the writer', 'showPublisher'], ['Writer photo (when there is no favicon)', 'showAuthorAvatar'], ['Writer name', 'showAuthorName'], ['Writer role', 'showAuthorRole']]),
+  ...META('Byline', [['Site name and logo (when the story has no writer)', 'showPublisher'], ['Writer photo', 'showAuthorAvatar'], ['Writer name', 'showAuthorName'], ['Writer role', 'showAuthorRole']]),
   ...META('Date and stats line', [['Published date and time', 'showPublishDate'], ['“Updated on” after 5+ minutes', 'showUpdatedDate'], ['Place', 'showLocationBadge'], ['Views', 'showViewsCount']]),
   ...META('Reader tools', [['Text size A− / A+', 'showFontSizeControl'], ['Print / PDF', 'showPdfButton'], ['सुनें (read aloud)', 'showListenButton']]),
-  ...META('Sharing and writer box', [['Share button', 'showSocialIcons'], ['Phone “Share” button', 'showNativeShare'], ['About-the-writer box', 'showAuthorBox']]),
+  ...META('Sharing and writer box', [['Share button', 'showSocialIcons'], ['Phone “Share” button', 'showNativeShare'], ['“Preferred source on Google” button', 'showPreferredSource', true], ['About-the-writer box', 'showAuthorBox']]),
   ...META('Share buttons to show', [['WhatsApp', 'platforms.whatsapp'], ['Facebook', 'platforms.facebook'], ['X', 'platforms.twitter'], ['Telegram', 'platforms.telegram'], ['LinkedIn', 'platforms.linkedin'], ['Copy link', 'platforms.copyLink']]),
   ...AD_SLOTS.flatMap((name, i) =>
-    m('Advertisements', 'Ad slots', name, 'src/components/newsroom/Ads.tsx', 'ads', [
+    m('Advertisements', 'Ad slots', name, 'src/components/newsroom/Ads.tsx', 'ads', (
+    [
       ['Slot on / off', `sidebarAdsConfig.${AD_KEYS[i]}.enabled`, 'switch', true],
       ['Show on', `sidebarAdsConfig.${AD_KEYS[i]}.devices`, 'choice'],
       ['Source', `sidebarAdsConfig.${AD_KEYS[i]}.adType`, 'choice'],
@@ -132,7 +140,8 @@ const OTHERS: InventoryItem[] = [
       ['Phone image (optional)', `sidebarAdsConfig.${AD_KEYS[i]}.bannerUrlMobile`, 'image'],
       ['Click-through link', `sidebarAdsConfig.${AD_KEYS[i]}.bannerLink`, 'link'],
       ['Advertiser / alt text', `sidebarAdsConfig.${AD_KEYS[i]}.altText`, 'text'],
-    ])
+    ] as Array<[string, string, string, boolean?]>
+    ).map(([l, p2, k, x]) => [l, p2, k, x || i >= AD_CHART] as [string, string, string, boolean?]))
   ),
   ...m('Google', 'Services', 'Measure visitors', 'src/components/newsroom/GoogleScreen.tsx', 'google', [
     ['Google Analytics 4 measurement ID', 'googleServices.googleAnalyticsId', 'text'],
@@ -174,10 +183,12 @@ const OTHERS: InventoryItem[] = [
   ]),
 ];
 
+// Theme options added after the 7 Dec 2026 chart (Fonts and Text sizes, Dec 2026).
+const THEME_ADDED = new Set(['dateStyle', 'showTime', 'topClock', 'socialSize', 'fontHead', 'fontBody', 'fsTitle', 'fsDeck', 'fsSub', 'fsMeta', 'fsTags', 'fsLead', 'fsCard', 'fsSection', 'fsSide']);
 const THEME_ITEMS: InventoryItem[] = THEME_FIELDS.map((f) => {
   const [menu, page] = THEME_PAGE[f.tab];
   const kind = f.type === 'bool' ? 'switch' : f.type === 'num' ? `number ${f.min}–${f.max}` : f.type === 'select' ? `choice: ${f.options.map((o) => o[1]).join(' / ')}` : 'text';
-  return { menu, page, group: f.group, label: f.label, path: `themeOptions.${f.key}`, save: 'settings', file: TF, kind };
+  return { menu, page, group: f.group, label: f.label, path: `themeOptions.${f.key}`, save: 'settings', file: TF, kind, ...(THEME_ADDED.has(f.key) ? { extra: true } : {}) };
 });
 
 const MENU_ORDER = ['Settings', 'Appearance', 'Inbox', 'Media', 'Advertisements', 'SEO', 'Google'];

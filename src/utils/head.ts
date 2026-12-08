@@ -1,4 +1,5 @@
 import { subLabel } from './subcategories';
+import { articlePath } from './articleSeo';
 /**
  * Page <head> data for every route. Shared by the server (first page load, crawlers) and the
  * browser (in-app navigation), so both always agree. No Node or browser APIs here.
@@ -20,6 +21,9 @@ export interface HeadArticle {
   createdAt: string;
   updatedAt: string;
   videoUrl?: string;
+  urlSlug?: string;
+  ogImage?: string;
+  noIndex?: boolean;
 }
 
 export const SITE_NAME = 'खबरी दोस्त';
@@ -210,10 +214,14 @@ export function headFor(route: Route, article?: HeadArticle | null, siteBase = D
       if (!article) return { ...base, title: `ख़बर | ${SITE_NAME}` };
       const label = CATEGORY_LABELS[article.category] || article.category;
       const description = clip(article.seoDescription || article.summary || article.title, 160);
-      const image = article.imageUrl && !article.imageUrl.startsWith('data:') ? absolute(article.imageUrl) : undefined;
+      const okImg = (u?: string) => !!u && (/^https:\/\/\S+$/i.test(u) || /^\/(?!\/)\S*$/.test(u));
+      const image = okImg(article.ogImage) ? absolute(article.ogImage!) : article.imageUrl && !article.imageUrl.startsWith('data:') ? absolute(article.imageUrl) : undefined;
+      const own = articlePath(article.id, article.urlSlug);
       const authorPath = article.authorName ? buildPath({ page: 'author', value: article.authorName }) : undefined;
       return {
         ...base,
+        canonical: absolute(own),
+        ...(article.noIndex ? { robots: 'noindex, follow' } : {}),
         title: `${clip(article.seoTitle || article.title, 90)} | ${SITE_NAME}`,
         description,
         ogType: 'article',
@@ -226,7 +234,7 @@ export function headFor(route: Route, article?: HeadArticle | null, siteBase = D
           {
             '@context': 'https://schema.org',
             '@type': 'NewsArticle',
-            mainEntityOfPage: { '@type': 'WebPage', '@id': canonical },
+            mainEntityOfPage: { '@type': 'WebPage', '@id': absolute(own) },
             headline: clip(article.title, 110),
             description,
             ...(image ? { image: [image] } : {}),
@@ -244,7 +252,7 @@ export function headFor(route: Route, article?: HeadArticle | null, siteBase = D
           breadcrumb([
             { name: SITE_NAME, path: '/' },
             { name: label, path: buildPath({ page: 'category', value: article.category }) },
-            { name: clip(article.title, 80), path: buildPath(route) },
+            { name: clip(article.title, 80), path: own },
           ]),
         ],
       };

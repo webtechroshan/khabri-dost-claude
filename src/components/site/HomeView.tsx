@@ -2,7 +2,8 @@ import React, { useMemo } from 'react';
 import type { NewsArticle, PortalSettings } from '../../types/news';
 import { StoryCard } from './StoryCard';
 import { publishedTime } from '../../utils/articleVisibility';
-import { AdPlacement } from './AdPlacement';
+import { AdPlacement, adKind } from './AdPlacement';
+import { useStickyAside } from '../../hooks/useStickyAside';
 import { articleHref, categoryHref, categoryLabel, timeAgo } from './format';
 import type { NavCategory } from './SiteHeader';
 import { Pagination } from './Pagination';
@@ -35,6 +36,8 @@ interface Props {
   onOpen: (a: NewsArticle) => void;
 }
 
+/** Category pages: the list ad sits after this many stories. */
+const LIST_AD_AFTER = 6;
 const byNewest = (a: NewsArticle, b: NewsArticle) => (Date.parse(publishedTime(b)) || 0) - (Date.parse(publishedTime(a)) || 0);
 
 const Skeleton: React.FC = () => (
@@ -130,13 +133,15 @@ export const HomeView: React.FC<Props> = ({ articles, filtered, categories, cate
   const trend = trendingSettings(settings.trendingConfig);
   const trending = useMemo(() => (trend.enabled ? pickTrending(sorted, trend.count) : []), [sorted, trend.enabled, trend.count]);
   const isHome = !isSearch && !isCategory;
+  const asideRef = useStickyAside();
 
   if (loading && articles.length === 0) return <Skeleton />;
 
   const sidebar = (
-    <aside className="kd-aside" aria-label="साइडबार">
+    <aside className="kd-aside" aria-label="साइडबार" ref={asideRef}>
       <AdPlacement slot={ads?.topSlot} adsenseClient={client} size="336x280" />
-      {!isSearch && th.sideLatest && (
+      {/* On the home page the "ताज़ा ख़बरें" feed already lists these stories; repeating them here left a tall sidebar and a blank gap under the feed. */}
+      {!isSearch && th.sideLatest && !(isHome && th.homeOn.feed) && (
         // On phones the home page already lists these stories above, so the list is hidden there (CSS).
         <section aria-labelledby="sb-latest" className={isHome ? 'kd-side-latest--home' : undefined}>
           <h2 id="sb-latest" className="kd-widget__title">
@@ -258,10 +263,15 @@ export const HomeView: React.FC<Props> = ({ articles, filtered, categories, cate
             <div className="kd-main-col">
               {lead && <StoryCard article={lead} variant="lead" headingLevel={2} priority showKicker={false} onOpen={onOpen} />}
               <ul className={th.listLayout === 'list' ? 'kd-grid' : `kd-grid ${cols}`} role="list">
-                {rest.map((a) => (
-                  <li key={a.id} className={th.listLayout === 'list' ? 'kd-rowitem' : undefined}>
-                    {listCard(a, false)}
-                  </li>
+                {rest.map((a, i) => (
+                  <React.Fragment key={a.id}>
+                    <li className={th.listLayout === 'list' ? 'kd-rowitem' : undefined}>{listCard(a, false)}</li>
+                    {i === LIST_AD_AFTER - 1 && rest.length > LIST_AD_AFTER && adKind(ads?.listSlot, client) && (
+                      <li className="kd-grid__ad">
+                        <AdPlacement slot={ads?.listSlot} adsenseClient={client} size="728x90" mobileSize="300x250" />
+                      </li>
+                    )}
+                  </React.Fragment>
                 ))}
               </ul>
               <Pagination page={pageNumber} total={total} pageSize={remote.pageSize} hrefFor={hrefFor} />
@@ -318,6 +328,7 @@ export const HomeView: React.FC<Props> = ({ articles, filtered, categories, cate
       <Spotlight slides={slides} stack={stack} briefs={briefs} onOpen={onOpen} autoPlay={!!th.sliderAuto} seconds={Number(th.sliderSeconds)} />
       <TrendingSection items={trending} style={trend.style} title={trend.title} onOpen={onOpen} />
       {on('states') && <StatesBar articles={home} />}
+      <AdPlacement slot={ads?.homeTopSlot} adsenseClient={client} size="970x250" mobileSize="320x100" className="kd-ad--wide" />
       <HomePopup config={settings.popupConfig} scrollPct={Number(th.popupScroll)} />
 
       <div className="kd-layout" style={{ marginTop: 32 }}>
@@ -330,7 +341,14 @@ export const HomeView: React.FC<Props> = ({ articles, filtered, categories, cate
         {sidebar}
       </div>
       {/* Below the fold: rendered when scrolled near (not videos: the floating player must keep working). */}
-      {order.map((id) => (below[id] && id !== 'videos' ? <div key={id} className="kd-defer">{below[id]}</div> : below[id]))}
+      {order
+        .filter((id) => below[id])
+        .map((id, i) => (
+          <React.Fragment key={id}>
+            {i > 0 && <AdPlacement slot={ads?.homeSectionSlot} adsenseClient={client} size="728x90" mobileSize="320x100" className="kd-ad--wide" />}
+            {below[id]}
+          </React.Fragment>
+        ))}
     </div>
   );
 };

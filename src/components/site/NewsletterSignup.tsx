@@ -47,6 +47,7 @@ export const NewsletterSignup: React.FC<{ source?: 'footer' | 'article_page' | '
           autoComplete="email"
           required
           maxLength={254}
+          placeholder="आपका ईमेल पता"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           aria-invalid={state === 'error'}

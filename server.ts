@@ -72,7 +72,7 @@ async function sendPage(req: Request, res: Response, template: string) {
   const url = new URL(req.originalUrl, 'http://local');
   const page = await resolvePage(url.pathname, url.search);
   if (page.redirect) {
-    res.redirect(301, page.redirect);
+    res.redirect(page.status === 302 ? 302 : 301, page.redirect);
     return;
   }
   if (page.status === 503) res.set('Retry-After', '3600');

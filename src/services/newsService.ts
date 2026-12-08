@@ -1,5 +1,6 @@
 import {
   collection,
+  collectionGroup,
   doc,
   getDocs,
   getDoc,
@@ -17,6 +18,7 @@ import {
   type Timestamp,
 } from 'firebase/firestore';
 import { db, auth, handleFirestoreError, OperationType } from '../firebase';
+import { istDayKey, istMonthKey } from '../utils/viewStats';
 import {
   NewsArticle,
   NewsCategory,
@@ -259,6 +261,20 @@ export async function incrementArticleViews(articleId: string, currentViews: num
     // Silently ignore or report error
     console.warn('Could not increment view count', error);
   }
+  // Per-day and per-month counts for Dashboard → Most read (rules allow exactly +1 to the current India day/month).
+  const day = istDayKey();
+  const month = istMonthKey();
+  await Promise.all(
+    ([['viewDays', day], ['viewMonths', month]] as const).map(([period, key]) =>
+      setDoc(doc(db, ARTICLES_COLLECTION, articleId, period, String(key)), { n: increment(1), key, articleId }, { merge: true }).catch(() => undefined)
+    )
+  );
+}
+
+/** Most-read stories for one day or month key: [{ articleId, n }], biggest first. Staff only. */
+export async function fetchViewRanks(period: 'viewDays' | 'viewMonths', key: number, max = 100): Promise<Array<{ articleId: string; n: number }>> {
+  const snap = await getDocs(query(collectionGroup(db, period), where('key', '==', key), orderBy('n', 'desc'), limit(max)));
+  return snap.docs.map((d) => ({ articleId: String(d.get('articleId') || ''), n: Number(d.get('n')) || 0 }));
 }
 
 /**

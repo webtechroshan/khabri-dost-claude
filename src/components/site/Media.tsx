@@ -132,16 +132,23 @@ export const ShortsRow: React.FC<{ items: NewsArticle[]; title?: string }> = ({ 
       <h2 id="sec-shorts" className="kd-section-title">
         <a href="/shorts">{title}</a>
       </h2>
-      <ul role="list">
-        {list.map((a) => (
-          <li key={a.id}>
-            <a href={`/shorts#s-${encodeURIComponent(a.id)}`}>
-              <img src={cardImage(a)} alt="" width={180} height={320} loading="lazy" decoding="async" />
-              <span>{a.title}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
+      {/* Slides right to left (two copies for a seamless loop); stops on hover, touch or keyboard focus. */}
+      <div className="kd-shortsrow__viewport">
+        <div className="kd-shortsrow__track" style={{ ['--kd-dur' as string]: `${Math.max(30, list.length * 6)}s` } as React.CSSProperties}>
+          {[false, true].map((copy) => (
+            <ul key={String(copy)} role="list" aria-hidden={copy || undefined}>
+              {list.map((a) => (
+                <li key={a.id}>
+                  <a href={`/shorts#s-${encodeURIComponent(a.id)}`} tabIndex={copy ? -1 : undefined}>
+                    <img src={cardImage(a)} alt="" width={180} height={320} loading="lazy" decoding="async" />
+                    <span>{a.title}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ))}
+        </div>
+      </div>
     </section>
   );
 };

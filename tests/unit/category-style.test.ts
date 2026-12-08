@@ -13,7 +13,7 @@ describe('category colours', () => {
   it('writes rules only for safe ids and readable colours', () => {
     const css = categoryCss({ sports: '#15803d', tech: '#fde047', 'x"]{}*{color:red': '#000000', world: 'red;}' });
     expect(css).toContain('[data-kd-cat="sports"]{border-color:#15803d}');
-    expect(css).toContain('a.kd-kicker:is([href="/category/sports"],[href^="/category/sports/"]){color:#15803d}');
+    expect(css).toContain('a.kd-kicker:is([href="/sports"],[href^="/sports/"]){color:#15803d}');
     expect(css).not.toContain('tech');
     expect(css).not.toContain('red');
   });

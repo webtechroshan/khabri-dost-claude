@@ -142,6 +142,7 @@ await put('live_blogs/demo_live', {
   updates: [
     { id: 'u1', timestamp: '', title: 'नमूना अपडेट: कवरेज शुरू', content: 'यह पहला नमूना अपडेट है।', authorName: DESK.name, tag: 'शुरुआत', isImportant: false, createdAt: t(180) },
     { id: 'u2', timestamp: '', title: 'नमूना अपडेट: ज़रूरी सूचना', content: 'ज़रूरी अपडेट ऐसा दिखता है।\nदूसरी पंक्ति।', authorName: DESK.name, tag: 'ज़रूरी', isImportant: true, createdAt: t(90) },
+    { id: 'u2b', timestamp: '', title: 'नमूना अपडेट: पोस्ट का लिंक', content: 'सोशल मीडिया पोस्ट या स्रोत का लिंक ऐसा दिखता है (नमूना, example.com)।', authorName: DESK.name, tag: '', isImportant: false, linkUrl: 'https://example.com/post', createdAt: t(40) },
     { id: 'u3', timestamp: '', title: 'नमूना अपडेट: ताज़ा स्थिति', content: 'यह सबसे नया नमूना अपडेट है।', authorName: DESK.name, tag: '', isImportant: false, createdAt: t(10) },
   ],
 });

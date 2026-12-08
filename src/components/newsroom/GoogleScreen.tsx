@@ -141,7 +141,7 @@ export const SpeedScreen: React.FC = () => {
     <div className="kd-nr__page">
       <PageHead title="Speed check" sub="Google PageSpeed Insights for any page of this site. A test takes about 30 seconds." />
       <section className="kd-panel kd-form kd-form--2">
-        <Field label="Page" id="sp-path" help={`Path on ${origin || 'this site'}, e.g. / or /category/national.`}>
+        <Field label="Page" id="sp-path" help={`Path on ${origin || 'this site'}, e.g. / or /national.`}>
           <input id="sp-path" className="kd-input" value={path} onChange={(e) => setPath(e.target.value)} />
         </Field>
         <Field label="Device" id="sp-dev">

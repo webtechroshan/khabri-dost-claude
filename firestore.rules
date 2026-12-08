@@ -92,6 +92,30 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // ---------- Views per day and per month (Dashboard → Most read) ----------
+    // articles/{id}/viewDays/{YYYYMMDD} and articles/{id}/viewMonths/{YYYYMM} hold { n, key, articleId }. Readers may only
+    // add exactly 1 to the current India (UTC+5:30) day or month of a published story; only staff read them.
+    function istNow() {
+      return request.time + duration.value(330, 'm');
+    }
+    function viewKey(period) {
+      return period == 'viewDays' ? istNow().year() * 10000 + istNow().month() * 100 + istNow().day() : istNow().year() * 100 + istNow().month();
+    }
+    match /articles/{articleId}/{period}/{key} {
+      allow create: if period in ['viewDays', 'viewMonths'] && validId(articleId) && key == string(viewKey(period)) &&
+                       incoming().keys().hasOnly(['n', 'key', 'articleId']) && incoming().n == 1 &&
+                       incoming().key == viewKey(period) && incoming().articleId == articleId &&
+                       get(/databases/$(database)/documents/articles/$(articleId)).data.status == 'published';
+      allow update: if period in ['viewDays', 'viewMonths'] && key == string(viewKey(period)) &&
+                       changed().hasOnly(['n']) && incoming().n == existing().n + 1;
+    }
+    match /{path=**}/viewDays/{key} {
+      allow read: if isStaff();
+    }
+    match /{path=**}/viewMonths/{key} {
+      allow read: if isStaff();
+    }
+
     // Internal editor notes on a story ("send back" reasons). Never public: only editors and the
     // story's own writer read them. Notes are never edited; administrators may delete them.
     match /articles/{articleId}/notes/{noteId} {

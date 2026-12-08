@@ -74,7 +74,7 @@ export const Users: React.FC = () => {
   const invite = (e: React.FormEvent) => {
     e.preventDefault();
     const em = email.trim().toLowerCase();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return setErr('Enter a valid Google account email.');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return setErr('Enter a valid email address.');
     if (staff.some((s) => s.id === staffDocId(em))) return setErr('This person is already on the list.');
     if (!name.trim()) return setErr('Enter the person’s name.');
     addStaff({ email: em, name: name.trim(), role, status: 'active', articlesCount: 0 } as Omit<EditorialUser, 'id' | 'joinedAt'>);
@@ -85,12 +85,12 @@ export const Users: React.FC = () => {
 
   return (
     <div className="kd-nr__page">
-      <PageHead title="Users & roles" sub="People sign in with the Google account for their email. What they can do is enforced by the database rules." />
+      <PageHead title="Users & roles" sub="People sign in with Google, or with this email and a password they set themselves (Forgot password works too). What they can do is enforced by the database rules." />
       <form className="kd-panel kd-form kd-form--2" onSubmit={invite} aria-labelledby="inv">
         <h2 id="inv" className="kd-span">
           Add a newsroom member
         </h2>
-        <Field label="Google account email" id="u-email">
+        <Field label="Email (Google or any address)" id="u-email">
           <input id="u-email" className="kd-input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" />
         </Field>
         <Field label="Name" id="u-name">

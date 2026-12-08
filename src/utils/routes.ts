@@ -1,4 +1,5 @@
 import { isSubcategory } from './subcategories';
+import { articlePath } from './articleSeo';
 /**
  * The single URL map for Khabri Dost. Used by the browser app (to read and write the address bar)
  * and by the server (for <head> tags, HTTP status codes and redirects).
@@ -105,15 +106,18 @@ export function legacyRedirect(pathname: string, search = '', hash = ''): string
   const article = params.get('article');
   if (article) return `/article/${encodeURIComponent(article)}`;
   const category = params.get('category');
-  if (category && (pathname === '/' || pathname === '')) return `/category/${encodeURIComponent(category.toLowerCase())}`;
+  if (category && (pathname === '/' || pathname === '')) return `/${encodeURIComponent(category.toLowerCase())}`;
   if ((pathname === '/' || pathname === '') && hash) {
     const h = hash.toLowerCase();
     if (HASH_TO_PATH[h]) return HASH_TO_PATH[h];
     if (h.startsWith('#epaper')) return '/epaper';
-    if (h.startsWith('#category/')) return `/category/${h.slice('#category/'.length)}`;
+    if (h.startsWith('#category/')) return `/${h.slice('#category/'.length)}`;
     if (h.startsWith('#article-')) return `/article/${h.slice('#article-'.length)}`;
   }
   const lower = pathname.toLowerCase().replace(/\/+$/, '');
+  // Category pages moved from /category/sports to /sports; the page number (?page=2) is kept.
+  const old = /^\/category(\/[^/]+(?:\/[^/]+)?)$/.exec(lower);
+  if (old) return old[1] + (params.get('page') ? `?page=${encodeURIComponent(params.get('page')!)}` : '');
   if (lower === '/live-feed') return '/live';
   if (POLICY_ALIASES[lower]) return POLICY_PATHS[POLICY_ALIASES[lower]];
   return null;
@@ -137,11 +141,14 @@ export function parseRoute(pathname: string, search = ''): Route {
 
   if (lower === '/') return { page: 'home', pageNumber };
   if (lower === '/search') return { page: 'search', value: (params.get('q') || '').trim(), pageNumber };
-  if (segs[0]?.toLowerCase() === 'article' && segs.length === 2) return { page: 'article', value: safeDecode(segs[1]) };
-  if (segs[0]?.toLowerCase() === 'category' && (segs.length === 2 || segs.length === 3)) {
-    const id = safeDecode(segs[1]).toLowerCase();
-    const sub = segs[2] ? safeDecode(segs[2]).toLowerCase() : undefined;
-    if (!(CATEGORY_IDS as readonly string[]).includes(id) || (sub && !isSubcategory(id, sub))) return { page: 'not-found' };
+  // /article/<id> or /article/<id>/<readable-words> (Search and sharing → Readable URL); the id finds the story.
+  if (segs[0]?.toLowerCase() === 'article' && (segs.length === 2 || segs.length === 3)) return { page: 'article', value: safeDecode(segs[1]), ...(segs[2] ? { sub: segs[2].toLowerCase() } : {}) };
+  // Category pages: /sports, /state/up (the old /category/… form is still understood; it redirects).
+  const cat = segs[0]?.toLowerCase() === 'category' ? segs.slice(1) : segs;
+  if ((cat.length === 1 || cat.length === 2) && (CATEGORY_IDS as readonly string[]).includes(safeDecode(cat[0]).toLowerCase())) {
+    const id = safeDecode(cat[0]).toLowerCase();
+    const sub = cat[1] ? safeDecode(cat[1]).toLowerCase() : undefined;
+    if (sub && !isSubcategory(id, sub)) return { page: 'not-found' };
     return { page: 'category', value: id, ...(sub ? { sub } : {}), pageNumber };
   }
   if ((segs[0]?.toLowerCase() === 'author' || segs[0]?.toLowerCase() === 'tag') && segs.length === 2) {
@@ -192,9 +199,9 @@ export function buildPath(route: Route): string {
     case 'search':
       return `/search?q=${encodeURIComponent(route.value || '')}${pageQuery ? `&${pageQuery}` : ''}`;
     case 'article':
-      return `/article/${encodeURIComponent(route.value || '')}`;
+      return articlePath(route.value || '', route.sub);
     case 'category':
-      return withPage(`/category/${route.value}${route.sub ? `/${route.sub}` : ''}`);
+      return withPage(`/${route.value}${route.sub ? `/${route.sub}` : ''}`);
     case 'author':
     case 'tag':
       return withPage(`/${route.page}/${encodeURIComponent(route.value || '')}`);

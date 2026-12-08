@@ -9,14 +9,57 @@ import { expiredTrash, TRASH_DAYS, waiting } from '../../utils/workflow';
 const TABS = ['all', 'draft', 'pending_review', 'scheduled', 'published', 'archived', 'none', 'trash'] as const;
 /** "All" leaves out the trash. */
 const inTab = (a: NewsArticle, t: string) => (t === 'all' ? a.status !== 'trash' : t === 'none' ? !a.status : a.status === t);
-const PAGE = 50;
+const PER_PAGE = [10, 20, 50, 100] as const;
+const COLUMNS = [
+  ['status', 'Status'],
+  ['category', 'Category'],
+  ['author', 'Author'],
+  ['updated', 'Updated'],
+  ['published', 'Published'],
+  ['views', 'Views'],
+] as const;
+type Col = (typeof COLUMNS)[number][0];
+type SortBy = 'changed' | 'published' | 'views';
+interface ListPrefs {
+  perPage: number;
+  hidden: Col[];
+  sort: SortBy;
+}
+const PREFS_KEY = 'kd-nr-news-list';
+/** Screen options are a per-browser preference (like WordPress), kept in localStorage; no personal data. */
+const readPrefs = (): ListPrefs => {
+  const base: ListPrefs = { perPage: 20, hidden: ['author', 'published'], sort: 'changed' };
+  try {
+    const v = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+    return {
+      perPage: PER_PAGE.includes(v.perPage) ? v.perPage : base.perPage,
+      hidden: Array.isArray(v.hidden) ? v.hidden.filter((c: string) => COLUMNS.some(([k]) => k === c)) : base.hidden,
+      sort: ['changed', 'published', 'views'].includes(v.sort) ? v.sort : base.sort,
+    };
+  } catch {
+    return base;
+  }
+};
+const time = (s?: string) => Date.parse(s || '') || 0;
 
 export const NewsList: React.FC<{ initialTab?: string; go: (s: ScreenId, arg?: string) => void }> = ({ initialTab, go }) => {
   const { articles, saveArticle, deleteArticle, me, viewArticle, notify } = useNewsroom();
   const [tab, setTab] = useState<string>(TABS.includes(initialTab as any) ? (initialTab as string) : 'all');
   const [q, setQ] = useState('');
   const [cat, setCat] = useState('all');
-  const [shown, setShown] = useState(PAGE);
+  const [prefs, setPrefsState] = useState<ListPrefs>(readPrefs);
+  const setPrefs = (p: Partial<ListPrefs>) =>
+    setPrefsState((old) => {
+      const next = { ...old, ...p };
+      try {
+        localStorage.setItem(PREFS_KEY, JSON.stringify(next));
+      } catch {
+        /* private mode: the choice lasts for this visit */
+      }
+      return next;
+    });
+  const [page, setPage] = useState(0);
+  const show = (c: Col) => !prefs.hidden.includes(c);
   const [mineOnly, setMineOnly] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
@@ -30,14 +73,18 @@ export const NewsList: React.FC<{ initialTab?: string; go: (s: ScreenId, arg?: s
       .filter((a) => !mineOnly || a.authorUid === me.uid)
       .filter((a) => !needle || a.title.toLowerCase().includes(needle) || (a.authorName || '').toLowerCase().includes(needle))
       .sort((a, b) =>
-        // Review queue: oldest submission first. Scheduled: soonest first. Otherwise newest change first.
-        tab === 'pending_review'
+        // Review queue: oldest submission first. Scheduled: soonest first. Otherwise the order from Screen options.
+        prefs.sort === 'views' && tab !== 'pending_review' && tab !== 'scheduled'
+          ? (b.viewsCount || 0) - (a.viewsCount || 0)
+          : prefs.sort === 'published' && tab !== 'pending_review' && tab !== 'scheduled'
+            ? time(b.publishedAt || b.createdAt) - time(a.publishedAt || a.createdAt)
+            : tab === 'pending_review'
           ? (Date.parse(a.updatedAt || a.createdAt) || 0) - (Date.parse(b.updatedAt || b.createdAt) || 0)
           : tab === 'scheduled'
             ? (Date.parse(a.scheduledFor || '') || 0) - (Date.parse(b.scheduledFor || '') || 0)
             : (Date.parse(b.updatedAt || b.createdAt) || 0) - (Date.parse(a.updatedAt || a.createdAt) || 0)
       );
-  }, [articles, tab, q, cat, mineOnly, me.uid]);
+  }, [articles, tab, q, cat, mineOnly, me.uid, prefs.sort]);
 
   const count = (t: string) => articles.filter((a) => inTab(a, t)).length;
 
@@ -49,7 +96,9 @@ export const NewsList: React.FC<{ initialTab?: string; go: (s: ScreenId, arg?: s
       /* saveArticle already reported the error */
     }
   };
-  const visible = list.slice(0, shown);
+  const pages = Math.max(1, Math.ceil(list.length / prefs.perPage));
+  const at = Math.min(page, pages - 1);
+  const visible = list.slice(at * prefs.perPage, (at + 1) * prefs.perPage);
   const chosen = visible.filter((a) => picked.has(a.id));
   const toggle = (id: string) =>
     setPicked((p) => {
@@ -104,7 +153,7 @@ export const NewsList: React.FC<{ initialTab?: string; go: (s: ScreenId, arg?: s
       />
       <div className="kd-tabs" role="tablist" aria-label="Filter by status">
         {TABS.filter((t) => t !== 'none' || count('none') > 0).map((t) => (
-          <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => (setTab(t), setShown(PAGE))}>
+          <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => (setTab(t), setPage(0))}>
             {t === 'all' ? 'All' : t === 'none' ? 'No status' : STATUS_LABELS[t]} ({count(t)})
           </button>
         ))}
@@ -125,11 +174,11 @@ export const NewsList: React.FC<{ initialTab?: string; go: (s: ScreenId, arg?: s
         <label htmlFor="nl-q" className="sr-only">
           Search
         </label>
-        <input id="nl-q" className="kd-input" type="search" placeholder="Search title or author" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input id="nl-q" className="kd-input" type="search" placeholder="Search title or author" value={q} onChange={(e) => (setQ(e.target.value), setPage(0))} />
         <label htmlFor="nl-cat" className="sr-only">
           Category
         </label>
-        <select id="nl-cat" className="kd-select" value={cat} onChange={(e) => setCat(e.target.value)}>
+        <select id="nl-cat" className="kd-select" value={cat} onChange={(e) => (setCat(e.target.value), setPage(0))}>
           <option value="all">All categories</option>
           {cats.map((c) => (
             <option key={c} value={c}>
@@ -139,10 +188,41 @@ export const NewsList: React.FC<{ initialTab?: string; go: (s: ScreenId, arg?: s
         </select>
         {me.isEditor && (
           <label className="kd-check">
-            <input type="checkbox" checked={mineOnly} onChange={(e) => (setMineOnly(e.target.checked), setShown(PAGE))} /> Only my articles
+            <input type="checkbox" checked={mineOnly} onChange={(e) => (setMineOnly(e.target.checked), setPage(0))} /> Only my articles
           </label>
         )}
       </div>
+      <details className="kd-screenopts">
+        <summary>Screen options</summary>
+        <div className="kd-screenopts__body">
+          <fieldset>
+            <legend>Columns</legend>
+            {COLUMNS.map(([k, label]) => (
+              <label key={k} className="kd-check">
+                <input type="checkbox" checked={show(k)} onChange={(e) => setPrefs({ hidden: e.target.checked ? prefs.hidden.filter((c) => c !== k) : [...prefs.hidden, k] })} /> {label}
+              </label>
+            ))}
+          </fieldset>
+          <label className="kd-field">
+            <span>Stories per page</span>
+            <select className="kd-select" value={prefs.perPage} onChange={(e) => (setPrefs({ perPage: Number(e.target.value) }), setPage(0))}>
+              {PER_PAGE.map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="kd-field">
+            <span>Order</span>
+            <select className="kd-select" value={prefs.sort} onChange={(e) => (setPrefs({ sort: e.target.value as SortBy }), setPage(0))}>
+              <option value="changed">Last changed first</option>
+              <option value="published">Newest published first</option>
+              <option value="views">Most views first</option>
+            </select>
+          </label>
+        </div>
+      </details>
       {me.isEditor && chosen.length > 0 && (
         <div className="kd-toolbar kd-bulkbar" role="region" aria-label="Selected articles">
           <strong>{chosen.length} selected</strong>
@@ -201,10 +281,16 @@ export const NewsList: React.FC<{ initialTab?: string; go: (s: ScreenId, arg?: s
                   </th>
                 )}
                 <th scope="col">Article</th>
-                <th scope="col">Status</th>
-                <th scope="col">Category</th>
-                <th scope="col">Updated</th>
-                <th scope="col">Views</th>
+                {show('status') && <th scope="col">Status</th>}
+                {show('category') && <th scope="col">Category</th>}
+                {show('author') && <th scope="col">Author</th>}
+                {show('updated') && <th scope="col">Updated</th>}
+                {show('published') && <th scope="col">Published</th>}
+                {show('views') && (
+                  <th scope="col" className="kd-num">
+                    Views
+                  </th>
+                )}
                 <th scope="col">
                   <span className="sr-only">Actions</span>
                 </th>
@@ -230,12 +316,16 @@ export const NewsList: React.FC<{ initialTab?: string; go: (s: ScreenId, arg?: s
                         {a.status === 'trash' && a.trashedAt ? ` · trashed ${fmtDate(a.trashedAt)}` : ''}
                       </span>
                     </td>
-                    <td>
-                      <StatusPill status={a.status} />
-                    </td>
-                    <td>{categoryLabel(a.category)}</td>
-                    <td className="kd-td-date">{fmtDate(a.updatedAt || a.createdAt)}</td>
-                    <td className="kd-td-views">{a.viewsCount || 0}</td>
+                    {show('status') && (
+                      <td>
+                        <StatusPill status={a.status} />
+                      </td>
+                    )}
+                    {show('category') && <td>{categoryLabel(a.category)}</td>}
+                    {show('author') && <td>{a.authorName || '—'}</td>}
+                    {show('updated') && <td className="kd-td-date">{fmtDate(a.updatedAt || a.createdAt)}</td>}
+                    {show('published') && <td className="kd-td-date">{a.publishedAt ? fmtDate(a.publishedAt) : '—'}</td>}
+                    {show('views') && <td className="kd-td-views kd-num">{(a.viewsCount || 0).toLocaleString('en-IN')}</td>}
                     <td>
                       <div className="kd-table__actions">
                         {a.status === 'trash' ? (
@@ -287,12 +377,21 @@ export const NewsList: React.FC<{ initialTab?: string; go: (s: ScreenId, arg?: s
           </table>
         </div>
       )}
-      {shown < list.length && (
-        <div className="kd-more">
-          <button type="button" className="kd-btn kd-btn--secondary" onClick={() => setShown((n) => n + PAGE)}>
-            Show more ({list.length - shown})
+      {list.length > 0 && (
+        <nav className="kd-nr-pager" aria-label="Pages">
+          <span className="kd-help">
+            {at * prefs.perPage + 1}–{Math.min(list.length, (at + 1) * prefs.perPage)} of {list.length}
+          </span>
+          <button type="button" className="kd-btn kd-btn--secondary kd-btn--sm" disabled={at === 0} onClick={() => setPage(at - 1)}>
+            ‹ Previous
           </button>
-        </div>
+          <span className="kd-help">
+            Page {at + 1} of {pages}
+          </span>
+          <button type="button" className="kd-btn kd-btn--secondary kd-btn--sm" disabled={at >= pages - 1} onClick={() => setPage(at + 1)}>
+            Next ›
+          </button>
+        </nav>
       )}
     </div>
   );

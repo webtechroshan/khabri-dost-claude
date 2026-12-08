@@ -272,7 +272,7 @@ export const DEFAULT_ARTICLE_META_SETTINGS: ArticleMetaSettings = {
   showAuthorRole: true,
   showPublisher: true,
   bylineLabel: '',
-  metaLanguage: 'hi',
+  metaLanguage: 'en',
   showUpdatedDate: true,
   showAuthorBox: true,
   showPublishDate: true,
@@ -287,6 +287,7 @@ export const DEFAULT_ARTICLE_META_SETTINGS: ArticleMetaSettings = {
   showBookmarkButton: true,
   showNativeShare: true,
   showSocialIcons: true,
+  showPreferredSource: true,
   compactSingleLine: true,
   platforms: {
     whatsapp: true,
@@ -792,6 +793,7 @@ export const DEFAULT_HEADER_FOOTER_SETTINGS: HeaderFooterSettings = {
   socialLinks: {
     // Filled in by the owner; empty links are hidden on the site.
     whatsappChannel: '',
+    whatsappGroup: '',
     telegramChannel: '',
     facebook: '',
     twitter: '',

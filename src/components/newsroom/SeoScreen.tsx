@@ -1,6 +1,8 @@
 import React, { useMemo } from 'react';
 import { useNewsroom, PageHead } from './context';
 import type { ScreenId } from './NewsroomApp';
+import { Redirects } from './Redirects';
+import { PageSeo } from './PageSeo';
 
 /** Search: integration IDs (admins), feed links, and articles that need SEO attention. */
 export const SeoScreen: React.FC<{ go: (s: ScreenId, arg?: string) => void }> = ({ go }) => {
@@ -28,7 +30,7 @@ export const SeoScreen: React.FC<{ go: (s: ScreenId, arg?: string) => void }> = 
 
   return (
     <div className="kd-nr__page">
-      <PageHead title="SEO & sitemaps" sub="Search engines read these automatically; submit the sitemaps once in Google Search Console." />
+      <PageHead title="SEO, sitemaps & redirects" sub="Search engines read these automatically; submit the sitemaps once in Google Search Console." />
       <section className="kd-panel">
         <h2>Feeds</h2>
         <ul className="kd-checklist">
@@ -53,6 +55,8 @@ export const SeoScreen: React.FC<{ go: (s: ScreenId, arg?: string) => void }> = 
           .
         </p>
       )}
+      {me.isAdmin && <PageSeo />}
+      {me.isAdmin && <Redirects />}
       <section className="kd-panel">
         <h2>Published articles that need attention ({issues.length})</h2>
         {issues.length === 0 ? (
