@@ -27,7 +27,8 @@ export function buildCsp(nonce: string, emulatorHosts: string[] = []): string {
     "img-src 'self' data: blob: https:",
     "media-src 'self' blob: https:",
     `connect-src 'self' https: wss:${local ? ` ${local}` : ''}`,
-    "frame-src 'self' https:",
+    // The auth emulator's sign-in handler is framed over plain http in local runs.
+    `frame-src 'self' https:${local ? ` ${local}` : ''}`,
     "worker-src 'self' blob:",
     "object-src 'none'",
     "base-uri 'self'",
