@@ -489,10 +489,20 @@ a.kd-kicker:hover {
   min-width: 0;
 }
 @media (min-width: 1024px) {
-  .kd-aside--sticky {
+  /* The whole sidebar follows the page: short ones stay under the header; tall ones scroll with the page and then
+     keep their end in view (--kd-aside-h comes from useStickyAside), so no blank column beside a long feed or story. */
+  .kd-layout > .kd-aside {
     position: sticky;
-    top: calc(var(--kd-nav-h) + 16px);
+    top: min(calc(var(--kd-nav-h) + 16px), calc(100vh - var(--kd-aside-h, 0px) - 16px));
   }
+}
+/* Category list ad: one full row of the story grid. */
+.kd-grid > .kd-grid__ad {
+  grid-column: 1 / -1;
+  list-style: none;
+}
+.kd-grid__ad:empty {
+  display: none;
 }
 .kd-main-col {
   display: grid;
@@ -5247,7 +5257,7 @@ html[data-kd-links='off'] .kd-prose a:focus-visible {
   [data-kd-side='left'] .kd-layout > .kd-aside {
     order: -1;
   }
-  [data-kd-sidesticky='off'] .kd-aside--sticky {
+  [data-kd-sidesticky='off'] .kd-layout > .kd-aside {
     position: static;
   }
 }

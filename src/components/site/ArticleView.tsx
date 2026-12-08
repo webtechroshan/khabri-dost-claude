@@ -19,9 +19,10 @@ import { NewsletterSignup } from './NewsletterSignup';
 const SHARE_LOGO: Record<string, string> = { whatsapp: 'whatsappChannel', facebook: 'facebook', twitter: 'twitter', telegram: 'telegramChannel' };
 import { SidebarWidgets } from './Widgets';
 import { AdPlacement, adKind } from './AdPlacement';
+import { useStickyAside } from '../../hooks/useStickyAside';
 import { ListenButton } from './ReaderTools';
 import { VideoPlayer, videoSource } from './Media';
-import { shareMessage } from '../../utils/shareText';
+import { copyMessage, shareMessage } from '../../utils/shareText';
 import { pickTrending } from '../../utils/homeSections';
 import { articleHref, authorHref, categoryHref, categoryLabel, fullDate, metaDate, tagHref } from './format';
 
@@ -261,6 +262,7 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
   // What the byline and toolbar show: Newsroom → Settings → Article page.
   const th = themeOf(settings);
   const brk = useContext(BreakingOptions);
+  const asideRef = useStickyAside();
   // State, not a ref: the contents box comes before the text, so it needs a re-render once the text is there.
   const [prose, setProse] = useState<HTMLDivElement | null>(null);
   const m: ArticleMetaSettings = {
@@ -298,8 +300,18 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
     const hot = pickTrending(newest, 4);
     const more = [...hot, ...newest.filter((x) => !hot.includes(x))].slice(0, 3);
     const links = (settings.headerFooter?.socialLinks || {}) as { whatsappChannel?: string; whatsappGroup?: string };
-    return shareMessage({ title: a.title, url, site: siteName, more: more.map((x) => ({ title: x.title, url: origin + articleHref(x) })), channel: links.whatsappChannel, group: links.whatsappGroup });
-  }, [allArticles, a.id, a.title, url, siteName, settings.headerFooter?.socialLinks]);
+    const moreLinks = more.map((x) => ({ title: x.title, url: origin + articleHref(x) }));
+    return {
+      share: shareMessage({ title: a.title, url, site: siteName, more: moreLinks, channel: links.whatsappChannel, group: links.whatsappGroup }),
+      // Copying text from the story puts this on the clipboard instead (headline, description, link, 3 more stories).
+      copy: copyMessage({ title: a.title, desc: a.seoDescription || deck, url, site: siteName, more: moreLinks }),
+    };
+  }, [allArticles, a.id, a.title, a.seoDescription, deck, url, siteName, settings.headerFooter?.socialLinks]);
+  const onCopy = (e: React.ClipboardEvent) => {
+    if ((e.target as HTMLElement).closest('input, textarea, [contenteditable="true"]') || !window.getSelection()?.toString().trim()) return;
+    e.preventDefault();
+    e.clipboardData.setData('text/plain', shareText.copy);
+  };
   const related = useMemo(() => {
     const newest = (x: NewsArticle, y: NewsArticle) => (Date.parse(publishedTime(y)) || 0) - (Date.parse(publishedTime(x)) || 0);
     const tags = new Set((a.tags || []).map((t) => t.toLowerCase()));
@@ -350,7 +362,7 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
         </p>
       )}
       <div className="kd-layout">
-        <article className="kd-article__main" aria-labelledby="article-title">
+        <article className="kd-article__main" aria-labelledby="article-title" onCopy={onCopy}>
           <div className="kd-article__top">
             <a href={subLabel(a.category, a.subcategory) ? `${categoryHref(a.category)}/${a.subcategory}` : categoryHref(a.category)} className="kd-badge-cat">
               {isBreakingNow(a, brk.hours) ? `${brk.label} · ` : ''}
@@ -458,7 +470,7 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
                   </span>
                 </a>
               )}
-            {m.showSocialIcons !== false && <ShareMenu url={url} title={a.title} message={shareText} meta={m} />}
+            {m.showSocialIcons !== false && <ShareMenu url={url} title={a.title} message={shareText.share} meta={m} />}
             {onEdit && (
               <button type="button" className="kd-btn kd-btn--secondary kd-byline__edit" onClick={() => onEdit(a)} lang="en">
                 Edit
@@ -484,6 +496,7 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
               <React.Fragment key={i}>
                 {renderArticleBlock(b, `b${i}`)}
                 {i === Number(th.adPara) - 1 && blocks.length > Number(th.adPara) + 2 && <AdPlacement slot={ads?.bottomSlot} adsenseClient={client} size="336x280" className="kd-ad--inline" />}
+                {i === 2 * Number(th.adPara) - 1 && blocks.length > 2 * Number(th.adPara) + 2 && <AdPlacement slot={ads?.articleMidSlot} adsenseClient={client} size="336x280" className="kd-ad--inline" />}
               </React.Fragment>
             ))}
           </div>
@@ -597,7 +610,7 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
           )}
         </article>
 
-        <aside className="kd-aside kd-article__aside" aria-label="साइडबार">
+        <aside className="kd-aside kd-article__aside" aria-label="साइडबार" ref={asideRef}>
           <AdPlacement slot={ads?.topSlot} adsenseClient={client} size="336x280" />
           {latest.length > 0 && <BriefPanel briefs={latest} onOpen={onOpen} titleId="art-brief" />}
           <AdPlacement slot={ads?.sidebarMiddleSlot} adsenseClient={client} size="300x250" />
@@ -611,7 +624,7 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
       </div>
       {/* Floating share bar for wide screens (Settings → Article page → Sharing); phones keep the bottom menu and use the Share button. */}
       <div className="kd-sharebar">
-        <ShareButtons url={url} title={a.title} message={shareText} compact meta={m} />
+        <ShareButtons url={url} title={a.title} message={shareText.share} compact meta={m} />
       </div>
     </div>
   );

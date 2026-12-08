@@ -43,8 +43,10 @@ const THEME_PAGE: Record<ThemeTab, [string, string]> = {
 const m = (menu: string, page: string, group: string, file: string, save: SaveGroup, rows: Array<[string, string, string, boolean?]>): InventoryItem[] =>
   rows.map(([label, path, kind, extra]) => ({ menu, page, group, label, path, save, file, kind, ...(extra ? { extra } : {}) }));
 
-const AD_SLOTS = ['Header leaderboard', 'Sidebar top', 'Sidebar middle', 'Sidebar sticky', 'In-content', 'Article top', 'Article end', 'Sticky bottom bar'];
-const AD_KEYS = ['headerSlot', 'topSlot', 'sidebarMiddleSlot', 'middleSlot', 'bottomSlot', 'articleTopSlot', 'articleEndSlot', 'stickySlot'];
+const AD_SLOTS = ['Header leaderboard', 'Sidebar top', 'Sidebar middle', 'Sidebar sticky', 'In-content', 'Article top', 'Article end', 'Sticky bottom bar', 'In-article 2', 'Home top banner', 'Between home sections', 'Category list'];
+const AD_KEYS = ['headerSlot', 'topSlot', 'sidebarMiddleSlot', 'middleSlot', 'bottomSlot', 'articleTopSlot', 'articleEndSlot', 'stickySlot', 'articleMidSlot', 'homeTopSlot', 'homeSectionSlot', 'listSlot'];
+/** Slots added after the 7 Dec 2026 chart (index 8 on) count as extras. */
+const AD_CHART = 8;
 const META = (group: string, rows: Array<[string, string, boolean?]>) => m('Appearance', 'Article page', group, SET, 'settings', rows.map(([l, k, extra]) => [l, `articleMetaSettings.${k}`, 'switch', ...(extra ? [true] : [])] as [string, string, string]));
 
 const OTHERS: InventoryItem[] = [
@@ -123,7 +125,8 @@ const OTHERS: InventoryItem[] = [
   ...META('Sharing and writer box', [['Share button', 'showSocialIcons'], ['Phone “Share” button', 'showNativeShare'], ['“Preferred source on Google” button', 'showPreferredSource', true], ['About-the-writer box', 'showAuthorBox']]),
   ...META('Share buttons to show', [['WhatsApp', 'platforms.whatsapp'], ['Facebook', 'platforms.facebook'], ['X', 'platforms.twitter'], ['Telegram', 'platforms.telegram'], ['LinkedIn', 'platforms.linkedin'], ['Copy link', 'platforms.copyLink']]),
   ...AD_SLOTS.flatMap((name, i) =>
-    m('Advertisements', 'Ad slots', name, 'src/components/newsroom/Ads.tsx', 'ads', [
+    m('Advertisements', 'Ad slots', name, 'src/components/newsroom/Ads.tsx', 'ads', (
+    [
       ['Slot on / off', `sidebarAdsConfig.${AD_KEYS[i]}.enabled`, 'switch', true],
       ['Show on', `sidebarAdsConfig.${AD_KEYS[i]}.devices`, 'choice'],
       ['Source', `sidebarAdsConfig.${AD_KEYS[i]}.adType`, 'choice'],
@@ -132,7 +135,8 @@ const OTHERS: InventoryItem[] = [
       ['Phone image (optional)', `sidebarAdsConfig.${AD_KEYS[i]}.bannerUrlMobile`, 'image'],
       ['Click-through link', `sidebarAdsConfig.${AD_KEYS[i]}.bannerLink`, 'link'],
       ['Advertiser / alt text', `sidebarAdsConfig.${AD_KEYS[i]}.altText`, 'text'],
-    ])
+    ] as Array<[string, string, string, boolean?]>
+    ).map(([l, p2, k, x]) => [l, p2, k, x || i >= AD_CHART] as [string, string, string, boolean?]))
   ),
   ...m('Google', 'Services', 'Measure visitors', 'src/components/newsroom/GoogleScreen.tsx', 'google', [
     ['Google Analytics 4 measurement ID', 'googleServices.googleAnalyticsId', 'text'],

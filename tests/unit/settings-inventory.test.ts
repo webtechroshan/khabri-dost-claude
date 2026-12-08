@@ -15,7 +15,7 @@ describe('admin settings inventory', () => {
   it('keeps every control from the flow chart and counts the ones the chart missed', () => {
     // 271 = the 7 Dec 2026 chart (docs/settings-flow-reference.html). Never lower it without a migration note.
     expect(rows.filter((r) => !r.extra).length).toBe(271);
-    expect(rows.length).toBe(300);
+    expect(rows.length).toBe(332);
   });
 
   it('has no duplicate storage paths', () => {

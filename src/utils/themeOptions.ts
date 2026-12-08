@@ -102,7 +102,7 @@ export const THEME_FIELDS: ThemeField[] = [
   s('homepage', 'More', 'homeMaxAgeDays', 'Stories on the homepage', '0', [['0', 'Any age'], ['7', 'Last 7 days'], ['30', 'Last 30 days'], ['90', 'Last 90 days']], 'Older stories stay on category pages and in search.'),
   // Sidebar
   s('sidebar', 'Layout', 'sidebarSide', 'Sidebar position (desktop)', 'right', [['right', 'Right'], ['left', 'Left']]),
-  b('sidebar', 'Layout', 'stickySidebar', 'Last sidebar ad stays in view while scrolling'),
+  b('sidebar', 'Layout', 'stickySidebar', 'Sidebar follows the page while scrolling (no empty column)'),
   b('sidebar', 'Latest', 'sideLatest', '“ताज़ा ख़बरें” list'),
   n('sidebar', 'Latest', 'sideLatestCount', 'Number of stories (5–10)', 8, 5, 10),
   t('sidebar', 'Latest', 'sideLatestTitle', 'Heading', 'ताज़ा ख़बरें', 40),

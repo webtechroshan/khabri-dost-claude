@@ -773,6 +773,10 @@ export interface SidebarAdsConfig {
   articleEndSlot?: SidebarAdSlotConfig;
   sidebarMiddleSlot?: SidebarAdSlotConfig;
   stickySlot?: SidebarAdSlotConfig;
+  homeTopSlot?: SidebarAdSlotConfig;
+  homeSectionSlot?: SidebarAdSlotConfig;
+  listSlot?: SidebarAdSlotConfig;
+  articleMidSlot?: SidebarAdSlotConfig;
   globalBreakpoints?: AdResponsiveBreakpoints;
 }
 
