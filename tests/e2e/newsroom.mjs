@@ -150,8 +150,10 @@ for (const width of [1366, 390]) {
       return c.toDataURL('image/png').split(',')[1];
     });
     await p.setInputFiles('#ed-upload', { name: 'test-lead.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+    // The "Remove image" button appears once the upload is set; the link tab then shows its address.
     const uploaded = await p
-      .waitForFunction(() => (document.getElementById('ed-img')?.value || '').startsWith('/uploads/media/'), null, { timeout: 15000 })
+      .waitForSelector('.kd-leadpick__current', { timeout: 15000 })
+      .then(() => p.getByRole('tab', { name: 'Paste a link' }).click())
       .then(() => p.$eval('#ed-img', (el) => el.value))
       .catch(() => '');
     const uploadNotice = await p.$eval('.kd-notice', (n) => n.textContent).catch(() => '');
