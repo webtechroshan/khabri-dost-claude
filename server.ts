@@ -15,6 +15,7 @@ import { registerListingRoutes } from './server/listing';
 import { registerPublicDataRoutes } from './server/publicData';
 import { registerMonitoring } from './server/monitoring';
 import { registerMediaRoutes } from './server/media';
+import { registerAuthProxy } from './server/authProxy';
 
 dotenv.config();
 
@@ -37,6 +38,7 @@ if (process.env.FIREBASE_AUTH_EMULATOR_HOST && !DEV && !process.env.FIRESTORE_EM
 }
 const app = express();
 configureProxy(app);
+registerAuthProxy(app); // before securityHeaders: Firebase's own sign-in pages keep their headers
 app.use(securityHeaders(!DEV));
 // gzip for pages, scripts, styles and JSON (a 470 KB script travels as about 140 KB).
 app.use(compression());

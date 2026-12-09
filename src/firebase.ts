@@ -4,7 +4,11 @@ import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, connectAuthEmula
 import { getFirestore, doc, getDocFromServer, connectFirestoreEmulator } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
-const app = initializeApp(firebaseConfig);
+// Sign-in pages come through this site (server/authProxy.ts), so Google's popup shows this site's address.
+// Local hosts keep the firebaseapp.com domain (no OAuth redirect URI is registered for them).
+const host = typeof window !== 'undefined' ? window.location.host : '';
+const ownAuthDomain = host && !/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host);
+const app = initializeApp(ownAuthDomain ? { ...firebaseConfig, authDomain: host } : firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId); /* CRITICAL: The app will break without this line */
 export const auth = getAuth(app);
 
