@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { useNewsroom, PageHead, StatusPill, fmtDate, STATUS_LABELS } from './context';
 import { categoryLabel } from '../site/format';
+import { CATEGORY_IDS } from '../../utils/routes';
 import type { ScreenId } from './NewsroomApp';
-import type { NewsArticle } from '../../types/news';
+import type { NewsArticle, NewsCategory } from '../../types/news';
 import { ScheduleAgenda } from './Workflow';
 import { expiredTrash, TRASH_DAYS, waiting } from '../../utils/workflow';
 
@@ -46,7 +47,8 @@ export const NewsList: React.FC<{ initialTab?: string; go: (s: ScreenId, arg?: s
   const { articles, saveArticle, deleteArticle, me, viewArticle, notify } = useNewsroom();
   const [tab, setTab] = useState<string>(TABS.includes(initialTab as any) ? (initialTab as string) : 'all');
   const [q, setQ] = useState('');
-  const [cat, setCat] = useState('all');
+  const [cat, setCat] = useState(initialTab?.startsWith('cat:') ? initialTab.slice(4) : 'all');
+  const [newCat, setNewCat] = useState('');
   const [prefs, setPrefsState] = useState<ListPrefs>(readPrefs);
   const setPrefs = (p: Partial<ListPrefs>) =>
     setPrefsState((old) => {
@@ -242,6 +244,20 @@ export const NewsList: React.FC<{ initialTab?: string; go: (s: ScreenId, arg?: s
             onClick={() => bulk('Unpublished', (a) => saveArticle({ ...a, status: 'archived' }))}
           >
             Unpublish
+          </button>
+          <label className="sr-only" htmlFor="nl-newcat">
+            New category for the selected stories
+          </label>
+          <select id="nl-newcat" className="kd-select" value={newCat} disabled={busy} onChange={(e) => setNewCat(e.target.value)}>
+            <option value="">Change category to…</option>
+            {CATEGORY_IDS.filter((c) => c !== 'trending').map((c) => (
+              <option key={c} value={c}>
+                {categoryLabel(c)}
+              </option>
+            ))}
+          </select>
+          <button type="button" className="kd-btn kd-btn--secondary kd-btn--sm" disabled={busy || !newCat} onClick={() => bulk('Category changed', (a) => saveArticle({ ...a, category: newCat as NewsCategory, subcategory: undefined }))}>
+            Apply
           </button>
           <button type="button" className="kd-btn kd-btn--ghost kd-btn--sm" disabled={busy} onClick={() => bulk('Moved to trash', toTrash)}>
             Move to trash

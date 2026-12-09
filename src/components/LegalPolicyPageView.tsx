@@ -3,6 +3,7 @@ import { themeOf } from '../utils/themeOptions';
 import type { ContactInquiry, PortalSettings } from '../types/news';
 import { POLICIES, ownerPolicyText } from '../utils/policies';
 import { POLICY_PATHS } from '../utils/routes';
+import { DEFAULT_HEADER_FOOTER_SETTINGS } from '../data/portalDefaults';
 
 export type LegalPolicyType =
   | 'privacy'
@@ -177,10 +178,23 @@ export const LegalPolicyPageView: React.FC<Props> = ({ initialPolicyType = 'priv
         <div className="kd-main-col">
           <h1 className="kd-page-title kd-page-title--rule">{title}</h1>
 
-          {type === 'about' && <Body text={(hf?.footerAboutText || '').trim()} empty="संस्थान का परिचय अभी प्रकाशित नहीं किया गया है।" />}
+          {type === 'about' && (
+            // Same introduction the footer shows: the owner's text, or the default one with this site's name.
+            <Body
+              text={(hf?.footerAboutText || '').trim() || (DEFAULT_HEADER_FOOTER_SETTINGS.footerAboutText || '').replace(/खबरी दोस्त/g, hf?.siteTitleHindi || 'खबरी दोस्त')}
+              empty="संस्थान का परिचय अभी प्रकाशित नहीं किया गया है।"
+            />
+          )}
 
           {type === 'contact' && (
             <>
+              <div className="kd-prose">
+                <p>
+                  कोई ख़बर देनी हो, किसी ख़बर में गलती दिखी हो, विज्ञापन की बात करनी हो या बस अपनी राय बतानी हो, नीचे दिए ईमेल पर लिखिए या
+                  फ़ॉर्म भर दीजिए। हर संदेश हमारी टीम खुद पढ़ती है।
+                </p>
+                <p>किसी ख़बर में सुधार चाहिए तो उसका लिंक ज़रूर भेजें, ताकि हम उसे जल्दी जाँच सकें।</p>
+              </div>
               {contactLines.length > 0 && <ul className="kd-policy__contact">{contactLines}</ul>}
               {themeOf(portalSettings).contactForm && (
                 <>

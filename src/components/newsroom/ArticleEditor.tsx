@@ -19,6 +19,9 @@ import { authFetch } from '../../utils/authFetch';
 import { BodyEditor } from './BodyEditor';
 import { NotesPanel, useEditMarker } from './Workflow';
 
+const MAX_GALLERY = 12;
+const MAX_RELATED = 6;
+
 type Draft = Partial<NewsArticle> & { title: string; content: string; summary: string; category: NewsCategory };
 
 const blank = (name: string): Draft => ({
@@ -68,6 +71,8 @@ export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg
   const [uploading, setUploading] = useState(false);
   const [imgSource, setImgSource] = useState<'upload' | 'library' | 'link'>('upload');
   const [imgQuery, setImgQuery] = useState('');
+  const [galleryQuery, setGalleryQuery] = useState('');
+  const [relQuery, setRelQuery] = useState('');
   const [catQuery, setCatQuery] = useState('');
   /** Upload a lead image (resized in the browser) and add it to the media library. */
   const uploadLead = async (file: File) => {
@@ -325,6 +330,18 @@ export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg
     return (k ? imageChoices.filter((m) => `${m.title} ${m.altText || ''} ${m.credit || ''} ${m.caption || ''}`.toLowerCase().includes(k)) : imageChoices).slice(0, 24);
   }, [imageChoices, imgQuery]);
   const videoChoices = media.filter((m) => m.type === 'video' && m.url).slice(0, 60);
+  const gallery = d.galleryImages || [];
+  const galleryHits = useMemo(() => {
+    const k = galleryQuery.trim().toLowerCase();
+    return (k ? imageChoices.filter((m) => `${m.title} ${m.altText || ''} ${m.credit || ''} ${m.caption || ''}`.toLowerCase().includes(k)) : imageChoices).slice(0, 24);
+  }, [imageChoices, galleryQuery]);
+  const toggleGallery = (url: string) => set('galleryImages', gallery.includes(url) ? gallery.filter((u) => u !== url) : [...gallery, url].slice(0, MAX_GALLERY));
+  const relatedIds = d.relatedArticleIds || [];
+  const relatedHits = useMemo(() => {
+    const k = relQuery.trim().toLowerCase();
+    if (!k) return [];
+    return articles.filter((x) => x.id !== d.id && x.status === 'published' && !relatedIds.includes(x.id) && x.title.toLowerCase().includes(k)).slice(0, 8);
+  }, [articles, relQuery, d.id, relatedIds]);
 
   return (
     <div className="kd-nr__page">
@@ -697,6 +714,66 @@ export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg
                 </select>
               </Field>
             )}
+            <details className="kd-span kd-panel">
+              <summary>Photo gallery ({gallery.length}/{MAX_GALLERY})</summary>
+              <p className="kd-help">Extra photos shown as a slideshow with the lead photo on the story page. Upload photos in Media first.</p>
+              {gallery.length > 0 && (
+                <ul className="kd-leadpick__grid" aria-label="Photos in this story's gallery">
+                  {gallery.map((u) => (
+                    <li key={u}>
+                      <button type="button" aria-pressed onClick={() => toggleGallery(u)} title="Remove from the gallery">
+                        <img src={u} alt="" loading="lazy" width={160} height={90} />
+                        <span>Remove</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <Field label="Find photos to add" id="ed-galq">
+                <input id="ed-galq" className="kd-input kd-input--hi" type="search" value={galleryQuery} onChange={(e) => setGalleryQuery(e.target.value)} placeholder="Title, alt text or credit" lang="hi" />
+              </Field>
+              <ul className="kd-leadpick__grid" aria-label="Library photos for the gallery">
+                {galleryHits.filter((m) => !gallery.includes(m.url)).map((m) => (
+                  <li key={m.id}>
+                    <button type="button" aria-pressed={false} disabled={gallery.length >= MAX_GALLERY} onClick={() => toggleGallery(m.url)} title={m.title || m.altText || ''}>
+                      <img src={m.url} alt={m.altText || m.title || ''} loading="lazy" width={160} height={90} />
+                      <span lang="hi">{m.title || m.altText || 'Untitled'}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </details>
+            <details className="kd-span kd-panel">
+              <summary>Related stories ({relatedIds.length}/{MAX_RELATED})</summary>
+              <p className="kd-help">Stories you pick here come first under “related news”; the rest are filled in by tags or category.</p>
+              {relatedIds.length > 0 && (
+                <ul className="kd-list">
+                  {relatedIds.map((id) => (
+                    <li key={id}>
+                      <span lang="hi">{articles.find((x) => x.id === id)?.title || id}</span>{' '}
+                      <button type="button" className="kd-btn kd-btn--ghost kd-btn--sm" onClick={() => set('relatedArticleIds', relatedIds.filter((x) => x !== id))}>
+                        Remove
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <Field label="Find a published story" id="ed-relq">
+                <input id="ed-relq" className="kd-input kd-input--hi" type="search" value={relQuery} onChange={(e) => setRelQuery(e.target.value)} lang="hi" />
+              </Field>
+              {relatedHits.length > 0 && (
+                <ul className="kd-list">
+                  {relatedHits.map((x) => (
+                    <li key={x.id}>
+                      <button type="button" className="kd-btn kd-btn--secondary kd-btn--sm" disabled={relatedIds.length >= MAX_RELATED} onClick={() => (set('relatedArticleIds', [...relatedIds, x.id]), setRelQuery(''))}>
+                        Add
+                      </button>{' '}
+                      <span lang="hi">{x.title}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </details>
             <Field label="Tags (comma separated)" id="ed-tags">
               <input id="ed-tags" className="kd-input kd-input--hi" value={tagText} onChange={(e) => (setTagText(e.target.value), setDirty(true))} lang="hi" />
             </Field>

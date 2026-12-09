@@ -18,6 +18,7 @@ import { SettingsSearch, revealSetting } from './SettingsSearch';
 import { newsroomMenus, visibleMenus, activeOf, type Need } from './menu';
 import { ProfileScreen } from './ProfileScreen';
 import { TagsScreen } from './TagsScreen';
+import { CategoriesScreen } from './CategoriesScreen';
 import { ActivityScreen } from './ActivityScreen';
 import { logActivity } from '../../services/newsService';
 import { articleAction } from '../../utils/activity';
@@ -26,7 +27,7 @@ import { configureUploads } from '../../utils/imageUpload';
 import { themeOf } from '../../utils/themeOptions';
 import { changedPaths, summarize } from '../../utils/settingsSave';
 
-export type ScreenId = 'dashboard' | 'news' | 'editor' | 'live' | 'media' | 'inbox' | 'ads' | 'audience' | 'seo' | 'users' | 'settings' | 'widgets' | 'profile' | 'tags' | 'activity' | 'google' | 'speed' | 'backup';
+export type ScreenId = 'dashboard' | 'news' | 'editor' | 'live' | 'media' | 'inbox' | 'ads' | 'audience' | 'seo' | 'users' | 'settings' | 'widgets' | 'profile' | 'tags' | 'activity' | 'google' | 'speed' | 'backup' | 'categories';
 
 
 interface Props extends Omit<NewsroomData, 'notify' | 'setUnsaved'> {
@@ -65,7 +66,7 @@ const LEGACY_TABS: Record<string, ScreenId> = {
 export const NewsroomApp: React.FC<Props> = ({ initialScreen, onClose, onSignOut, ...data }) => {
   const [startName, startArg] = (initialScreen || '').split(':');
   const start = (LEGACY_TABS[startName] || (startName as ScreenId)) as ScreenId;
-  const [screen, setScreen] = useState<ScreenId>(['dashboard', 'news', 'editor', 'live', 'media', 'inbox', 'ads', 'audience', 'seo', 'users', 'settings', 'widgets', 'profile', 'tags', 'activity', 'google', 'speed', 'backup'].includes(start) ? start : 'dashboard');
+  const [screen, setScreen] = useState<ScreenId>(['dashboard', 'news', 'editor', 'live', 'media', 'inbox', 'ads', 'audience', 'seo', 'users', 'settings', 'widgets', 'profile', 'tags', 'activity', 'google', 'speed', 'backup', 'categories'].includes(start) ? start : 'dashboard');
   const [arg, setArg] = useState<string | undefined>(startArg || undefined);
   const [navOpen, setNavOpen] = useState(false);
   const [notice, setNotice] = useState<{ text: string; tone: 'ok' | 'error' } | null>(null);
@@ -250,6 +251,7 @@ export const NewsroomApp: React.FC<Props> = ({ initialScreen, onClose, onSignOut
           {screen === 'settings' && <SettingsScreen initialSection={arg} />}
           {screen === 'widgets' && <WidgetsScreen />}
           {screen === 'tags' && <TagsScreen />}
+          {screen === 'categories' && <CategoriesScreen go={go} />}
           {screen === 'activity' && <ActivityScreen go={go} />}
           {screen === 'google' && <GoogleScreen />}
           {screen === 'speed' && <SpeedScreen />}

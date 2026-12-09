@@ -319,8 +319,11 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
     const others = allArticles.filter((x) => x.id !== a.id);
     const tagged = byTags && tags.size ? others.filter((x) => shared(x) > 0).sort((x, y) => shared(y) - shared(x) || newest(x, y)) : [];
     const sameCat = others.filter((x) => x.category === a.category && !tagged.includes(x)).sort(newest);
-    return [...tagged, ...sameCat].slice(0, relatedCount);
-  }, [allArticles, a.id, a.category, a.tags, relatedCount, byTags]);
+    // shortcut: picked stories show only if they are in the loaded feed (newest ~60); fetch by id if older picks matter.
+    const picked = (a.relatedArticleIds || []).map((id) => others.find((x) => x.id === id)).filter((x): x is NewsArticle => !!x);
+    const rest = [...tagged, ...sameCat].filter((x) => !picked.includes(x));
+    return [...picked, ...rest].slice(0, Math.max(relatedCount, picked.length));
+  }, [allArticles, a.id, a.category, a.tags, a.relatedArticleIds, relatedCount, byTags]);
   // Previous (older) and next (newer) story in the same category.
   const [prevStory, nextStory] = useMemo(() => {
     const list = allArticles.filter((x) => x.category === a.category).sort((x, y) => (Date.parse(publishedTime(x)) || 0) - (Date.parse(publishedTime(y)) || 0));
