@@ -51,7 +51,7 @@ sudo -u kd npm ci
 sudo -u kd npm run build
 ```
 
-Run `npm ci` in a normal shell (not with `NODE_ENV=production` set): the server starts through `tsx`, a dev dependency.
+`npm start` runs `node app.mjs`, which loads `server.ts` through `tsx` (a runtime dependency). On hosts that start a Node app from an entry file (Hostinger Business/Cloud "Web Apps"), set the entry file to `app.mjs` and the build command to `npm run build`.
 
 `/etc/systemd/system/khabri-dost.service`:
 
