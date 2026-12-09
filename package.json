@@ -18,7 +18,7 @@
     "test:e2e:local": "bash scripts/e2e-local.sh",
     "test:newsroom": "node tests/e2e/newsroom.mjs",
     "preview:local": "bash scripts/preview-local.sh",
-    "deploy:firestore": "bash scripts/deploy-firestore.sh"
+    "deploy:firestore": "node scripts/deploy-firestore.mjs"
   },
   "dependencies": {
     "@fontsource-variable/baloo-2": "^5.3.1",
