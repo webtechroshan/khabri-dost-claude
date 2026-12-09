@@ -83,7 +83,7 @@ archive, server split/CSP/HSTS/proxy/uploads/customApiKey, deploy guide, monitor
 ## 4. Owner actions
 
 1. Review and merge PRs #2 → #20 in order (or say "merge" and which ones).
-2. Deploy rules and indexes after merging: `firebase deploy --only firestore:rules,firestore:indexes`.
+2. Deploy rules and indexes after merging: `npm run deploy:firestore` (it targets the named database).
 3. Deploy the server by following `docs/DEPLOYMENT.md` (systemd/PM2, nginx with `client_max_body_size 45m`, `.env`).
 4. Turn on billing (Blaze) or watch the Firestore quota; set up the daily backups in `DEPLOYMENT.md` §7.
 5. Sign in as an owner and add staff in **Users & roles**. Re-save articles that have no `status` (Dashboard lists them).
