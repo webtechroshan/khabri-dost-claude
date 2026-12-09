@@ -22,6 +22,7 @@ export function newsroomMenus(review = 0, inbox = 0): Menu[] {
         { label: 'All news', screen: 'news' },
         { label: 'Add news', screen: 'editor' },
         { label: 'Waiting for review', screen: 'news', arg: 'pending_review', badge: review || undefined },
+        { label: 'Categories', screen: 'categories', need: 'editor' },
         { label: 'Tags', screen: 'tags', need: 'editor' },
       ],
     },
