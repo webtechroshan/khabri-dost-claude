@@ -111,8 +111,13 @@ The server already sends CSP, HSTS and the other security headers; do not add a 
 ## 6. Firebase (from any machine with the Firebase CLI, signed in as the owner)
 
 ```bash
-npx firebase deploy --only firestore:rules,firestore:indexes --project <projectId>
+npm run deploy:firestore
 ```
+
+The project keeps its data in a **named** database (`firestoreDatabaseId` in `firebase-applet-config.json`), so a
+plain `firebase deploy` would target `(default)`. The script reads the project and database from that file.
+Only one part: `npm run deploy:firestore -- rules` or `-- indexes`. Deploy the rules together with the new server:
+they are stricter than older versions of the site expect.
 
 Run this after every merge that changes `firestore.rules` or `firestore.indexes.json`. Also restrict the
 browser API key to your domains in Google Cloud console, and watch Firestore usage for the first days.

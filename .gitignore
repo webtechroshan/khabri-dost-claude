@@ -9,3 +9,4 @@ coverage/
 dist-e2e/
 uploads/
 e2e-server.log
+firebase.deploy.*.json
