@@ -1,22 +1,10 @@
-import { isSubcategory } from './subcategories';
+import { isSubcategory, isCategory, taxonomy, type Taxonomy } from './subcategories';
+export { CATEGORY_IDS } from './subcategories';
 import { articlePath } from './articleSeo';
 /**
  * The single URL map for Khabri Dost. Used by the browser app (to read and write the address bar)
  * and by the server (for <head> tags, HTTP status codes and redirects).
  */
-
-export const CATEGORY_IDS = [
-  'national',
-  'state',
-  'politics',
-  'business',
-  'entertainment',
-  'tech',
-  'sports',
-  'lifestyle',
-  'world',
-  'trending',
-] as const;
 
 export type PageName =
   | 'home'
@@ -132,7 +120,8 @@ const safeDecode = (s: string) => {
 };
 
 /** Parse a pathname + query into a route. Unknown paths give `not-found`. */
-export function parseRoute(pathname: string, search = ''): Route {
+/** Category ids come from `tax` (the site's stored lists by default), so unknown slugs stay 404s. */
+export function parseRoute(pathname: string, search = '', tax: Taxonomy = taxonomy()): Route {
   const params = new URLSearchParams(search);
   const pageNumber = Math.max(1, Math.floor(Number(params.get('page')) || 1));
   const path = (pathname || '/').replace(/\/+$/, '') || '/';
@@ -145,10 +134,10 @@ export function parseRoute(pathname: string, search = ''): Route {
   if (segs[0]?.toLowerCase() === 'article' && (segs.length === 2 || segs.length === 3)) return { page: 'article', value: safeDecode(segs[1]), ...(segs[2] ? { sub: segs[2].toLowerCase() } : {}) };
   // Category pages: /sports, /state/up (the old /category/… form is still understood; it redirects).
   const cat = segs[0]?.toLowerCase() === 'category' ? segs.slice(1) : segs;
-  if ((cat.length === 1 || cat.length === 2) && (CATEGORY_IDS as readonly string[]).includes(safeDecode(cat[0]).toLowerCase())) {
+  if ((cat.length === 1 || cat.length === 2) && isCategory(safeDecode(cat[0]).toLowerCase(), tax)) {
     const id = safeDecode(cat[0]).toLowerCase();
     const sub = cat[1] ? safeDecode(cat[1]).toLowerCase() : undefined;
-    if (sub && !isSubcategory(id, sub)) return { page: 'not-found' };
+    if (sub && !isSubcategory(id, sub, tax)) return { page: 'not-found' };
     return { page: 'category', value: id, ...(sub ? { sub } : {}), pageNumber };
   }
   if ((segs[0]?.toLowerCase() === 'author' || segs[0]?.toLowerCase() === 'tag') && segs.length === 2) {

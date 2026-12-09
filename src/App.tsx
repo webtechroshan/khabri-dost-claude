@@ -40,7 +40,7 @@ const NewsroomApp = lazy(() => import('./components/newsroom/NewsroomApp').then(
 
 // Types & Data
 import { NewsArticle, NewsCategory } from './types/news';
-import { CATEGORIES } from './data/seedNews';
+import { setTaxonomy, taxonomyFrom, storyCategories } from './utils/subcategories';
 
 // Icons & Utilities
 import { useGoogleServices } from './utils/useGoogleServices';
@@ -128,6 +128,13 @@ function NewsPortalMain() {
     handleSaveArticle,
     handleDeleteArticle,
   } = useNewsPortalData({ user, isAdmin, isStaff, isEditor, currentCategory, liveRealtime: isStaff || currentView === 'live-feed' });
+
+  // Admin-made categories and sections (settings): set during render, before routes or menus read them.
+  const taxonomyKey = useMemo(() => {
+    const t = taxonomyFrom(portalSettings.headerFooter);
+    setTaxonomy(t);
+    return JSON.stringify([t.categories, t.subs]);
+  }, [portalSettings.headerFooter]);
 
   // Open Admin Backend helper
   // Typography is fixed by the design system (src/index.css): Noto Sans Devanagari + Noto Sans.
@@ -298,6 +305,14 @@ function NewsPortalMain() {
       window.removeEventListener('hashchange', applyLocation);
     };
   }, [applyLocation]);
+
+  // Categories changed (settings arrived or an admin saved): read the address again, so a new category opens.
+  const seenTaxonomy = useRef(taxonomyKey);
+  useEffect(() => {
+    if (seenTaxonomy.current === taxonomyKey) return;
+    seenTaxonomy.current = taxonomyKey;
+    applyLocation();
+  }, [taxonomyKey, applyLocation]);
 
   // Plain internal links (<a href="/author/…">) navigate inside the app without a page reload.
   useEffect(() => {
@@ -487,7 +502,7 @@ function NewsPortalMain() {
   // Categories shown in navigation: owner's order, minus disabled ones, with custom labels.
   const navCategories = useMemo(() => {
     const hf = portalSettings.headerFooter;
-    const known = CATEGORIES.filter((c) => c.id !== 'all' && c.id !== 'trending').map((c) => c.id as string);
+    const known = storyCategories(taxonomyFrom(hf));
     const order = (hf?.navCategoryOrder || hf?.categoryOrder || known).filter((id: string) => known.includes(id));
     const rest = known.filter((id) => !order.includes(id));
     const disabled = new Set(hf?.disabledCategories || []);

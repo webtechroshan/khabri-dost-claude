@@ -1,5 +1,6 @@
 import type { NewsArticle } from '../../types/news';
 import { CATEGORY_LABELS } from '../../utils/head';
+import { taxonomy } from '../../utils/subcategories';
 import { articlePath } from '../../utils/articleSeo';
 
 export const articleHref = (a: Pick<NewsArticle, 'id'> & { urlSlug?: string }) => articlePath(a.id, a.urlSlug);
@@ -7,7 +8,7 @@ export const categoryHref = (id: string) => (id === 'all' ? '/' : `/${id}`);
 export const authorHref = (name: string) => `/author/${encodeURIComponent(name)}`;
 export const tagHref = (tag: string) => `/tag/${encodeURIComponent(tag.replace(/^#/, ''))}`;
 
-export const categoryLabel = (id: string, custom?: Record<string, string>) => custom?.[id] || CATEGORY_LABELS[id] || id;
+export const categoryLabel = (id: string, custom?: Record<string, string>) => custom?.[id] || taxonomy().labels[id] || CATEGORY_LABELS[id] || id;
 
 /** "5 मिनट पहले", "3 घंटे पहले", "2 दिन पहले", else a date like "5 नवंबर 2026". */
 export function timeAgo(iso?: string, now = Date.now()): string {

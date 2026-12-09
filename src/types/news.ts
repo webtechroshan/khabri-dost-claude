@@ -9,7 +9,9 @@ export type NewsCategory =
   | 'entertainment'
   | 'lifestyle'
   | 'state'
-  | 'trending';
+  | 'trending'
+  // Categories admins add in the newsroom (lower-case slugs, see utils/subcategories).
+  | (string & {});
 
 export interface TrendingSectionConfig {
   enabled: boolean;

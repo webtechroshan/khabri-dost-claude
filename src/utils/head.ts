@@ -1,4 +1,4 @@
-import { subLabel } from './subcategories';
+import { subLabel, taxonomy } from './subcategories';
 import { articlePath } from './articleSeo';
 /**
  * Page <head> data for every route. Shared by the server (first page load, crawlers) and the
@@ -202,7 +202,7 @@ export function headFor(route: Route, article?: HeadArticle | null, siteBase = D
         ],
       };
     case 'category': {
-      const label = subLabel(route.value || '', route.sub) || CATEGORY_LABELS[route.value || ''] || route.value || '';
+      const label = subLabel(route.value || '', route.sub) || taxonomy().labels[route.value || ''] || CATEGORY_LABELS[route.value || ''] || route.value || '';
       return {
         ...base,
         title: `${label} की ताज़ा ख़बरें${route.pageNumber && route.pageNumber > 1 ? ` — पेज ${route.pageNumber}` : ''} | ${SITE_NAME}`,
@@ -212,7 +212,7 @@ export function headFor(route: Route, article?: HeadArticle | null, siteBase = D
     }
     case 'article': {
       if (!article) return { ...base, title: `ख़बर | ${SITE_NAME}` };
-      const label = CATEGORY_LABELS[article.category] || article.category;
+      const label = taxonomy().labels[article.category] || CATEGORY_LABELS[article.category] || article.category;
       const description = clip(article.seoDescription || article.summary || article.title, 160);
       const okImg = (u?: string) => !!u && (/^https:\/\/\S+$/i.test(u) || /^\/(?!\/)\S*$/.test(u));
       const image = okImg(article.ogImage) ? absolute(article.ogImage!) : article.imageUrl && !article.imageUrl.startsWith('data:') ? absolute(article.imageUrl) : undefined;

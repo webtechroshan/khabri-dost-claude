@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNewsroom, PageHead, Field, Denied } from './context';
 import { uploadImage } from '../../utils/imageUpload';
 import { categoryLabel } from '../site/format';
-import { CATEGORY_IDS } from '../../utils/routes';
+import { storyCategories } from '../../utils/subcategories';
 import type { LiveBlogEvent, LiveNewsUpdate, NewsCategory } from '../../types/news';
 import { videoSource } from '../site/Media';
 
@@ -110,7 +110,7 @@ export const LiveManager: React.FC = () => {
             </Field>
             <Field label="Category" id="lv-cat">
               <select id="lv-cat" className="kd-select" value={nb.category} onChange={(e) => setNb({ ...nb, category: e.target.value as NewsCategory })}>
-                {CATEGORY_IDS.filter((c) => c !== 'trending').map((c) => (
+                {storyCategories().map((c) => (
                   <option key={c} value={c}>
                     {categoryLabel(c)}
                   </option>
