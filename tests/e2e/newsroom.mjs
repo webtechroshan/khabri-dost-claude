@@ -115,6 +115,15 @@ const contactSubject = `परीक्षण संपर्क ${stamp}`;
 for (const width of [1366, 390]) {
   const { p, errors } = await open('admin@example.test', width);
   await p.waitForSelector('.kd-nr', { timeout: 15000 });
+  if (width === 1366) {
+    // The seed has no site name, so an owner first sees the setup panel; "Later" hides it for this visit.
+    const panel = await p.waitForSelector('.kd-setup', { timeout: 8000 }).catch(() => null);
+    expect(!!panel, 'admin: setup panel shows on a site with no name');
+    if (panel) {
+      await p.click('.kd-setup button:has-text("Later")');
+      expect(!(await p.$('.kd-setup')), 'admin: "Later" hides the setup panel');
+    }
+  }
   const screens = ['Dashboard', 'News', 'News › Add news', 'News › Tags', 'Live coverage', 'Inbox', 'Inbox › Contact messages', 'Media', 'Media › E-paper', 'Appearance', 'Appearance › Daily widgets', 'Advertisements', 'SEO', 'Google', 'Google › Speed check', 'Users', 'Users › Audience', 'Users › Profile', 'Users › Activity log', 'Settings'];
   expect((await nav(p)).join() === 'Dashboard,News,Live coverage,Media,Inbox,Appearance,Advertisements,SEO,Google,Users,Settings', `admin@${width}: WordPress-style menus (${await nav(p)})`);
   if (width === 1366) {
@@ -398,6 +407,7 @@ for (const width of [1366, 390]) {
   const { p, errors } = await open('reporter@example.test', 390);
   await p.waitForSelector('.kd-nr', { timeout: 15000 });
   const n = await nav(p);
+  expect(!(await p.$('.kd-setup')), 'reporter: no setup panel');
   expect(!n.includes('Advertisements') && !n.includes('Users') && n.includes('Profile') && !n.includes('Inbox') && !n.includes('Live coverage') && !n.includes('Activity log'), `reporter: restricted nav (${n.join(', ')})`);
   await go(p, 'News › Add news');
   const buttons = await p.$$eval('.kd-editor__side button', (b) => b.map((x) => x.textContent.trim()));
@@ -410,6 +420,30 @@ for (const width of [1366, 390]) {
   expect(await noticeMatches(p, /review/), 'reporter: submit for review');
   expect((await overflow(p)) <= 0, 'reporter@390: overflow');
   expect(errors.length === 0, `reporter: page errors ${errors.join(' | ')}`);
+  await p.close();
+}
+
+// First-run setup: save the site name (last, so earlier checks run on an unnamed site)
+{
+  const { p, errors } = await open('admin@example.test');
+  await p.waitForSelector('.kd-nr', { timeout: 15000 });
+  const panel = await p.waitForSelector('.kd-setup', { timeout: 8000 }).catch(() => null);
+  expect(!!panel, 'setup: panel shows for the owner');
+  if (panel) {
+    if (process.env.SHOT_DIR) await p.screenshot({ path: `${process.env.SHOT_DIR}/setup-panel.png`, fullPage: true });
+    await p.click('.kd-setup button:has-text("Save and continue")');
+    expect(/site name/i.test((await p.textContent('.kd-setup .kd-field__err').catch(() => '')) || ''), 'setup: empty name is refused');
+    await p.fill('#setup-name', 'टेस्ट न्यूज़');
+    await p.fill('#setup-name-en', 'Test News');
+    await p.click('.kd-setup button:has-text("Save and continue")');
+    expect(await noticeMatches(p, /saved/i), 'setup: save confirms');
+    expect(!(await p.$('.kd-setup')), 'setup: panel closes after saving');
+    await p.reload();
+    await p.waitForSelector('.kd-nr', { timeout: 15000 });
+    await p.waitForTimeout(1500);
+    expect(!(await p.$('.kd-setup')), 'setup: panel stays closed once the site has a name');
+  }
+  expect(errors.length === 0, `setup: page errors ${errors.join(' | ')}`);
   await p.close();
 }
 

@@ -25,6 +25,7 @@ import { articleAction } from '../../utils/activity';
 import { ROLE_LABELS } from '../../utils/roles';
 import { configureUploads } from '../../utils/imageUpload';
 import { brand } from '../../utils/head';
+import { FirstRunSetup } from './SetupScreen';
 import { themeOf } from '../../utils/themeOptions';
 import { changedPaths, summarize } from '../../utils/settingsSave';
 
@@ -238,6 +239,7 @@ export const NewsroomApp: React.FC<Props> = ({ initialScreen, onClose, onSignOut
         </nav>
 
         <main className="kd-nr__main" id="newsroom-main">
+          {me.isAdmin && <FirstRunSetup />}
           {screen === 'dashboard' && <Dashboard go={go} />}
           {screen === 'news' && <NewsList key={arg || 'all'} initialTab={arg} go={go} />}
           {screen === 'editor' && <ArticleEditor key={`${editorKey}-${arg || 'new'}`} articleId={arg} go={go} />}

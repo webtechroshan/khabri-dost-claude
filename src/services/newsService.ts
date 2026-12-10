@@ -336,6 +336,12 @@ export function subscribeToPortalSettings(
   );
 }
 
+/** The stored settings document as it is (no defaults merged), or null when the site has none yet. */
+export async function fetchStoredSettings(): Promise<Record<string, any> | null> {
+  const snap = await getDoc(doc(db, SETTINGS_COLLECTION, 'portal_config'));
+  return snap.exists() ? (snap.data() as Record<string, any>) : null;
+}
+
 /**
  * Save some parts of the settings (each part replaces the stored one; other parts are untouched).
  * `base` = the revisions the screen opened with: if someone saved one of these parts since, nothing is

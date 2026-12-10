@@ -87,8 +87,9 @@ rules without owners, and it never changes `firestore.rules` itself (the copy in
 2. Point the domain's DNS at the host (an `A` record for `example.com`, and `www` as a `CNAME` or redirect), and turn
    on HTTPS (Let's Encrypt; Hostinger does this from hPanel).
 3. Open `https://example.com/admin` and sign in with Google using an owner address.
-4. **Settings → General → Branding**: site name in Hindi and English, logo, favicon, brand colour. Then contact
-   email, categories and the rest of the settings.
+4. While the site has no name, an administrator sees **Set up your site** at the top of the newsroom: site name
+   (Hindi and English), logo, favicon, brand colour and contact email. Save it (or press **Later** to do it in
+   **Settings → General → Branding**). Then set categories and the rest of the settings.
 
 ## 6. Backups
 
