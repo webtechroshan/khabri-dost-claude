@@ -29,7 +29,8 @@ sudo -u kd git clone https://github.com/webtechroshan/khabri-dost-claude.git /sr
 NODE_ENV=production
 PORT=3000
 HOST=127.0.0.1
-SITE_URL=https://khabridost.com
+SITE_URL=https://example.com        # required: this site's public address
+OWNER_EMAILS=owner@example.com     # required: owner Google accounts, comma-separated (also needed for npm run build)
 TRUST_PROXY=loopback
 UPLOAD_DIR=/var/lib/khabri-dost/uploads
 # Optional:
@@ -48,7 +49,8 @@ Never commit it or paste it into the newsroom. Details: `docs/design-blueprint/2
 ```bash
 cd /srv/khabri-dost/app
 sudo -u kd npm ci
-sudo -u kd npm run build
+# The browser app needs the owner list at build time (same value as in /etc/khabri-dost/env):
+sudo -u kd env OWNER_EMAILS="$(sudo grep -oP '^OWNER_EMAILS=\K.*' /etc/khabri-dost/env)" npm run build
 ```
 
 `npm start` runs `node app.mjs`, which loads `server.ts` through `tsx` (a runtime dependency). On hosts that start a Node app from an entry file (Hostinger Business/Cloud "Web Apps"), set the entry file to `app.mjs` and the build command to `npm run build`.

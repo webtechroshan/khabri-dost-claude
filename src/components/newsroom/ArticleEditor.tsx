@@ -1,5 +1,6 @@
 import { subcategoriesOf, storyCategories } from '../../utils/subcategories';
 import { discoverChecks } from '../../utils/discover';
+import { brand } from '../../utils/head';
 import { profileGaps } from './ProfileScreen';
 import { fetchAuthorProfile } from '../../services/newsService';
 import type { MediaAsset } from '../../types/news';
@@ -637,7 +638,7 @@ export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg
             )}
             <div className="kd-serp" aria-label="Search result preview">
               <div className="kd-serp__url">{typeof window !== 'undefined' ? window.location.host : ''} › article › {id || 'new'}{d.urlSlug ? ` › ${d.urlSlug}` : ''}</div>
-              <div className="kd-serp__title">{(metaTitle || 'Headline').slice(0, 70)} | खबरी दोस्त</div>
+              <div className="kd-serp__title">{(metaTitle || 'Headline').slice(0, 70)} | {brand().name}</div>
               <div className="kd-serp__desc">{metaDesc.slice(0, 160) || 'Summary…'}</div>
             </div>
           </section>

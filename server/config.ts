@@ -21,5 +21,19 @@ export const firebaseProjectId = () => process.env.FIREBASE_PROJECT_ID || readFi
 export const firestoreDatabaseId = () =>
   process.env.FIRESTORE_DATABASE_ID || readFileConfig().firestoreDatabaseId || '(default)';
 
-/** Public site address used in canonical URLs, sitemaps and feeds. No trailing slash. */
-export const siteUrl = () => (process.env.SITE_URL || 'https://khabridost.com').replace(/\/+$/, '');
+/**
+ * Public site address used in canonical URLs, sitemaps and feeds. No trailing slash.
+ * Deploy setting SITE_URL (required in production, checked at start-up by `productionConfigProblems`);
+ * on a developer machine it falls back to this server's own localhost address.
+ */
+export const siteUrl = () =>
+  (process.env.SITE_URL || `http://localhost:${Number(process.env.PORT) || 3000}`).trim().replace(/\/+$/, '');
+
+/** Problems that stop a production server from starting (empty list: fine). */
+export function productionConfigProblems(env: Record<string, string | undefined> = process.env): string[] {
+  const problems: string[] = [];
+  const url = (env.SITE_URL || '').trim();
+  if (!url) problems.push('SITE_URL is not set. Set it to the public address, for example https://example.com');
+  else if (!/^https?:\/\/[^/\s]+\/?$/i.test(url)) problems.push(`SITE_URL must be just the address, like https://example.com (got "${url}")`);
+  return problems;
+}

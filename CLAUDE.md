@@ -28,6 +28,9 @@ Design blueprint and reports: `docs/design-blueprint/` (start with `00_START_HER
   scheduled-publishing job (`server/scheduler.ts`, `FIREBASE_SERVICE_ACCOUNT_FILE`); use it for nothing else. Keep role lists identical in
   `firestore.rules` and `src/utils/roles.ts`.
 - Staff sign in with Google or with email + password (address must be confirmed; reset by email link). Either way roles come from `staff/{email}` (owner emails are the bootstrap admins), and rules require `email_verified`.
+- White-label: one copy of the code per site. Brand, address and owners are never in code: the site name comes from
+  Settings (`brandFrom`/`setBrand` in `src/utils/head.ts`), the address from `SITE_URL`, owners from `OWNER_EMAILS`
+  (server at run time, browser at build time, rules via `npm run deploy:firestore`). Setup: `docs/WHITE_LABEL_SETUP.md`.
 - The admin is `src/components/newsroom/` (15 screens, one editor). Show only settings that change the public site.
 - Never render stored HTML without `sanitizeArticleHtml()` (`src/utils/sanitizeHtml.ts`). No regex sanitisers.
   Ad code goes through `AdCode` / `AdPlacement`.

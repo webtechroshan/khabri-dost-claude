@@ -1,6 +1,7 @@
 import React from 'react';
 import { Bell, X, ExternalLink } from 'lucide-react';
 import { PushNotificationItem, NewsArticle } from '../types/news';
+import { brand } from '../utils/head';
 
 interface NotificationToastProps {
   notification: PushNotificationItem | null;
@@ -60,7 +61,7 @@ export const NotificationToast: React.FC<NotificationToastProps> = ({
       </div>
 
       <div className="mt-2.5 pt-2 border-t border-slate-900 flex justify-between items-center text-[10px]">
-        <span className="text-slate-500">खबरी दोस्त डिजिटल नेटवर्क</span>
+        <span className="text-slate-500">{brand().name}</span>
         <button
           onClick={handleClick}
           className="text-red-400 hover:text-red-300 font-bold flex items-center gap-1"

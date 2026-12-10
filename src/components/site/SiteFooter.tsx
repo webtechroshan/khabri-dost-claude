@@ -10,6 +10,7 @@ import { NewsletterSignup } from './NewsletterSignup';
 import { ArrowUp } from 'lucide-react';
 import { themeOf } from '../../utils/themeOptions';
 import { DEFAULT_HEADER_FOOTER_SETTINGS } from '../../data/portalDefaults';
+import { brandFrom, withSiteName } from '../../utils/head';
 
 /** Round back-to-top button after the reader has scrolled a screen; Settings → Footer turns it on per screen size (CSS). */
 const BackToTop: React.FC = () => {
@@ -68,12 +69,12 @@ export const SiteFooter: React.FC<Props> = ({ settings, categories }) => {
   const hf = settings.headerFooter;
   const socials = socialLinksOf(settings);
   const year = new Date().getFullYear();
-  const name = hf?.siteTitleHindi || 'खबरी दोस्त';
+  const name = brandFrom(hf).name;
   // Settings → "About text in the footer"; until the owner writes one, the default introduction (with this site's name).
   // (first two sentences, so it stays a short 3–4 line introduction).
   const about =
     (hf?.footerAboutText || '').trim() ||
-    (DEFAULT_HEADER_FOOTER_SETTINGS.footerAboutText || '').replace(/खबरी दोस्त/g, name).split('।').slice(0, 2).join('।').trim() + '।';
+    withSiteName(DEFAULT_HEADER_FOOTER_SETTINGS.footerAboutText || '', name).split('।').slice(0, 2).join('।').trim() + '।';
   const wide = useWide();
   const th = themeOf(settings);
   const pages: Array<[string, string]> = [

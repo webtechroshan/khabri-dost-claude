@@ -12,4 +12,4 @@ PORT="${PORT:-$(node -e "const s=require('net').createServer().listen(0,()=>{con
 node scripts/demo-seed.mjs
 npm run build -- --outDir dist-e2e --emptyOutDir > /dev/null
 echo "Preview: http://localhost:$PORT   (Ctrl+C to stop)"
-KD_DIST_DIR=dist-e2e PORT="$PORT" node --import tsx server.ts
+SITE_URL="http://localhost:$PORT" KD_DIST_DIR=dist-e2e PORT="$PORT" node --import tsx server.ts

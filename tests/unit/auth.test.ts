@@ -118,8 +118,15 @@ describe('requireRole middleware', () => {
     expect(await get('/editor', t)).toBe(200);
     expect(await get('/admin', t)).toBe(403);
   });
-  it('owner email passes admin only when verified', async () => {
-    expect(await get('/admin', sign(claims({ email: 'khabridost.com@gmail.com' })))).toBe(200);
-    expect(await get('/admin', sign(claims({ email: 'khabridost.com@gmail.com', email_verified: false })))).toBe(403);
+  it('owner email (OWNER_EMAILS) passes admin only when verified', async () => {
+    process.env.OWNER_EMAILS = 'owner@example.com, second@example.com';
+    try {
+      expect(await get('/admin', sign(claims({ email: 'owner@example.com' })))).toBe(200);
+      expect(await get('/admin', sign(claims({ email: 'Second@Example.com' })))).toBe(200);
+      expect(await get('/admin', sign(claims({ email: 'owner@example.com', email_verified: false })))).toBe(403);
+    } finally {
+      delete process.env.OWNER_EMAILS;
+    }
+    expect(await get('/admin', sign(claims({ email: 'owner@example.com' })))).toBe(403);
   });
 });

@@ -6,7 +6,8 @@ import { ThemeFields, HomeBlocksEditor } from './ThemeFields';
 import type { ThemeTab } from '../../utils/themeOptions';
 import { storyCategories } from '../../utils/subcategories';
 import { categoryLabel } from '../site/format';
-import { CATEGORY_LABELS } from '../../utils/head';
+import { CATEGORY_LABELS, brandFrom } from '../../utils/head';
+import { isUneditedDraft } from '../../utils/policies';
 import { readableCategoryColor } from '../../utils/categoryStyle';
 import { MAX_MENU_LINKS, menuUrlOk } from '../../utils/menuLinks';
 import type { ArticleMetaSettings, CustomSocialChannel, HeaderFooterSettings, MenuLink, PortalPopupConfig, PortalSettings, TrendingSectionConfig } from '../../types/news';
@@ -231,8 +232,11 @@ const SettingsForm: React.FC<{ initialSection?: string; reload: () => void }> = 
 
       {section === 'branding' && (
         <section className="kd-panel kd-form kd-form--2">
-          <Field label="Site name (Hindi)" id="s-name" help="Shown as the wordmark when there is no logo.">
-            <input id="s-name" className="kd-input kd-input--hi" value={hf.siteTitleHindi || ''} onChange={(e) => set({ siteTitleHindi: e.target.value })} placeholder="खबरी दोस्त" />
+          <Field label="Site name (Hindi)" id="s-name" help="Shown as the wordmark when there is no logo, and in page titles, share cards and feeds.">
+            <input id="s-name" className="kd-input kd-input--hi" value={hf.siteTitleHindi || ''} onChange={(e) => set({ siteTitleHindi: e.target.value })} />
+          </Field>
+          <Field label="Site name (English)" id="s-name-en" help="The same name in English letters, for search engines. Optional.">
+            <input id="s-name-en" className="kd-input" value={hf.siteTitleEnglish || ''} maxLength={80} onChange={(e) => set({ siteTitleEnglish: e.target.value })} />
           </Field>
           <Field label="Footer name" id="s-footname" help="Shown after © in the footer.">
             <input id="s-footname" className="kd-input kd-input--hi" value={hf.footerBottomName || ''} onChange={(e) => set({ footerBottomName: e.target.value })} />
@@ -254,7 +258,7 @@ const SettingsForm: React.FC<{ initialSection?: string; reload: () => void }> = 
             <span className="kd-field__label">Preview</span>
             <span style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>
               <span style={{ width: 28, height: 28, borderRadius: 4, background: /^#[0-9a-f]{6}$/i.test(hf.primaryBrandColor || '') ? hf.primaryBrandColor : '#dc2626' }} />
-              {hf.logoUrl ? <img src={hf.logoUrl} alt="Logo preview" style={{ height: 32 }} /> : <strong lang="hi">{hf.siteTitleHindi || 'खबरी दोस्त'}</strong>}
+              {hf.logoUrl ? <img src={hf.logoUrl} alt="Logo preview" style={{ height: 32 }} /> : <strong lang="hi">{brandFrom(hf).name}</strong>}
             </span>
           </div>
           <Field label="About text in the footer" id="s-about" span>
@@ -586,7 +590,7 @@ const SettingsForm: React.FC<{ initialSection?: string; reload: () => void }> = 
             Only text written or approved by the newsroom is shown on the site. The built-in drafts were written without legal review and
             make promises (response times, a fact-check team) the newsroom may not keep: edit every line before saving. Text left identical to the draft is not shown.
           </p>
-          {!(policies[policy] || '').trim() || policies[policy] === (DEFAULT_HEADER_FOOTER_SETTINGS.legalPolicies as Record<string, string> | undefined)?.[policy] ? (
+          {!(policies[policy] || '').trim() || isUneditedDraft(policies[policy] || '', (DEFAULT_HEADER_FOOTER_SETTINGS.legalPolicies as Record<string, string> | undefined)?.[policy] || '') ? (
             <button
               type="button"
               className="kd-btn kd-btn--secondary kd-btn--sm"

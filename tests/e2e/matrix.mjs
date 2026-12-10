@@ -13,8 +13,9 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
 const BASE = process.env.BASE_URL || 'http://localhost:3200';
-if (/khabridost\.com/i.test(BASE)) {
-  console.error('Refusing to test the production domain.');
+// Local servers only: never a live site (any domain).
+if (!/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(BASE)) {
+  console.error('Refusing to test anything but a local server.');
   process.exit(1);
 }
 const WIDTHS = [320, 360, 375, 390, 414, 430, 480, 768, 1024, 1280, 1366, 1440, 1600, 1920];

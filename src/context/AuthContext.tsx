@@ -2,14 +2,9 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { hasSignedIn, markSignedIn } from '../utils/authFetch';
 import { UserProfile, EditorialUser, StaffRole } from '../types/news';
-import { OWNER_EMAILS, ROLE_LABELS, isOwnerEmail, roleAllows, staffDocId } from '../utils/roles';
+import { ROLE_LABELS, isOwnerEmail, roleAllows, staffDocId } from '../utils/roles';
 
 export { ROLE_LABELS };
-
-/** First owner address, shown in help text. */
-export const ADMIN_EMAIL = OWNER_EMAILS[0];
-
-export const isPlatformAdminEmail = isOwnerEmail;
 
 /**
  * The signed-in newsroom member. It is always derived from a verified account (Google, or email and

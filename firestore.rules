@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Khabri Dost security rules — the real security boundary.
+// News site security rules — the real security boundary.
 // Role lists must stay identical to src/utils/roles.ts (used by the app and the server).
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -28,8 +28,11 @@ service cloud.firestore {
       return request.auth.token.email.lower();
     }
     // Owner accounts (bootstrap). Everyone else is invited through the `staff` collection.
+    // The list is the OWNER_EMAILS deploy setting, written into the next line by `npm run deploy:firestore`
+    // (scripts/firestore-owners.mjs). The copy in git has no owners; keep the line's shape as it is.
+    function ownerEmails() { return []; }
     function isOwner() {
-      return verifiedEmail() && myEmail() in ['khabridost.com@gmail.com', 'khabaridost.com@gmail.com'];
+      return verifiedEmail() && myEmail() in ownerEmails();
     }
     function staffRecordPath() {
       return /databases/$(database)/documents/staff/$(myEmail());

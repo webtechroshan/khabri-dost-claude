@@ -20,7 +20,8 @@ Settings is for administrators only. Other screens (Ads, SEO & sitemaps, Widgets
 ### 1.1 Site identity
 | Option | What it does | Default | Status |
 |---|---|---|---|
-| Site name (Hindi) | Wordmark when there is no logo; the site name in titles and share cards | — | Built |
+| Site name (Hindi) | Wordmark when there is no logo; the site name in titles, share cards, RSS and the newsroom header | — | Built |
+| Site name (English) | Same name in English letters (schema.org alternateName) | — | Built |
 | Footer name | Shown after © in the footer | — | Built |
 | Tagline | Short line under the logo (desktop), hidden on phones | empty (hidden) | PR 1 |
 

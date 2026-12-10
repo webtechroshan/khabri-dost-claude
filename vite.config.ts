@@ -2,13 +2,16 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-export default defineConfig(() => {
+export default defineConfig(({ mode }) => {
+  // Owner accounts for this site (deploy setting, .env or the host's environment). See src/utils/roles.ts.
+  const owners = process.env.OWNER_EMAILS ?? loadEnv(mode, __dirname, '').OWNER_EMAILS ?? '';
   return {
     plugins: [react(), tailwindcss()],
+    define: { __OWNER_EMAILS__: JSON.stringify(owners) },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

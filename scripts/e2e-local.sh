@@ -11,7 +11,7 @@ if curl -s -o /dev/null "http://localhost:$PORT/"; then echo "Port $PORT is alre
 node tests/e2e/seed-emulator.mjs
 # Test the production build (CSP, static assets), built separately so it never replaces dist/.
 npm run build -- --outDir dist-e2e --emptyOutDir > /dev/null
-SCHEDULER_INTERVAL_MS=5000 KD_DIST_DIR=dist-e2e PORT="$PORT" node --import tsx server.ts > e2e-server.log 2>&1 &
+SITE_URL="http://localhost:$PORT" SCHEDULER_INTERVAL_MS=5000 KD_DIST_DIR=dist-e2e PORT="$PORT" node --import tsx server.ts > e2e-server.log 2>&1 &
 SERVER_PID=$!
 trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
 for _ in $(seq 1 60); do

@@ -47,7 +47,7 @@ export const THEME_FIELDS: ThemeField[] = [
   t('seo', 'Search and sharing', 'seoHomeDesc', 'Homepage description', '', 160, 'Empty: the standard description.'),
   s('seo', 'Search and sharing', 'seoSep', 'Title separator', '|', [['|', 'ख़बर | साइट'], ['-', 'ख़बर - साइट'], ['—', 'ख़बर — साइट'], ['·', 'ख़बर · साइट']]),
   t('seo', 'Search and sharing', 'seoShareImg', 'Default share image', '', 300, 'Shown on WhatsApp and Facebook when a story has no photo. https://… or /…; empty uses the logo. 1200×630 works best.'),
-  t('seo', 'Search and sharing', 'seoX', 'X (Twitter) handle', '', 16, 'For example @khabridost. Added to share cards.'),
+  t('seo', 'Search and sharing', 'seoX', 'X (Twitter) handle', '', 16, 'For example @yoursite. Added to share cards.'),
   t('seo', 'Search and sharing', 'seoFbApp', 'Facebook App ID', '', 20, 'Optional, digits only. Lets Facebook Insights count shares.'),
   t('seo', 'Search and sharing', 'seoNewsName', 'Google News publication name', '', 80, 'Must match the name in Google Publisher Center. Empty: the site name.'),
   b('seo', 'Search and sharing', 'seoHide', 'Hide the whole site from Google', false, 'For a new or test domain only. Every page says noindex (search engines may still visit, so they can read it). Turn it off to be listed again.'),

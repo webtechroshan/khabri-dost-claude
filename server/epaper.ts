@@ -16,7 +16,7 @@ export const isPdf = (buf: Buffer) => buf.length > 5 && buf.subarray(0, 5).toStr
 export function epaperFileName(editionCode: unknown, editionDate: unknown, now = Date.now()) {
   const code = String(editionCode || 'national').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40) || 'national';
   const date = /^\d{4}-\d{2}-\d{2}$/.test(String(editionDate)) ? String(editionDate) : new Date(now).toISOString().slice(0, 10);
-  return `khabri-dost_${code}_${date}_${now.toString(36)}.pdf`;
+  return `epaper_${code}_${date}_${now.toString(36)}.pdf`;
 }
 
 export function registerEpaperRoutes(app: Express) {

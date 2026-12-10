@@ -8,7 +8,7 @@ import { parseRoute, legacyRedirect, buildPath, POLICY_PATHS, type Route } from 
 import { articlePath } from '../src/utils/articleSeo';
 import { applyPageSeo, hiddenPaths } from '../src/utils/pageSeo';
 import { matchRedirect, normalizePath } from '../src/utils/redirects';
-import { headFor as sharedHeadFor, applySeo, verifyToken, SITE_NAME, SITE_NAME_EN, CATEGORY_LABELS, DEFAULT_DESCRIPTION, clip, type HeadData } from '../src/utils/head';
+import { headFor as sharedHeadFor, applySeo, verifyToken, brand, brandFrom, setBrand, CATEGORY_LABELS, defaultDescription, clip, type HeadData } from '../src/utils/head';
 import { siteUrl } from './config';
 import { listPublishedArticles, getPublishedArticle, listLiveBlogs, listAuthors, getPublicSettings, type PublicArticle, type PublicLiveBlog, type PublicAuthor } from './content';
 import { organizationPolicyLinks } from '../src/utils/policies';
@@ -28,7 +28,7 @@ export const escapeXml = escapeHtml;
 export const jsonLd = (data: unknown) =>
   `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
 
-export { SITE_NAME, SITE_NAME_EN, CATEGORY_LABELS, type HeadData };
+export { CATEGORY_LABELS, type HeadData };
 
 /** Head data for a route on this site (base URL from SITE_URL). */
 export const headFor = (route: Route, article?: PublicArticle | null): HeadData => sharedHeadFor(route, article, siteUrl());
@@ -39,7 +39,9 @@ export function renderHead(h: HeadData): string {
     `<meta name="description" content="${escapeHtml(h.description)}" />`,
     `<meta name="robots" content="${escapeHtml(h.robots)}" />`,
     h.canonical ? `<link rel="canonical" href="${escapeHtml(h.canonical)}" />` : '',
-    `<meta property="og:site_name" content="${escapeHtml(SITE_NAME)}" />`,
+    `<meta property="og:site_name" content="${escapeHtml(brand().name)}" />`,
+    `<meta name="apple-mobile-web-app-title" content="${escapeHtml(brand().name)}" />`,
+    `<link rel="alternate" type="application/rss+xml" title="${escapeHtml(brand().name)}" href="/rss.xml" />`,
     `<meta property="og:locale" content="hi_IN" />`,
     `<meta property="og:type" content="${h.ogType}" />`,
     `<meta property="og:title" content="${escapeHtml(h.title)}" />`,
@@ -125,8 +127,9 @@ export function enrichStructured(structured: HeadData['structured'], settings: R
 export async function resolvePage(pathname: string, search: string): Promise<PageResult> {
   // SEO → Redirects (managed by admins) come first, so a moved or deleted story answers 301/302/410.
   const stored = await getPublicSettings();
-  // Admin-made categories (settings) decide which /<category> pages exist.
+  // Admin-made categories (settings) decide which /<category> pages exist; the site name comes from settings too.
   setTaxonomy(taxonomyFrom(stored?.headerFooter));
+  setBrand(brandFrom(stored?.headerFooter));
   const rule = matchRedirect(stored?.redirects, pathname);
   if (rule?.type === 410) return { status: 410, head: headFor({ page: 'not-found' }) };
   if (rule) return { status: rule.type, redirect: rule.to.trim(), head: headFor({ page: 'home' }) };
@@ -145,7 +148,7 @@ export async function resolvePage(pathname: string, search: string): Promise<Pag
     if (a) {
       head = {
         ...head,
-        description: clip(a.bio || `${a.name}${a.role ? `, ${a.role}` : ''} — ${SITE_NAME}`, 160),
+        description: clip(a.bio || `${a.name}${a.role ? `, ${a.role}` : ''} — ${brand().name}`, 160),
         image: a.photoUrl ? (a.photoUrl.startsWith('/') ? `${siteUrl()}${a.photoUrl}` : a.photoUrl) : head.image,
         structured: [...head.structured, { '@context': 'https://schema.org', '@type': 'ProfilePage', mainEntity: personJsonLd(a) }],
       };
@@ -157,7 +160,7 @@ export async function resolvePage(pathname: string, search: string): Promise<Pag
     const any = (await listPublishedArticles()).some((a) => a.category === route.value && a.subcategory === route.sub);
     if (!any) head = { ...head, robots: 'noindex, follow' };
   }
-  if (route.page === 'team') head = { ...head, description: `${SITE_NAME} की संपादकीय टीम: रिपोर्टर और संपादक।` };
+  if (route.page === 'team') head = { ...head, description: `${brand().name} की संपादकीय टीम: रिपोर्टर और संपादक।` };
   const g = settings?.googleServices || {};
   head = { ...head, googleVerify: verifyToken(g.searchConsoleVerification), bingVerify: verifyToken(g.bingVerification) };
   const seo = applySeo(head, route, th, String(settings?.headerFooter?.logoUrl || ''), siteUrl());
@@ -183,7 +186,7 @@ async function resolveBasePage(pathname: string, search: string): Promise<PageRe
       status: 200,
       head: {
         ...head,
-        title: `${blog.isLive ? 'LIVE: ' : ''}${clip(blog.title, 80)} | ${SITE_NAME}`,
+        title: `${blog.isLive ? 'LIVE: ' : ''}${clip(blog.title, 80)} | ${brand().name}`,
         description: clip(blog.summary || blog.title, 160),
         image: blog.coverImage || head.image,
         structured: [...head.structured, liveBlogJsonLd(blog)],
@@ -208,7 +211,7 @@ export function liveBlogJsonLd(blog: PublicLiveBlog, base = siteUrl()) {
     coverageStartTime: blog.startedAt || undefined,
     ...(blog.isLive ? {} : { coverageEndTime: blog.lastUpdatedAt || blog.startedAt || undefined }),
     dateModified: blog.lastUpdatedAt || blog.startedAt || undefined,
-    publisher: { '@type': 'NewsMediaOrganization', name: SITE_NAME, url: `${base}/` },
+    publisher: { '@type': 'NewsMediaOrganization', name: brand().name, url: `${base}/` },
     liveBlogUpdate: [...blog.updates]
       .sort((a, b) => Date.parse(b.createdAt || '0') - Date.parse(a.createdAt || '0'))
       .slice(0, 50)
@@ -246,7 +249,7 @@ export function buildSitemap(articles: PublicArticle[], categories = true, team 
   );
 }
 
-export function buildNewsSitemap(articles: PublicArticle[], nowMs = Date.now(), name = SITE_NAME): string {
+export function buildNewsSitemap(articles: PublicArticle[], nowMs = Date.now(), name = brand().name): string {
   const cutoff = nowMs - 48 * 3600_000;
   const recent = articles.filter((a) => !a.noIndex && Date.parse(a.createdAt) >= cutoff).slice(0, 1000);
   return (
@@ -278,8 +281,8 @@ export function buildRss(articles: PublicArticle[], count = 50): string {
   });
   return (
     `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">\n  <channel>\n` +
-    `    <title>${escapeXml(SITE_NAME)}</title>\n    <link>${escapeXml(siteUrl())}/</link>\n` +
-    `    <description>${escapeXml(DEFAULT_DESCRIPTION)}</description>\n    <language>hi</language>\n` +
+    `    <title>${escapeXml(brand().name)}</title>\n    <link>${escapeXml(siteUrl())}/</link>\n` +
+    `    <description>${escapeXml(defaultDescription())}</description>\n    <language>hi</language>\n` +
     `    <atom:link href="${escapeXml(siteUrl())}/rss.xml" rel="self" type="application/rss+xml" />\n` +
     (items.length ? `${items.join('\n')}\n` : '') +
     `  </channel>\n</rss>\n`
@@ -313,17 +316,26 @@ export function registerSeoRoutes(app: Express) {
     res.setHeader('Cache-Control', `public, max-age=${maxAge}`);
     res.status(200).send(body);
   };
-  const theme = async () => themeOf((await getPublicSettings()) as any);
+  /** Theme options; also sets the site name for the feed being built. */
+  const theme = async () => {
+    const settings = await getPublicSettings();
+    setBrand(brandFrom(settings?.headerFooter));
+    return themeOf(settings as any);
+  };
   app.get('/sitemap.xml', async (_req: Request, res: Response) => {
     const settings = await getPublicSettings();
     const th = themeOf(settings as any);
     setTaxonomy(taxonomyFrom(settings?.headerFooter));
+    setBrand(brandFrom(settings?.headerFooter));
     xml(res, buildSitemap(await listPublishedArticles(), th.sitemapCats !== false, th.writerPages !== false, hiddenPaths((settings as any)?.pageSeo)), 1800);
   });
   app.get('/news-sitemap.xml', async (_req: Request, res: Response) =>
-    xml(res, buildNewsSitemap(await listPublishedArticles(100), Date.now(), String((await theme()).seoNewsName || '') || SITE_NAME), 600)
+    xml(res, buildNewsSitemap(await listPublishedArticles(100), Date.now(), String((await theme()).seoNewsName || '') || brand().name), 600)
   );
-  app.get('/rss.xml', async (_req: Request, res: Response) => xml(res, buildRss(await listPublishedArticles(100), Number((await theme()).rssCount) || 50), 900));
+  app.get('/rss.xml', async (_req: Request, res: Response) => {
+    const count = Number((await theme()).rssCount) || 50;
+    xml(res, buildRss(await listPublishedArticles(100), count), 900);
+  });
   app.get('/robots.txt', async (_req: Request, res: Response) => {
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
     res.send(buildRobots((await theme()).seoHide === true));

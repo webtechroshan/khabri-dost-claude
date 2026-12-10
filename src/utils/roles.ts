@@ -4,8 +4,25 @@
  */
 import type { StaffRole } from '../types/news';
 
-/** Owner accounts that always have full access (bootstrap; everyone else is invited in Users & roles). */
-export const OWNER_EMAILS: readonly string[] = ['khabridost.com@gmail.com', 'khabaridost.com@gmail.com'];
+/** Build-time copy of OWNER_EMAILS for the browser (vite.config.ts); undefined on the server. */
+declare const __OWNER_EMAILS__: string | undefined;
+
+/** Comma- or space-separated addresses, lower-cased; anything that is not an address is dropped. */
+export const parseOwnerEmails = (raw?: string | null): string[] =>
+  (raw || '')
+    .split(/[\s,;]+/)
+    .map((e) => e.trim().toLowerCase())
+    .filter((e) => /^[^@\s'"\\]+@[^@\s'"\\]+\.[a-z0-9-]+$/.test(e));
+
+/**
+ * Owner accounts that always have full access (bootstrap; everyone else is invited in Users & roles).
+ * Deploy setting OWNER_EMAILS, one list for the server (read when it runs), the browser (baked in by `vite build`)
+ * and firestore.rules (written by `npm run deploy:firestore`). Never hard-coded: each site has its own owners.
+ */
+export const ownerEmails = (): string[] => {
+  const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env;
+  return parseOwnerEmails(env?.OWNER_EMAILS ?? (typeof __OWNER_EMAILS__ === 'string' ? __OWNER_EMAILS__ : ''));
+};
 
 /** Full control: users, ads, settings, integrations. */
 export const ADMIN_ROLES: readonly StaffRole[] = ['super_admin'];
@@ -27,7 +44,7 @@ export const STAFF_ROLES: readonly StaffRole[] = [
 export type RoleLevel = 'staff' | 'editor' | 'admin';
 
 export const isOwnerEmail = (email?: string | null): boolean =>
-  !!email && OWNER_EMAILS.includes(email.trim().toLowerCase());
+  !!email && ownerEmails().includes(email.trim().toLowerCase());
 
 /** True when `role` meets the required level. Owners pass every level. */
 export function roleAllows(role: string | null | undefined, level: RoleLevel, email?: string | null): boolean {

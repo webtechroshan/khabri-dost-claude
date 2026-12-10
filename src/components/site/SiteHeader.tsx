@@ -7,6 +7,7 @@ import { BrandIcon, BRAND_ICONS } from './BrandIcons';
 import { POLICY_PATHS, buildPath } from '../../utils/routes';
 import { subcategoriesOf } from '../../utils/subcategories';
 import { themeOf } from '../../utils/themeOptions';
+import { brand, brandFrom } from '../../utils/head';
 import { menuLinksOf } from '../../utils/menuLinks';
 
 export interface NavCategory {
@@ -88,7 +89,7 @@ export function socialLinksOf(settings: PortalSettings): Array<{ key: string; la
 
 const Wordmark: React.FC<{ settings: PortalSettings; compact?: boolean }> = ({ settings, compact }) => {
   const hf = settings.headerFooter;
-  const name = hf?.siteTitleHindi || 'खबरी दोस्त';
+  const name = brandFrom(hf).name;
   if (hf?.logoUrl) {
     const img = <img src={hf.logoUrl} alt={name} className="kd-logo__img" style={{ height: compact ? 32 : Math.min(Math.max(hf.headerLogoHeight || 48, 32), 56) }} />;
     // Phone logo (Settings → Branding): a smaller file for screens under 768px.
@@ -231,7 +232,7 @@ export const SiteHeader: React.FC<Props> = ({
           <button type="button" className="kd-iconbtn" aria-label="मेनू खोलें" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>
             <Menu size={22} aria-hidden="true" />
           </button>
-          <a href="/" className="kd-logo" aria-label={`${settings.headerFooter?.siteTitleHindi || 'खबरी दोस्त'} — होम`}>
+          <a href="/" className="kd-logo" aria-label={`${brandFrom(settings.headerFooter).name} — होम`}>
             <Wordmark settings={settings} />
             {settings.headerFooter?.siteTagline?.trim() && <span className="kd-logo__tag">{settings.headerFooter.siteTagline.trim()}</span>}
           </a>
@@ -444,7 +445,7 @@ const MenuDrawer: React.FC<{
         <div className="kd-drawer__head">
           <span className="kd-logo__text">
             <i aria-hidden="true" />
-            खबरी दोस्त
+            {brand().name}
           </span>
           <button type="button" className="kd-iconbtn" aria-label="मेनू बंद करें" onClick={onClose}>
             <X size={22} aria-hidden="true" />

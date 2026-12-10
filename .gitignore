@@ -11,3 +11,4 @@ uploads/
 e2e-server.log
 firebase.deploy.*.json
 _deploy/
+firestore.deploy.*.rules
