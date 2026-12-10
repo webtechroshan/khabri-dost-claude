@@ -3148,6 +3148,9 @@ a.kd-kicker:hover {
   font-size: 16px;
   font-weight: 700;
 }
+.kd-setup {
+  margin-bottom: 20px;
+}
 .kd-panel__note {
   margin: -6px 0 12px;
   font-size: 13px;

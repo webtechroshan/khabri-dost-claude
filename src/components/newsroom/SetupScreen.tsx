@@ -89,7 +89,7 @@ export const FirstRunSetup: React.FC = () => {
   return (
     <section className="kd-panel kd-form kd-form--2 kd-setup" aria-labelledby="setup-title">
       <div className="kd-span">
-        <h2 id="setup-title">Set up your site</h2>
+        <h2 id="setup-title" className="kd-panel__title">Set up your site</h2>
         <p className="kd-help">This site has no name yet. Fill in the basics; you can change all of it later in Settings.</p>
       </div>
       <Field label="Site name (Hindi)" id="setup-name" error={err('siteTitleHindi')}>
