@@ -15,6 +15,7 @@ import { pickTrending, trendingSettings } from '../../utils/homeSections';
 import { usePublicList } from '../../hooks/usePublicList';
 import { HomePopup } from './ReaderTools';
 import { buildPath } from '../../utils/routes';
+import { brand } from '../../utils/head';
 import { subcategoriesOf, subLabel } from '../../utils/subcategories';
 import { themeOf } from '../../utils/themeOptions';
 
@@ -287,7 +288,7 @@ export const HomeView: React.FC<Props> = ({ articles, filtered, categories, cate
   if (sorted.length === 0) {
     return (
       <div className="kd-container kd-page">
-        <h1 className="sr-only">खबरी दोस्त — ताज़ा हिंदी ख़बरें</h1>
+        <h1 className="sr-only">{brand().name} — ताज़ा हिंदी ख़बरें</h1>
         <div className="kd-empty">
           <p className="kd-empty__title">अभी कोई ख़बर प्रकाशित नहीं हुई है।</p>
           <p className="kd-meta">संपादक ख़बरें प्रकाशित करते ही वे यहाँ दिखेंगी।</p>
@@ -324,7 +325,7 @@ export const HomeView: React.FC<Props> = ({ articles, filtered, categories, cate
 
   return (
     <div className="kd-container kd-page">
-      <h1 className="sr-only">खबरी दोस्त — ताज़ा हिंदी ख़बरें</h1>
+      <h1 className="sr-only">{brand().name} — ताज़ा हिंदी ख़बरें</h1>
       <Spotlight slides={slides} stack={stack} briefs={briefs} onOpen={onOpen} autoPlay={!!th.sliderAuto} seconds={Number(th.sliderSeconds)} />
       <TrendingSection items={trending} style={trend.style} title={trend.title} onOpen={onOpen} />
       {on('states') && <StatesBar articles={home} />}

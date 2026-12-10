@@ -853,6 +853,7 @@ export interface HeaderFooterSettings {
   primaryBrandColor?: string; // Hex color for primary brand identity (default: #dc2626)
   secondaryBrandColor?: string; // Hex color for secondary brand accents
   siteTitleHindi?: string; // Hindi/Devanagari localized site title
+  siteTitleEnglish?: string; // Site name in Latin letters (schema.org alternateName)
   footerLogoUrl?: string; // Dedicated logo URL for footer
   mobileLogoUrl?: string; // Smaller logo for the phone top bar
   faviconUrl?: string;

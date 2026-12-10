@@ -1,6 +1,7 @@
 import type { PortalSettings } from '../types/news';
 import { DEFAULT_HEADER_FOOTER_SETTINGS } from '../data/portalDefaults';
 import { POLICY_PATHS } from './routes';
+import { withSiteName } from './head';
 
 export type PolicyTextKey = keyof NonNullable<NonNullable<PortalSettings['headerFooter']>['legalPolicies']>;
 
@@ -25,7 +26,25 @@ export const POLICIES: Array<{ id: keyof typeof POLICY_PATHS; title: string; key
 export function ownerPolicyText(settings: Pick<PortalSettings, 'headerFooter'> | null | undefined, key: PolicyTextKey): string {
   const saved = ((settings?.headerFooter?.legalPolicies || {}) as Record<string, string>)[key] || '';
   const draft = ((DEFAULT_HEADER_FOOTER_SETTINGS.legalPolicies || {}) as Record<string, string>)[key] || '';
-  return saved.trim() && saved.trim() !== draft.trim() ? saved.trim() : '';
+  return saved.trim() && !isUneditedDraft(saved, draft) ? withSiteName(saved.trim()) : '';
+}
+
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * True when `text` is the built-in draft with nothing changed except its blanks: `{site}` (the site's name) and
+ * `{email}`. Older installs saved the drafts with a site name and address already filled in; those still count as drafts.
+ */
+export function isUneditedDraft(text: string, draft: string): boolean {
+  const t = text.trim();
+  const d = draft.trim();
+  if (!d || !t) return false;
+  if (t === d) return true;
+  const pattern = d
+    .split(/(\{site\}|\{email\})/)
+    .map((part) => (part === '{site}' ? '[^\\n]{1,80}?' : part === '{email}' ? '\\S{3,120}?' : escapeRe(part)))
+    .join('');
+  return new RegExp(`^${pattern}$`).test(t);
 }
 
 /** schema.org NewsMediaOrganization policy properties, only for policies the owner has published. */

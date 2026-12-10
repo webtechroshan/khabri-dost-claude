@@ -18,6 +18,17 @@ const setMeta = (attr: 'name' | 'property', key: string, value?: string) => {
   el.content = value;
 };
 
+/** SITE_URL as the server wrote it in the first page's canonical link, so both build the same URLs; else this page's origin. */
+const SITE_BASE = (() => {
+  if (typeof document === 'undefined') return '';
+  try {
+    const href = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href;
+    return new URL(href || window.location.href).origin;
+  } catch {
+    return window.location.origin;
+  }
+})();
+
 const setCanonical = (href: string) => {
   let el = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
   if (!href) {
@@ -62,12 +73,14 @@ export function useDocumentHead(
   categoryDescriptions?: Record<string, string>,
   theme: Record<string, unknown> = {},
   logoUrl = '',
-  pageSeo?: unknown
+  pageSeo?: unknown,
+  /** Changes when the site name or categories change, so the tags are rebuilt. */
+  siteKey = ''
 ) {
   useEffect(() => {
     const url = new URL(path || window.location.pathname + window.location.search, window.location.origin);
     const route = notFound ? ({ page: 'not-found' } as const) : parseRoute(url.pathname, url.search);
-    const origin = window.location.origin.includes('localhost') ? undefined : window.location.origin;
+    const origin = SITE_BASE;
     let h = headFor(route, route.page === 'article' && article ? toHeadArticle(article) : null, origin);
     // Same as the server: an editor-written category description replaces the generic one.
     const catDesc = route.page === 'category' && !route.sub ? (categoryDescriptions?.[route.value || ''] || '').trim() : '';
@@ -83,5 +96,5 @@ export function useDocumentHead(
     setMeta('property', 'og:url', h.canonical);
     setMeta('property', 'og:type', h.ogType);
     setMeta('property', 'og:image', h.image);
-  }, [path, article?.id, article?.title, notFound, categoryDescriptions, theme, logoUrl, pageSeo]);
+  }, [path, article?.id, article?.title, notFound, categoryDescriptions, theme, logoUrl, pageSeo, siteKey]);
 }

@@ -41,6 +41,7 @@ const NewsroomApp = lazy(() => import('./components/newsroom/NewsroomApp').then(
 // Types & Data
 import { NewsArticle, NewsCategory } from './types/news';
 import { setTaxonomy, taxonomyFrom, storyCategories } from './utils/subcategories';
+import { brandFrom, setBrand } from './utils/head';
 
 // Icons & Utilities
 import { useGoogleServices } from './utils/useGoogleServices';
@@ -49,7 +50,7 @@ import { categoryCss } from './utils/categoryStyle';
 
 /**
  * NewsPortalMain
- * Primary application controller for Khabri Dost news portal.
+ * Primary application controller for the news portal.
  * Orchestrates views, navigation, elastic touch gestures, dynamic typography, and admin integration.
  */
 /** Darken a #rrggbb colour by multiplying each channel (0–1). Returns the input if it is not hex. */
@@ -133,7 +134,10 @@ function NewsPortalMain() {
   const taxonomyKey = useMemo(() => {
     const t = taxonomyFrom(portalSettings.headerFooter);
     setTaxonomy(t);
-    return JSON.stringify([t.categories, t.subs]);
+    // The site name for head tags (white-label: from Settings, never from code).
+    const b = brandFrom(portalSettings.headerFooter);
+    setBrand(b);
+    return JSON.stringify([t.categories, t.subs, b]);
   }, [portalSettings.headerFooter]);
 
   // Open Admin Backend helper
@@ -417,7 +421,8 @@ function NewsPortalMain() {
     portalSettings.headerFooter?.categoryDescriptions,
     theme,
     portalSettings.headerFooter?.logoUrl || '',
-    portalSettings.pageSeo
+    portalSettings.pageSeo,
+    taxonomyKey
   );
 
   // Every view change starts at the top of the page.
@@ -558,7 +563,7 @@ function NewsPortalMain() {
     const hf = portalSettings.headerFooter;
     return (
       <div className="kd-app">
-        <MaintenancePage th={theme} name={hf?.siteTitleHindi || 'खबरी दोस्त'} logoUrl={hf?.logoUrl} />
+        <MaintenancePage th={theme} name={brandFrom(hf).name} logoUrl={hf?.logoUrl} />
         {staffLoginModal}
       </div>
     );

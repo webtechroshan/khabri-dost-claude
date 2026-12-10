@@ -1,4 +1,5 @@
 import { subLabel } from '../../utils/subcategories';
+import { brandFrom } from '../../utils/head';
 import React, { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Share2, Link2, Check, Mail, Printer, ChevronLeft, ChevronRight, MapPin, Eye, ArrowLeft, Camera, X, Maximize2 } from 'lucide-react';
 import type { ArticleMetaSettings, NewsArticle, PortalSettings } from '../../types/news';
@@ -277,7 +278,7 @@ export const ArticleView: React.FC<Props> = ({ article: a, allArticles, settings
   const relatedTitle = savedTheme.relatedTitle ? String(th.relatedTitle) : settings.sidebarWidgets?.relatedHeadingTitle || String(th.relatedTitle);
   const follow = socialLinksOf(settings).filter((l) => ['whatsappChannel', 'googleNews', 'telegramChannel'].includes(l.key));
   const en = m.metaLanguage === 'en';
-  const siteName = settings.headerFooter?.siteTitleHindi || 'खबरी दोस्त';
+  const siteName = brandFrom(settings.headerFooter).name;
   const siteIcon = settings.headerFooter?.faviconUrl || '';
   const highlights = (a.highlights || []).map((h) => (h || '').trim()).filter((h) => h.length > 3).slice(0, 5);
   const authorPhoto = a.authorPhotoUrl && !/images\.unsplash\.com/.test(a.authorPhotoUrl) ? a.authorPhotoUrl : getAuthorPhoto(a.authorName);

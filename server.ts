@@ -5,6 +5,8 @@ import fs from 'fs';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import { requireRole } from './server/auth';
+import { productionConfigProblems } from './server/config';
+import { ownerEmails } from './src/utils/roles';
 import { registerSeoRoutes, resolvePage, renderHead, injectHead } from './server/seo';
 import { startScheduler, schedulerStatus } from './server/scheduler';
 import { clearContentCache } from './server/content';
@@ -32,6 +34,15 @@ const HOST = argValue('host') || process.env.HOST || '0.0.0.0';
 const DEV = process.argv.includes('--dev') || process.env.NODE_ENV === 'development';
 const DIST = path.resolve(__dirname, process.env.KD_DIST_DIR || 'dist');
 
+// White-label: the site's address and owners are deploy settings, not code.
+if (!DEV) {
+  const problems = productionConfigProblems();
+  if (problems.length) {
+    console.error(`Cannot start: ${problems.join('; ')}. See docs/WHITE_LABEL_SETUP.md.`);
+    process.exit(1);
+  }
+  if (!ownerEmails().length) console.warn('WARNING: OWNER_EMAILS is not set, so no account has owner access. See docs/WHITE_LABEL_SETUP.md.');
+}
 if (process.env.FIREBASE_AUTH_EMULATOR_HOST && !DEV && !process.env.FIRESTORE_EMULATOR_HOST) {
   console.warn('WARNING: FIREBASE_AUTH_EMULATOR_HOST is set: unsigned emulator sign-in tokens are accepted. Remove it in production.');
 }

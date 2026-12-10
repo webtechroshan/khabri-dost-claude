@@ -114,7 +114,7 @@ export function renderArticleBlock(
   if (tweetTagMatch) {
     const parts = tweetTagMatch[1].split('|').map((s) => s.trim());
     const tweetUrl = parts[0] || 'https://x.com';
-    const authorHandle = parts[1] || '@KhabriDost';
+    const authorHandle = parts[1] || 'X';
     const tweetText = parts[2] || parts[0];
 
     return (

@@ -4,6 +4,7 @@ import type { ContactInquiry, PortalSettings } from '../types/news';
 import { POLICIES, ownerPolicyText } from '../utils/policies';
 import { POLICY_PATHS } from '../utils/routes';
 import { DEFAULT_HEADER_FOOTER_SETTINGS } from '../data/portalDefaults';
+import { brandFrom, withSiteName } from '../utils/head';
 
 export type LegalPolicyType =
   | 'privacy'
@@ -181,7 +182,7 @@ export const LegalPolicyPageView: React.FC<Props> = ({ initialPolicyType = 'priv
           {type === 'about' && (
             // Same introduction the footer shows: the owner's text, or the default one with this site's name.
             <Body
-              text={(hf?.footerAboutText || '').trim() || (DEFAULT_HEADER_FOOTER_SETTINGS.footerAboutText || '').replace(/खबरी दोस्त/g, hf?.siteTitleHindi || 'खबरी दोस्त')}
+              text={withSiteName((hf?.footerAboutText || '').trim() || DEFAULT_HEADER_FOOTER_SETTINGS.footerAboutText || '', brandFrom(hf).name)}
               empty="संस्थान का परिचय अभी प्रकाशित नहीं किया गया है।"
             />
           )}

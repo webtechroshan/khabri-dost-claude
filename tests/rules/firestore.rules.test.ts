@@ -1,5 +1,6 @@
 import { describe, it, beforeAll, afterAll, beforeEach } from 'vitest';
 import fs from 'fs';
+import { rulesWithOwners } from '../../scripts/firestore-owners.mjs';
 import { initializeTestEnvironment, assertSucceeds, assertFails, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, collectionGroup, getDocs, query, where, increment, serverTimestamp } from 'firebase/firestore';
 
@@ -9,7 +10,9 @@ const user = (uid: string, email: string, verified = true) =>
   env.authenticatedContext(uid, { email, email_verified: verified }).firestore();
 const anon = () => env.unauthenticatedContext().firestore();
 
-const OWNER = () => user('owner', 'khabridost.com@gmail.com');
+// The test owner is written into the rules the same way `npm run deploy:firestore` writes OWNER_EMAILS.
+const OWNER_EMAIL = process.env.TEST_OWNER_EMAIL || 'owner@example.com';
+const OWNER = () => user('owner', OWNER_EMAIL);
 const ADMIN = () => user('admin1', 'admin@example.com');
 const EDITOR = () => user('ed1', 'editor@example.com');
 const REPORTER = () => user('rep1', 'reporter@example.com');
@@ -34,7 +37,7 @@ const article = (over: Record<string, unknown> = {}) => ({
 beforeAll(async () => {
   env = await initializeTestEnvironment({
     projectId: 'demo-khabri-dost',
-    firestore: { rules: fs.readFileSync('firestore.rules', 'utf8'), host: '127.0.0.1', port: 8085 },
+    firestore: { rules: rulesWithOwners(fs.readFileSync('firestore.rules', 'utf8'), [OWNER_EMAIL]), host: '127.0.0.1', port: 8085 },
   });
 });
 afterAll(async () => env?.cleanup());

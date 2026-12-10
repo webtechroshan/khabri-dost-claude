@@ -24,6 +24,7 @@ import { logActivity } from '../../services/newsService';
 import { articleAction } from '../../utils/activity';
 import { ROLE_LABELS } from '../../utils/roles';
 import { configureUploads } from '../../utils/imageUpload';
+import { brand } from '../../utils/head';
 import { themeOf } from '../../utils/themeOptions';
 import { changedPaths, summarize } from '../../utils/settingsSave';
 
@@ -175,7 +176,7 @@ export const NewsroomApp: React.FC<Props> = ({ initialScreen, onClose, onSignOut
           <span className="kd-nr__brand">
             <span className="kd-logo__text" style={{ fontSize: 18 }} lang="hi">
               <i aria-hidden="true" style={{ height: 8, width: 8 }} />
-              खबरी दोस्त
+              {brand().name}
             </span>
             <small>Newsroom</small>
           </span>

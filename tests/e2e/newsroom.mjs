@@ -7,7 +7,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
 const BASE = process.env.BASE_URL || 'http://localhost:3420';
-if (/khabridost\.com/i.test(BASE)) process.exit(1);
+if (!/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(BASE)) process.exit(1); // local servers only
 const failures = [];
 const expect = (ok, msg) => {
   if (!ok) failures.push(msg);
@@ -202,7 +202,7 @@ for (const width of [1366, 390]) {
     expect(!!logo && !!(await p.$(`.kd-field:has(#s-logo) img[src="${logo}"]`)), `admin: upload a logo with preview (${logo})`);
     await p.selectOption('#s-fav-pick', { index: 1 });
     expect((await p.$eval('#s-fav', (el) => el.value)).startsWith('/uploads/media/'), 'admin: pick the favicon from the media library');
-    await p.fill('#s-footname', `खबरी दोस्त ${Date.now() % 1000}`);
+    await p.fill('#s-footname', `टेस्ट न्यूज़ ${Date.now() % 1000}`);
     await p.click('button:has-text("Save settings")');
     expect(await noticeMatches(p, /saved/), 'admin: save settings');
     // Category description: shown under the category heading and used as its search description.

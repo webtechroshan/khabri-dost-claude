@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
+
+// The site address is a deploy setting (SITE_URL); read when each URL is built.
+process.env.SITE_URL = 'https://news.example.com';
 import { parseRoute, buildPath, legacyRedirect } from '../../src/utils/routes';
 import { headFor, renderHead, injectHead, buildSitemap, buildNewsSitemap, buildRss, buildRobots, jsonLd } from '../../server/seo';
-import { applySeo } from '../../src/utils/head';
+import { applySeo, setBrand } from '../../src/utils/head';
 import { themeOf } from '../../src/utils/themeOptions';
 import { toArticle, type PublicArticle } from '../../server/content';
 import { isArticlePubliclyVisible } from '../../src/utils/articleVisibility';
@@ -80,14 +83,14 @@ describe('head tags', () => {
   it('article head has escaped title, canonical, OG and NewsArticle JSON-LD', () => {
     const h = headFor(parseRoute('/article/art_1'), sample);
     const html = renderHead(h);
-    expect(html).toContain('<link rel="canonical" href="https://khabridost.com/article/art_1" />');
+    expect(html).toContain('<link rel="canonical" href="https://news.example.com/article/art_1" />');
     expect(html).toContain('&lt;किसानों&gt;');
     expect(html).not.toContain('<किसानों>');
     expect(html).toContain('<meta property="og:type" content="article" />');
     expect(html).toContain('max-image-preview:large');
     const ld = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
     const article = ld.find((d) => d['@type'] === 'NewsArticle');
-    expect(article.author[0]).toMatchObject({ name: 'राम कुमार', url: 'https://khabridost.com/author/%E0%A4%B0%E0%A4%BE%E0%A4%AE%20%E0%A4%95%E0%A5%81%E0%A4%AE%E0%A4%BE%E0%A4%B0' });
+    expect(article.author[0]).toMatchObject({ name: 'राम कुमार', url: 'https://news.example.com/author/%E0%A4%B0%E0%A4%BE%E0%A4%AE%20%E0%A4%95%E0%A5%81%E0%A4%AE%E0%A4%BE%E0%A4%B0' });
     expect(article.image).toEqual(['https://cdn.example/a.jpg']);
     expect(ld.some((d) => d['@type'] === 'BreadcrumbList')).toBe(true);
   });
@@ -175,8 +178,9 @@ describe('Settings → SEO & feeds', () => {
     const o = th({ seoHomeTitle: ' Home T ', seoHomeDesc: 'Home D', seoSep: '-', seoShareImg: '/share.jpg', seoX: '@kd_news', seoFbApp: '123456', seoHide: true });
     const home = applySeo(headFor({ page: 'home' }), { page: 'home' }, o, '', 'https://ex.com');
     expect(home).toMatchObject({ title: 'Home T', description: 'Home D', image: 'https://ex.com/share.jpg', twitterSite: '@kd_news', fbAppId: '123456', robots: 'noindex, nofollow' });
+    setBrand({ name: 'टेस्ट समाचार', nameEn: '' });
     const cat = applySeo(headFor(parseRoute('/sports')), parseRoute('/sports'), o);
-    expect(cat.title.endsWith(' - खबरी दोस्त')).toBe(true);
+    expect(cat.title.endsWith(' - टेस्ट समाचार')).toBe(true);
     const html = renderHead(home);
     expect(html).toContain('<meta name="twitter:site" content="@kd_news" />');
     expect(html).toContain('<meta property="fb:app_id" content="123456" />');
