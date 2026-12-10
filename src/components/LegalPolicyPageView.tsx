@@ -182,7 +182,7 @@ export const LegalPolicyPageView: React.FC<Props> = ({ initialPolicyType = 'priv
           {type === 'about' && (
             // Same introduction the footer shows: the owner's text, or the default one with this site's name.
             <Body
-              text={(hf?.footerAboutText || '').trim() || withSiteName(DEFAULT_HEADER_FOOTER_SETTINGS.footerAboutText || '', brandFrom(hf).name)}
+              text={withSiteName((hf?.footerAboutText || '').trim() || DEFAULT_HEADER_FOOTER_SETTINGS.footerAboutText || '', brandFrom(hf).name)}
               empty="संस्थान का परिचय अभी प्रकाशित नहीं किया गया है।"
             />
           )}

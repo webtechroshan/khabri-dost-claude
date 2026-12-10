@@ -72,9 +72,11 @@ export const SiteFooter: React.FC<Props> = ({ settings, categories }) => {
   const name = brandFrom(hf).name;
   // Settings → "About text in the footer"; until the owner writes one, the default introduction (with this site's name).
   // (first two sentences, so it stays a short 3–4 line introduction).
-  const about =
-    (hf?.footerAboutText || '').trim() ||
-    withSiteName(DEFAULT_HEADER_FOOTER_SETTINGS.footerAboutText || '', name).split('।').slice(0, 2).join('।').trim() + '।';
+  // Saved texts may still hold the default's `{site}` blank, so the name is filled in either way.
+  const about = withSiteName(
+    (hf?.footerAboutText || '').trim() || (DEFAULT_HEADER_FOOTER_SETTINGS.footerAboutText || '').split('।').slice(0, 2).join('।').trim() + '।',
+    name,
+  );
   const wide = useWide();
   const th = themeOf(settings);
   const pages: Array<[string, string]> = [
