@@ -3,9 +3,9 @@
 Written by `npx tsx scripts/settings-inventory.mts` from `src/utils/settingsInventory.ts` and `THEME_FIELDS`.
 Do not edit by hand. `tests/unit/settings-inventory.test.ts` checks the same list on every `npm run check`.
 
-- Controls found in the code: **339**
+- Controls found in the code: **340**
 - In the 7 December 2026 flow chart (`docs/settings-flow-reference.html`): **271** (the chart said 271; see the feature-parity notes below)
-- Found in the code but missing from the chart: **68** (marked “new in inventory”)
+- Found in the code but missing from the chart: **69** (marked “new in inventory”)
 - Controls with no reader-side or server consumer found: **0**
 
 All of them are stored in the one Firestore document `settings/portal_config`.
@@ -16,7 +16,7 @@ All of them are stored in the one Firestore document `settings/portal_config`.
 
 | Page | Controls | In chart |
 |---|---:|---:|
-| Settings › General | 11 | 10 |
+| Settings › General | 12 | 10 |
 | Settings › Contact & legal | 7 | 6 |
 | Settings › Social links | 9 | 7 |
 | Settings › Policy pages | 10 | 10 |
@@ -37,12 +37,13 @@ All of them are stored in the one Firestore document `settings/portal_config`.
 | Advertisements › Ads extras | 3 | 3 |
 | SEO › SEO & feeds settings | 10 | 10 |
 | Google › Services | 6 | 6 |
-| **Total** | **339** | **271** |
+| **Total** | **340** | **271** |
 
 ## Feature parity with the flow chart
 
 The flow chart was drawn from the screens by hand. The code has every control the chart lists, plus these, which the chart missed:
 
+- Settings › General › Branding: Site name (English) (`headerFooter.siteTitleEnglish`)
 - Settings › General › Branding: Show the e-paper link (`headerFooter.headerShowEPaper`)
 - Settings › Contact & legal › Contact: Show the registration number (`headerFooter.showRniNumber`)
 - Settings › Social links › Links: WhatsApp group (`headerFooter.socialLinks.whatsappGroup`)
@@ -120,23 +121,24 @@ Nothing in the chart is missing from the code.
 
 | # | Group | Setting | Control | Stored at | Save | Used by |
 |---|---|---|---|---|---|---|
-| 1 | Branding | Site name (Hindi) | text | `headerFooter.siteTitleHindi` | settings | `src/App.tsx`, `src/components/site/ArticleView.tsx`, `src/components/site/SiteFooter.tsx` +1 |
-| 2 | Branding | Footer name | text | `headerFooter.footerBottomName` | settings | `src/components/site/SiteFooter.tsx` |
-| 3 | Branding | Logo | image | `headerFooter.logoUrl` | settings | `src/App.tsx`, `src/components/site/Notices.tsx`, `src/components/site/SiteHeader.tsx` +5 |
-| 4 | Branding | Favicon (browser tab icon) | image | `headerFooter.faviconUrl` | settings | `src/App.tsx`, `src/components/site/ArticleView.tsx`, `src/utils/settingsTransfer.ts` |
-| 5 | Branding | Phone logo (optional) | image | `headerFooter.mobileLogoUrl` | settings | `src/components/site/SiteHeader.tsx`, `src/utils/settingsTransfer.ts` |
-| 6 | Branding | Footer logo (optional) | image | `headerFooter.footerLogoUrl` | settings | `src/components/site/SiteFooter.tsx`, `src/utils/settingsTransfer.ts` |
-| 7 | Branding | Logo height on desktop (32–56 px) | number | `headerFooter.headerLogoHeight` | settings | `src/components/site/SiteHeader.tsx` |
-| 8 | Branding | Tagline (optional) | text | `headerFooter.siteTagline` | settings | `src/components/site/SiteHeader.tsx` |
-| 9 | Branding | Brand colour (+ preview) | colour | `headerFooter.primaryBrandColor` | settings | `src/App.tsx`, `src/utils/settingsTransfer.ts` |
-| 10 | Branding | About text in the footer | textarea | `headerFooter.footerAboutText` | settings | `src/components/LegalPolicyPageView.tsx`, `src/components/site/SiteFooter.tsx` |
-| 11 | Branding | Show the e-paper link *(new in inventory)* | switch | `headerFooter.headerShowEPaper` | settings | `src/components/site/SiteHeader.tsx` |
+| 1 | Branding | Site name (Hindi) | text | `headerFooter.siteTitleHindi` | settings | `src/utils/head.ts`, `src/utils/setup.ts` |
+| 2 | Branding | Site name (English) *(new in inventory)* | text | `headerFooter.siteTitleEnglish` | settings | `src/utils/head.ts`, `src/utils/setup.ts` |
+| 3 | Branding | Footer name | text | `headerFooter.footerBottomName` | settings | `src/components/site/SiteFooter.tsx` |
+| 4 | Branding | Logo | image | `headerFooter.logoUrl` | settings | `src/App.tsx`, `src/components/site/Notices.tsx`, `src/components/site/SiteHeader.tsx` +6 |
+| 5 | Branding | Favicon (browser tab icon) | image | `headerFooter.faviconUrl` | settings | `src/App.tsx`, `src/components/site/ArticleView.tsx`, `src/utils/settingsTransfer.ts` +1 |
+| 6 | Branding | Phone logo (optional) | image | `headerFooter.mobileLogoUrl` | settings | `src/components/site/SiteHeader.tsx`, `src/utils/settingsTransfer.ts` |
+| 7 | Branding | Footer logo (optional) | image | `headerFooter.footerLogoUrl` | settings | `src/components/site/SiteFooter.tsx`, `src/utils/settingsTransfer.ts` |
+| 8 | Branding | Logo height on desktop (32–56 px) | number | `headerFooter.headerLogoHeight` | settings | `src/components/site/SiteHeader.tsx` |
+| 9 | Branding | Tagline (optional) | text | `headerFooter.siteTagline` | settings | `src/components/site/SiteHeader.tsx` |
+| 10 | Branding | Brand colour (+ preview) | colour | `headerFooter.primaryBrandColor` | settings | `src/App.tsx`, `src/utils/settingsTransfer.ts`, `src/utils/setup.ts` |
+| 11 | Branding | About text in the footer | textarea | `headerFooter.footerAboutText` | settings | `src/components/LegalPolicyPageView.tsx`, `src/components/site/SiteFooter.tsx` |
+| 12 | Branding | Show the e-paper link *(new in inventory)* | switch | `headerFooter.headerShowEPaper` | settings | `src/components/site/SiteHeader.tsx` |
 
 ### Settings › Contact & legal
 
 | # | Group | Setting | Control | Stored at | Save | Used by |
 |---|---|---|---|---|---|---|
-| 1 | Contact | Public email | text | `headerFooter.contactEmail` | settings | `src/components/LegalPolicyPageView.tsx`, `src/components/site/SiteFooter.tsx`, `src/components/SubmitNewsPageView.tsx` |
+| 1 | Contact | Public email | text | `headerFooter.contactEmail` | settings | `src/components/LegalPolicyPageView.tsx`, `src/components/site/SiteFooter.tsx`, `src/components/SubmitNewsPageView.tsx` +1 |
 | 2 | Contact | Phone | text | `headerFooter.contactPhone` | settings | `src/components/LegalPolicyPageView.tsx`, `src/components/site/SiteFooter.tsx` |
 | 3 | Contact | Postal address | textarea | `headerFooter.contactAddress` | settings | `src/components/LegalPolicyPageView.tsx`, `src/components/site/SiteFooter.tsx` |
 | 4 | Contact | Registration number (RNI or other) | text | `headerFooter.rniNumber` | settings | `src/components/LegalPolicyPageView.tsx`, `src/components/site/SiteFooter.tsx` |
@@ -169,7 +171,7 @@ Nothing in the chart is missing from the code.
 | 5 | Policy (choose one, then write its text) | Terms of use | textarea | `headerFooter.legalPolicies.termsOfService` | settings | `src/utils/policies.ts` |
 | 6 | Policy (choose one, then write its text) | Cookie policy | textarea | `headerFooter.legalPolicies.cookiePolicy` | settings | `src/App.tsx`, `src/utils/policies.ts` |
 | 7 | Policy (choose one, then write its text) | Grievance redressal | textarea | `headerFooter.legalPolicies.grievanceRedressal` | settings | `src/utils/policies.ts` |
-| 8 | Policy (choose one, then write its text) | Disclaimer | textarea | `headerFooter.legalPolicies.disclaimer` | settings | `src/components/LegalPolicyPageView.tsx`, `src/utils/head.ts`, `src/utils/policies.ts` +1 |
+| 8 | Policy (choose one, then write its text) | Disclaimer | textarea | `headerFooter.legalPolicies.disclaimer` | settings | `src/components/LegalPolicyPageView.tsx`, `src/utils/head.ts`, `src/utils/policies.ts` +2 |
 | 9 | Policy (choose one, then write its text) | DMCA / copyright | textarea | `headerFooter.legalPolicies.dmcaNotice` | settings | `src/utils/policies.ts` |
 | 10 | Policy (choose one, then write its text) | Ownership and funding | textarea | `headerFooter.legalPolicies.ownershipFunding` | settings | `src/utils/policies.ts` |
 
@@ -196,7 +198,7 @@ Nothing in the chart is missing from the code.
 | 1 | Extra links | Extra links in the top menu (name and link; up to 8) *(new in inventory)* | list | `headerFooter.menuLinks` | settings | `src/components/site/SiteFooter.tsx`, `src/components/site/SiteHeader.tsx`, `src/utils/menuLinks.ts` |
 | 2 | Extra links | Extra links in the footer (name and link; up to 8) *(new in inventory)* | list | `headerFooter.footerLinks` | settings | `src/components/site/SiteFooter.tsx` |
 | 3 | Categories in the navigation (one row per category) | Order ↑ ↓ | order | `headerFooter.navCategoryOrder` | settings | `src/App.tsx` |
-| 4 | Categories in the navigation (one row per category) | Label readers see | text | `headerFooter.customCategoryLabels.*` | settings | `src/App.tsx` |
+| 4 | Categories in the navigation (one row per category) | Label readers see | text | `headerFooter.customCategoryLabels.*` | settings | `src/App.tsx`, `src/utils/subcategories.ts` |
 | 5 | Categories in the navigation (one row per category) | Description (up to 300 characters) | textarea | `headerFooter.categoryDescriptions.*` | settings | `src/App.tsx`, `src/components/site/HomeView.tsx`, `src/hooks/useDocumentHead.ts` +1 |
 | 6 | Categories in the navigation (one row per category) | Shown on / off | switch | `headerFooter.disabledCategories` | settings | `src/App.tsx` |
 | 7 | Trending tags | Trending tags (comma separated, up to 12) | text | `trendingTopics` | settings | `src/components/site/SiteHeader.tsx`, `src/utils/settingsTransfer.ts` |

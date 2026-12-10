@@ -52,7 +52,7 @@ const META = (group: string, rows: Array<[string, string, boolean?]>) => m('Appe
 const OTHERS: InventoryItem[] = [
   ...m('Settings', 'General', 'Branding', SET, 'settings', [
     ['Site name (Hindi)', 'headerFooter.siteTitleHindi', 'text'],
-    ['Site name (English)', 'headerFooter.siteTitleEnglish', 'text'],
+    ['Site name (English)', 'headerFooter.siteTitleEnglish', 'text', true],
     ['Footer name', 'headerFooter.footerBottomName', 'text'],
     ['Logo', 'headerFooter.logoUrl', 'image'],
     ['Favicon (browser tab icon)', 'headerFooter.faviconUrl', 'image'],
