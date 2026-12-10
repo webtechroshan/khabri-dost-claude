@@ -2,18 +2,19 @@ import React, { useMemo, useState } from 'react';
 import { useNewsroom, Field, useSettingsSave, ConflictNote, reloadable } from './context';
 import { MAX_PAGE_SEO, PAGE_DESC_MAX, PAGE_TITLE_MAX, pageSeoProblem, type PageSeoRule } from '../../utils/pageSeo';
 import { normalizePath } from '../../utils/redirects';
-import { CATEGORY_IDS, POLICY_PATHS } from '../../utils/routes';
-import { SUBCATEGORIES } from '../../utils/subcategories';
+import { POLICY_PATHS } from '../../utils/routes';
+import { storyCategories, subcategoriesOf } from '../../utils/subcategories';
 import { categoryLabel } from '../site/format';
 
 const empty = { path: '', title: '', description: '', noIndex: false };
 
 /** Every public page a rule can target, with a readable name for the picker. */
-const PAGES: Array<{ path: string; name: string }> = [
+// A function: categories come from settings, which load after this module.
+const pages = (): Array<{ path: string; name: string }> => [
   { path: '/', name: 'Homepage' },
-  ...CATEGORY_IDS.filter((c) => c !== 'trending').flatMap((c) => [
+  ...storyCategories().flatMap((c) => [
     { path: `/${c}`, name: `Category: ${categoryLabel(c)}` },
-    ...(SUBCATEGORIES[c] || []).map((s) => ({ path: `/${c}/${s.id}`, name: `${categoryLabel(c)} › ${s.label}` })),
+    ...subcategoriesOf(c).map((s) => ({ path: `/${c}/${s.id}`, name: `${categoryLabel(c)} › ${s.label}` })),
   ]),
   ...['/live', '/epaper', '/archive', '/videos', '/shorts', '/about', '/team', '/contact', '/submit-news', '/search'].map((p) => ({ path: p, name: `Page: ${p}` })),
   ...Object.values(POLICY_PATHS).map((p) => ({ path: p, name: `Policy: ${p}` })),
@@ -26,7 +27,8 @@ const PageSeoForm: React.FC<{ reload: () => void }> = ({ reload }) => {
   const [draft, setDraft] = useState(empty);
   const [busy, setBusy] = useState(false);
   const { save, conflict } = useSettingsSave(false, reload);
-  const nameOf = useMemo(() => new Map(PAGES.map((p) => [normalizePath(p.path), p.name])), []);
+  const PAGES = useMemo(pages, [settings.headerFooter]);
+  const nameOf = useMemo(() => new Map(PAGES.map((p) => [normalizePath(p.path), p.name])), [PAGES]);
 
   if (!me.isAdmin) return null;
 

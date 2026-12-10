@@ -279,7 +279,7 @@ export const SiteHeader: React.FC<Props> = ({
                 <Home size={16} aria-hidden="true" /> होम
               </a>
             </li>
-            {categories.map((c) => (c.id === 'state' && subcategoriesOf(c.id).length > 0 ? <StatesMenu key={c.id} category={c} active={activeCategory === c.id} /> : navLink(c)))}
+            {categories.map((c) => (subcategoriesOf(c.id).length > 0 ? <StatesMenu key={c.id} category={c} active={activeCategory === c.id} /> : navLink(c)))}
             {extraLinks.map((l) => (
               <li key={l.url + l.label}>
                 <a href={l.url} {...(l.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>

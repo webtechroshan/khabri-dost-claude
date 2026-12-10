@@ -1,10 +1,10 @@
-import { SUBCATEGORIES } from '../src/utils/subcategories';
+import { setTaxonomy, taxonomyFrom, taxonomy, storyCategories } from '../src/utils/subcategories';
 /**
  * Search and sharing: per-URL <head> tags, HTTP status codes, sitemaps, RSS and robots.txt.
  * Only published articles (read through Firestore rules) are ever listed.
  */
 import type { Express, Request, Response } from 'express';
-import { parseRoute, legacyRedirect, buildPath, POLICY_PATHS, CATEGORY_IDS, type Route } from '../src/utils/routes';
+import { parseRoute, legacyRedirect, buildPath, POLICY_PATHS, type Route } from '../src/utils/routes';
 import { articlePath } from '../src/utils/articleSeo';
 import { applyPageSeo, hiddenPaths } from '../src/utils/pageSeo';
 import { matchRedirect, normalizePath } from '../src/utils/redirects';
@@ -124,7 +124,10 @@ export function enrichStructured(structured: HeadData['structured'], settings: R
 /** Decide status code, redirect and head tags for a page request. */
 export async function resolvePage(pathname: string, search: string): Promise<PageResult> {
   // SEO → Redirects (managed by admins) come first, so a moved or deleted story answers 301/302/410.
-  const rule = matchRedirect((await getPublicSettings())?.redirects, pathname);
+  const stored = await getPublicSettings();
+  // Admin-made categories (settings) decide which /<category> pages exist.
+  setTaxonomy(taxonomyFrom(stored?.headerFooter));
+  const rule = matchRedirect(stored?.redirects, pathname);
   if (rule?.type === 410) return { status: 410, head: headFor({ page: 'not-found' }) };
   if (rule) return { status: rule.type, redirect: rule.to.trim(), head: headFor({ page: 'home' }) };
   const page = await resolveBasePage(pathname, search);
@@ -224,9 +227,9 @@ export function buildSitemap(articles: PublicArticle[], categories = true, team 
   const now = new Date().toISOString();
   const urls: Array<{ loc: string; lastmod: string }> = [
     { loc: `${siteUrl()}/`, lastmod: articles[0]?.updatedAt ? day(articles[0].updatedAt) : now },
-    ...(categories ? CATEGORY_IDS : []).filter((c) => c !== 'trending').map((c) => ({ loc: `${siteUrl()}/${c}`, lastmod: now })),
+    ...(categories ? storyCategories() : []).map((c) => ({ loc: `${siteUrl()}/${c}`, lastmod: now })),
     // Only sub-category pages that have articles (empty ones would look thin to search engines).
-    ...Object.entries(SUBCATEGORIES).flatMap(([c, subs]) =>
+    ...storyCategories().map((c) => [c, taxonomy().subs[c] || []] as const).flatMap(([c, subs]) =>
       subs.filter((s) => categories && articles.some((a) => a.category === c && a.subcategory === s.id)).map((s) => ({ loc: `${siteUrl()}/${c}/${s.id}`, lastmod: now }))
     ),
     ...['/live', '/epaper', '/archive', '/shorts', '/about', ...(team ? ['/team'] : []), '/contact', '/submit-news', ...Object.values(POLICY_PATHS)].map((p) => ({
@@ -314,6 +317,7 @@ export function registerSeoRoutes(app: Express) {
   app.get('/sitemap.xml', async (_req: Request, res: Response) => {
     const settings = await getPublicSettings();
     const th = themeOf(settings as any);
+    setTaxonomy(taxonomyFrom(settings?.headerFooter));
     xml(res, buildSitemap(await listPublishedArticles(), th.sitemapCats !== false, th.writerPages !== false, hiddenPaths((settings as any)?.pageSeo)), 1800);
   });
   app.get('/news-sitemap.xml', async (_req: Request, res: Response) =>

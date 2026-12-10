@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { themeOf } from '../utils/themeOptions';
-import { CATEGORY_IDS } from '../utils/routes';
+import { storyCategories } from '../utils/subcategories';
 import { categoryLabel } from './site/format';
 import { PortalSettings, NewsCategory } from '../types/news';
 import { submitCitizenNews } from '../services/newsService';
@@ -227,7 +227,7 @@ export const SubmitNewsPageView: React.FC<SubmitNewsPageViewProps> = ({
         <div className="kd-field">
           <label htmlFor="sn-cat">श्रेणी</label>
           <select id="sn-cat" className="kd-select" value={category} onChange={(e) => setCategory(e.target.value)}>
-            {CATEGORY_IDS.filter((c) => c !== 'trending').map((c) => (
+            {storyCategories().map((c) => (
               <option key={c} value={c}>
                 {categoryLabel(c)}
               </option>

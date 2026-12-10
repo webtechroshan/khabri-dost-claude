@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useNewsroom, PageHead, StatusPill, fmtDate, STATUS_LABELS } from './context';
 import { categoryLabel } from '../site/format';
-import { CATEGORY_IDS } from '../../utils/routes';
+import { storyCategories } from '../../utils/subcategories';
 import type { ScreenId } from './NewsroomApp';
 import type { NewsArticle, NewsCategory } from '../../types/news';
 import { ScheduleAgenda } from './Workflow';
@@ -250,7 +250,7 @@ export const NewsList: React.FC<{ initialTab?: string; go: (s: ScreenId, arg?: s
           </label>
           <select id="nl-newcat" className="kd-select" value={newCat} disabled={busy} onChange={(e) => setNewCat(e.target.value)}>
             <option value="">Change category to…</option>
-            {CATEGORY_IDS.filter((c) => c !== 'trending').map((c) => (
+            {storyCategories().map((c) => (
               <option key={c} value={c}>
                 {categoryLabel(c)}
               </option>

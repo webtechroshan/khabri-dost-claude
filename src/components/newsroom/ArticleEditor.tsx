@@ -1,4 +1,4 @@
-import { subcategoriesOf } from '../../utils/subcategories';
+import { subcategoriesOf, storyCategories } from '../../utils/subcategories';
 import { discoverChecks } from '../../utils/discover';
 import { profileGaps } from './ProfileScreen';
 import { fetchAuthorProfile } from '../../services/newsService';
@@ -8,7 +8,6 @@ import { uploadImage } from '../../utils/imageUpload';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNewsroom, PageHead, Field, StatusPill, fmtDate, STATUS_LABELS } from './context';
 import { categoryLabel } from '../site/format';
-import { CATEGORY_IDS } from '../../utils/routes';
 import { htmlToText } from '../../utils/sanitizeHtml';
 import { focusChecks, slugify, SLUG_MAX } from '../../utils/articleSeo';
 import { ImageField } from './ImageField';
@@ -318,7 +317,7 @@ export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg
     const k = catQuery.trim().toLowerCase();
     if (!k) return [];
     const out: Array<{ cat: NewsCategory; sub?: string; label: string }> = [];
-    for (const c of CATEGORY_IDS.filter((x) => x !== 'trending')) {
+    for (const c of storyCategories()) {
       const name = categoryLabel(c);
       if (`${name} ${c}`.toLowerCase().includes(k)) out.push({ cat: c, label: `${name} (${c})` });
       for (const s of subcategoriesOf(c)) if (`${s.label} ${s.id}`.toLowerCase().includes(k)) out.push({ cat: c, sub: s.id, label: `${name} › ${s.label}` });
@@ -695,7 +694,7 @@ export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg
             )}
             <Field label="Category" id="ed-cat">
               <select id="ed-cat" className="kd-select" value={d.category} onChange={(e) => (set('category', e.target.value as NewsCategory), set('subcategory', ''))}>
-                {CATEGORY_IDS.filter((c) => c !== 'trending').map((c) => (
+                {storyCategories().map((c) => (
                   <option key={c} value={c}>
                     {categoryLabel(c)} ({c})
                   </option>

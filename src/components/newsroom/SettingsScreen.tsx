@@ -4,7 +4,8 @@ import { useNewsroom, PageHead, Field, Denied, useSettingsSave, ConflictNote, re
 import { ImageField } from './ImageField';
 import { ThemeFields, HomeBlocksEditor } from './ThemeFields';
 import type { ThemeTab } from '../../utils/themeOptions';
-import { CATEGORY_IDS } from '../../utils/routes';
+import { storyCategories } from '../../utils/subcategories';
+import { categoryLabel } from '../site/format';
 import { CATEGORY_LABELS } from '../../utils/head';
 import { readableCategoryColor } from '../../utils/categoryStyle';
 import { MAX_MENU_LINKS, menuUrlOk } from '../../utils/menuLinks';
@@ -145,7 +146,7 @@ const SettingsForm: React.FC<{ initialSection?: string; reload: () => void }> = 
     setHf((h) => ({ ...h, ...patch }));
     touch();
   };
-  const known = CATEGORY_IDS.filter((c) => c !== 'trending') as string[];
+  const known = storyCategories();
   const order: string[] = [...((hf.navCategoryOrder as string[]) || known).filter((c) => known.includes(c)), ...known.filter((c) => !((hf.navCategoryOrder as string[]) || known).includes(c))];
   const disabled = new Set((hf.disabledCategories as string[]) || []);
   const labels = (hf.customCategoryLabels || {}) as Record<string, string>;
@@ -620,7 +621,7 @@ export const SettingsScreen = reloadable(SettingsForm);
 
 /** Menus & categories: colour and header image, one category at a time (keeps the order table readable). */
 const CategoryLook: React.FC<{ hf: HeaderFooterSettings; set: (patch: Partial<HeaderFooterSettings>) => void }> = ({ hf, set }) => {
-  const [cat, setCat] = useState<string>(CATEGORY_IDS[0]);
+  const [cat, setCat] = useState<string>(storyCategories()[0] || '');
   const colors = hf.categoryColors || {};
   const images = hf.categoryImages || {};
   const color = colors[cat] || '';
@@ -630,9 +631,9 @@ const CategoryLook: React.FC<{ hf: HeaderFooterSettings; set: (patch: Partial<He
       <h2 className="kd-span">Category colour and header image</h2>
       <Field label="Category" id="s-catlook" span>
         <select id="s-catlook" className="kd-select" value={cat} onChange={(e) => setCat(e.target.value)}>
-          {CATEGORY_IDS.map((id) => (
+          {storyCategories().map((id) => (
             <option key={id} value={id}>
-              {(hf.customCategoryLabels as Record<string, string> | undefined)?.[id] || CATEGORY_LABELS[id]}
+              {categoryLabel(id, hf.customCategoryLabels as Record<string, string> | undefined)}
               {colors[id] || images[id] ? ' •' : ''}
             </option>
           ))}
