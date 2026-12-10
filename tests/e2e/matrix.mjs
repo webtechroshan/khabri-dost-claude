@@ -72,6 +72,7 @@ for (const path of PAGES) {
         subOn: document.querySelector('.kd-subnav a[aria-current="page"]')?.textContent || '',
         cards: document.querySelectorAll('.kd-main-col li').length,
         bg: getComputedStyle(document.body).backgroundColor,
+        blanks: (document.body.innerText.match(/\{(site|email)\}/g) || []).length,
       };
     });
     const tag = `${path} @${width}`;
@@ -96,6 +97,7 @@ for (const path of PAGES) {
     if (path === '/state/up') expect(m.subOn === 'उत्तर प्रदेश', `state/up: selected sub-category chip "${m.subOn}"`);
     expect(!path.includes('page=2') || (m.pager && m.cards > 0), `page 2: pager ${m.pager}, ${m.cards} stories`);
     expect(m.bg === 'rgb(255, 255, 255)', `body background ${m.bg} (light theme expected)`);
+    expect(m.blanks === 0, `${m.blanks} unfilled {site}/{email} blanks in the page text`);
     expect(errors.length === 0, `page errors: ${errors.join(' | ').slice(0, 200)}`);
     await page.close();
   }
