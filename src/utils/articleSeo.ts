@@ -1,3 +1,4 @@
+import { isCategory, isSubcategory } from './subcategories';
 /** Per-story search settings: readable URL, focus keyword checks. Shared by the editor, the site and the server. */
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -16,8 +17,25 @@ export const slugify = (s: string): string =>
 
 export const validSlug = (s?: string): s is string => !!s && s.length <= SLUG_MAX && SLUG_RE.test(s);
 
-/** /article/<id> or /article/<id>/<readable-words>. The id finds the story; the words are for readers and search. */
-export const articlePath = (id: string, slug?: string): string => `/article/${encodeURIComponent(id)}${validSlug(slug) ? `/${slug}` : ''}`;
+export interface ArticleAddress {
+  id: string;
+  urlSlug?: string;
+  category?: string;
+  subcategory?: string;
+}
+
+/**
+ * A story's address: /<category>[/<section>]/<readable-words>, like a WordPress site. Without readable words
+ * (Hindi-only titles) the id stands in for them. A story outside the site's categories keeps /article/<id>.
+ */
+export function articlePath(a: ArticleAddress): string {
+  const cat = a.category && isCategory(a.category) ? a.category : '';
+  if (!cat) return `/article/${encodeURIComponent(a.id)}${validSlug(a.urlSlug) ? `/${a.urlSlug}` : ''}`;
+  const sub = a.subcategory && isSubcategory(cat, a.subcategory) ? a.subcategory : '';
+  // Words equal to a section id would open the section page instead, so the id is used then.
+  const key = validSlug(a.urlSlug) && !isSubcategory(cat, a.urlSlug) ? a.urlSlug : a.id;
+  return `/${cat}${sub ? `/${sub}` : ''}/${encodeURIComponent(key)}`;
+}
 
 export interface FocusCheck {
   label: string;

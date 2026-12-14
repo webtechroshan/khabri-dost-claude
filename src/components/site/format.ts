@@ -3,7 +3,7 @@ import { CATEGORY_LABELS } from '../../utils/head';
 import { taxonomy } from '../../utils/subcategories';
 import { articlePath } from '../../utils/articleSeo';
 
-export const articleHref = (a: Pick<NewsArticle, 'id'> & { urlSlug?: string }) => articlePath(a.id, a.urlSlug);
+export const articleHref = (a: Pick<NewsArticle, 'id'> & { urlSlug?: string; category?: string; subcategory?: string }) => articlePath(a);
 export const categoryHref = (id: string) => (id === 'all' ? '/' : `/${id}`);
 export const authorHref = (name: string) => `/author/${encodeURIComponent(name)}`;
 export const tagHref = (tag: string) => `/tag/${encodeURIComponent(tag.replace(/^#/, ''))}`;

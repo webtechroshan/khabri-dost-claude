@@ -29,11 +29,13 @@ describe('stored categories', () => {
 
   it('gives 404 for unknown, removed and invalid slugs', () => {
     expect(parseRoute('/nope', '', tax).page).toBe('not-found');
-    expect(parseRoute('/up-cities/kanpur', '', tax).page).toBe('not-found');
+    expect(parseRoute('/up-cities/kanpur/x', '', tax).page).toBe('not-found');
+    expect(parseRoute('/up-cities/kanpur', '', tax)).toMatchObject({ page: 'article', value: 'kanpur' });
     expect(parseRoute('/lifestyle', '', tax).page).toBe('not-found');
     expect(parseRoute('/bad%20id', '', tax).page).toBe('not-found');
-    // A stored list replaces the built-in one: /state/up is gone, /state/bihar stays.
-    expect(parseRoute('/state/up', '', tax).page).toBe('not-found');
+    // A stored list replaces the built-in one: /state/up is no longer a section, so it is read as a
+    // story's words (the server answers 404 when no story has them); /state/bihar stays a section.
+    expect(parseRoute('/state/up', '', tax)).toMatchObject({ page: 'article', value: 'up' });
     expect(parseRoute('/state/bihar', '', tax).page).toBe('category');
   });
 

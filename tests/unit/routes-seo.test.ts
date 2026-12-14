@@ -80,7 +80,7 @@ describe('head tags', () => {
   it('article head has escaped title, canonical, OG and NewsArticle JSON-LD', () => {
     const h = headFor(parseRoute('/article/art_1'), sample);
     const html = renderHead(h);
-    expect(html).toContain('<link rel="canonical" href="https://khabridost.com/article/art_1" />');
+    expect(html).toContain('<link rel="canonical" href="https://khabridost.com/business/art_1" />');
     expect(html).toContain('&lt;किसानों&gt;');
     expect(html).not.toContain('<किसानों>');
     expect(html).toContain('<meta property="og:type" content="article" />');
@@ -127,8 +127,8 @@ describe('feeds', () => {
   it('news sitemap only lists the last 48 hours', () => {
     const old = { ...sample, id: 'old', createdAt: new Date(Date.now() - 72 * 3600_000).toISOString() };
     const xml = buildNewsSitemap([sample, old]);
-    expect(xml).toContain('/article/art_1');
-    expect(xml).not.toContain('/article/old');
+    expect(xml).toContain('/business/art_1');
+    expect(xml).not.toContain('/business/old');
   });
 });
 
@@ -156,9 +156,11 @@ describe('sub-category routes', () => {
   it('parses and builds /state/up, and rejects unknown subs', () => {
     expect(parseR('/state/up', '?page=2')).toMatchObject({ page: 'category', value: 'state', sub: 'up', pageNumber: 2 });
     expect(buildP({ page: 'category', value: 'state', sub: 'up', pageNumber: 2 })).toBe('/state/up?page=2');
-    expect(parseR('/state/goa', '').page).toBe('not-found');
+    // Not a section: read as a story's words under /state (404 from the server when there is none).
+    expect(parseR('/state/goa', '')).toMatchObject({ page: 'article', value: 'goa', category: 'state' });
+    expect(parseR('/state/goa/x', '').page).toBe('not-found');
     expect(parseR('/state/west-bengal', '')).toMatchObject({ page: 'category', sub: 'west-bengal' });
-    expect(parseR('/sports/up', '').page).toBe('not-found');
+    expect(parseR('/sports/up/x', '').page).toBe('not-found');
   });
 });
 

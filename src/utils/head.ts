@@ -22,6 +22,7 @@ export interface HeadArticle {
   updatedAt: string;
   videoUrl?: string;
   urlSlug?: string;
+  subcategory?: string;
   ogImage?: string;
   noIndex?: boolean;
 }
@@ -216,7 +217,7 @@ export function headFor(route: Route, article?: HeadArticle | null, siteBase = D
       const description = clip(article.seoDescription || article.summary || article.title, 160);
       const okImg = (u?: string) => !!u && (/^https:\/\/\S+$/i.test(u) || /^\/(?!\/)\S*$/.test(u));
       const image = okImg(article.ogImage) ? absolute(article.ogImage!) : article.imageUrl && !article.imageUrl.startsWith('data:') ? absolute(article.imageUrl) : undefined;
-      const own = articlePath(article.id, article.urlSlug);
+      const own = articlePath(article);
       const authorPath = article.authorName ? buildPath({ page: 'author', value: article.authorName }) : undefined;
       return {
         ...base,

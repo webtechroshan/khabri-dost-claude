@@ -34,17 +34,25 @@ describe('story search settings', () => {
   it('makes readable URLs and keeps old links working', () => {
     expect(slugify('Gold Rate Today: ₹72,000!')).toBe('gold-rate-today-72-000');
     expect(slugify('सोने का भाव')).toBe('');
-    expect(articlePath('abc', 'gold-rate')).toBe('/article/abc/gold-rate');
-    expect(articlePath('abc', 'Bad Slug')).toBe('/article/abc');
-    const r = parseRoute('/article/abc/gold-rate');
-    expect(r).toMatchObject({ page: 'article', value: 'abc', sub: 'gold-rate' });
-    expect(buildPath(r)).toBe('/article/abc/gold-rate');
+    expect(articlePath({ id: 'abc', urlSlug: 'gold-rate', category: 'business' })).toBe('/business/gold-rate');
+    expect(articlePath({ id: 'abc', urlSlug: 'Bad Slug', category: 'business' })).toBe('/business/abc');
+    expect(articlePath({ id: 'abc', urlSlug: 'bus-fire', category: 'state', subcategory: 'up' })).toBe('/state/up/bus-fire');
+    // Words equal to a section id would open the section page: the id is used.
+    expect(articlePath({ id: 'abc', urlSlug: 'up', category: 'state' })).toBe('/state/abc');
+    expect(articlePath({ id: 'abc', urlSlug: 'gold-rate', category: 'no-such-cat' })).toBe('/article/abc/gold-rate');
+    const r = parseRoute('/business/gold-rate');
+    expect(r).toMatchObject({ page: 'article', value: 'gold-rate', category: 'business' });
+    expect(buildPath(r)).toBe('/business/gold-rate');
+    expect(parseRoute('/state/up/bus-fire')).toMatchObject({ page: 'article', value: 'bus-fire', category: 'state', sub: 'up' });
+    expect(parseRoute('/state/up')).toMatchObject({ page: 'category', value: 'state', sub: 'up' });
+    expect(parseRoute('/state/nowhere/bus-fire').page).toBe('not-found');
+    expect(parseRoute('/article/abc/gold-rate')).toMatchObject({ page: 'article', value: 'abc' });
     expect(parseRoute('/article/abc').value).toBe('abc');
   });
   it('uses the readable URL as canonical, the share image, and noindex', () => {
     const a = { id: 'abc', title: 'T', summary: '', category: 'national', imageUrl: '/lead.jpg', imageAltText: '', authorName: '', tags: [], seoTitle: '', seoDescription: '', createdAt: '', updatedAt: '' };
     const h = headFor({ page: 'article', value: 'abc' }, { ...a, urlSlug: 'gold-rate', ogImage: 'https://cdn.example.com/og.jpg', noIndex: true }, 'https://site.in');
-    expect(h.canonical).toBe('https://site.in/article/abc/gold-rate');
+    expect(h.canonical).toBe('https://site.in/national/gold-rate');
     expect(h.image).toBe('https://cdn.example.com/og.jpg');
     expect(h.robots).toMatch(/noindex/);
     expect(headFor({ page: 'article', value: 'abc' }, a, 'https://site.in').robots).not.toMatch(/noindex/);
