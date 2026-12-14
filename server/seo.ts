@@ -5,12 +5,12 @@ import { setTaxonomy, taxonomyFrom, taxonomy, storyCategories } from '../src/uti
  */
 import type { Express, Request, Response } from 'express';
 import { parseRoute, legacyRedirect, buildPath, POLICY_PATHS, type Route } from '../src/utils/routes';
-import { articlePath } from '../src/utils/articleSeo';
+import { articlePath, validSlug } from '../src/utils/articleSeo';
 import { applyPageSeo, hiddenPaths } from '../src/utils/pageSeo';
 import { matchRedirect, normalizePath } from '../src/utils/redirects';
 import { headFor as sharedHeadFor, applySeo, verifyToken, SITE_NAME, SITE_NAME_EN, CATEGORY_LABELS, DEFAULT_DESCRIPTION, clip, type HeadData } from '../src/utils/head';
 import { siteUrl } from './config';
-import { listPublishedArticles, getPublishedArticle, listLiveBlogs, listAuthors, getPublicSettings, type PublicArticle, type PublicLiveBlog, type PublicAuthor } from './content';
+import { listPublishedArticles, getPublishedArticleByKey, listLiveBlogs, listAuthors, getPublicSettings, type PublicArticle, type PublicLiveBlog, type PublicAuthor } from './content';
 import { organizationPolicyLinks } from '../src/utils/policies';
 import { themeOf } from '../src/utils/themeOptions';
 
@@ -168,10 +168,21 @@ async function resolveBasePage(pathname: string, search: string): Promise<PageRe
   const redirect = legacyRedirect(pathname, search);
   if (redirect && redirect !== pathname) return { status: 301, redirect, head: headFor({ page: 'home' }) };
   const route = parseRoute(pathname, search);
-  if (route.page === 'not-found') return { status: 404, head: headFor(route) };
+  if (route.page === 'not-found') {
+    // Old WordPress links (/narendra-modi/<words>/): the last part may be a story's readable words.
+    const last = pathname.split('/').filter(Boolean).pop() || '';
+    const found = validSlug(last) ? await getPublishedArticleByKey(last) : null;
+    if (found?.state === 'found') return { status: 301, redirect: articlePath(found.item), head: headFor({ page: 'home' }) };
+    return { status: 404, head: headFor(route) };
+  }
   if (route.page === 'article') {
-    const result = await getPublishedArticle(route.value || '');
+    const result = await getPublishedArticleByKey(route.value || '');
     if (result.state === 'missing') return { status: 404, head: headFor({ page: 'not-found' }) };
+    // One address per story: /article/<id>, a renamed or moved story's old address → its current one.
+    const own = result.state === 'found' ? articlePath(result.item) : '';
+    // Case-sensitive: story ids may hold capitals (normalizePath lower-cases, which would loop).
+    const here = (() => { try { return decodeURIComponent(pathname); } catch { return pathname; } })().replace(/\/+$/, '');
+    if (own && decodeURIComponent(own) !== here) return { status: 301, redirect: own, head: headFor({ page: 'home' }) };
     return { status: 200, head: headFor(route, result.state === 'found' ? result.item : null) };
   }
   if (route.page === 'live') {
@@ -236,7 +247,7 @@ export function buildSitemap(articles: PublicArticle[], categories = true, team 
       loc: `${siteUrl()}${p}`,
       lastmod: now,
     })),
-    ...articles.filter((a) => !a.noIndex).map((a) => ({ loc: `${siteUrl()}${articlePath(a.id, a.urlSlug)}`, lastmod: day(a.updatedAt) })),
+    ...articles.filter((a) => !a.noIndex).map((a) => ({ loc: `${siteUrl()}${articlePath(a)}`, lastmod: day(a.updatedAt) })),
 
   ].filter((u) => !hidden.has(normalizePath(u.loc.slice(siteUrl().length) || '/')));
   return (
@@ -255,7 +266,7 @@ export function buildNewsSitemap(articles: PublicArticle[], nowMs = Date.now(), 
     recent
       .map(
         (a) =>
-          `  <url><loc>${escapeXml(`${siteUrl()}${articlePath(a.id, a.urlSlug)}`)}</loc><news:news>` +
+          `  <url><loc>${escapeXml(`${siteUrl()}${articlePath(a)}`)}</loc><news:news>` +
           `<news:publication><news:name>${escapeXml(name)}</news:name><news:language>hi</news:language></news:publication>` +
           `<news:publication_date>${day(a.createdAt)}</news:publication_date><news:title>${escapeXml(a.title)}</news:title>` +
           `</news:news></url>`
@@ -267,7 +278,7 @@ export function buildNewsSitemap(articles: PublicArticle[], nowMs = Date.now(), 
 
 export function buildRss(articles: PublicArticle[], count = 50): string {
   const items = articles.slice(0, count).map((a) => {
-    const link = `${siteUrl()}${articlePath(a.id, a.urlSlug)}`;
+    const link = `${siteUrl()}${articlePath(a)}`;
     return (
       `    <item>\n      <title>${escapeXml(a.title)}</title>\n      <link>${escapeXml(link)}</link>\n` +
       `      <guid isPermaLink="true">${escapeXml(link)}</guid>\n` +

@@ -47,6 +47,7 @@ export const toHeadArticle = (a: NewsArticle): HeadArticle => ({
   updatedAt: a.updatedAt || a.publishedAt || a.createdAt,
   videoUrl: a.videoUrl || '',
   urlSlug: a.urlSlug || '',
+  subcategory: a.subcategory || '',
   ogImage: a.ogImage || '',
   noIndex: a.noIndex === true,
 });

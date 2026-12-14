@@ -1,6 +1,5 @@
 import { isSubcategory, isCategory, taxonomy, type Taxonomy } from './subcategories';
 export { CATEGORY_IDS } from './subcategories';
-import { articlePath } from './articleSeo';
 /**
  * The single URL map for Khabri Dost. Used by the browser app (to read and write the address bar)
  * and by the server (for <head> tags, HTTP status codes and redirects).
@@ -53,8 +52,10 @@ export interface Route {
   page: PageName;
   /** Article id, category id, author name, tag, policy key, or search query depending on page. */
   value?: string;
-  /** Sub-category id inside a category page (/category/state/up). */
+  /** Sub-category id: of a category page (/state/up) or of the story's section (/state/up/<words>). */
   sub?: string;
+  /** Story pages: the category in the address (/politics/<words>); absent for the old /article/<id>. */
+  category?: string;
   /** 1-based page number for listings. */
   pageNumber?: number;
   /** Overlay to open on top of the page. */
@@ -130,15 +131,19 @@ export function parseRoute(pathname: string, search = '', tax: Taxonomy = taxono
 
   if (lower === '/') return { page: 'home', pageNumber };
   if (lower === '/search') return { page: 'search', value: (params.get('q') || '').trim(), pageNumber };
-  // /article/<id> or /article/<id>/<readable-words> (Search and sharing → Readable URL); the id finds the story.
-  if (segs[0]?.toLowerCase() === 'article' && (segs.length === 2 || segs.length === 3)) return { page: 'article', value: safeDecode(segs[1]), ...(segs[2] ? { sub: segs[2].toLowerCase() } : {}) };
-  // Category pages: /sports, /state/up (the old /category/… form is still understood; it redirects).
+  // Old story addresses: /article/<id> or /article/<id>/<readable-words>. The server answers them with a 301.
+  if (segs[0]?.toLowerCase() === 'article' && (segs.length === 2 || segs.length === 3)) return { page: 'article', value: safeDecode(segs[1]) };
+  // Category pages /sports, /state/up and stories /politics/<words>, /state/up/<words>
+  // (the old /category/… form is still understood; it redirects).
   const cat = segs[0]?.toLowerCase() === 'category' ? segs.slice(1) : segs;
-  if ((cat.length === 1 || cat.length === 2) && isCategory(safeDecode(cat[0]).toLowerCase(), tax)) {
+  if (cat.length >= 1 && cat.length <= 3 && isCategory(safeDecode(cat[0]).toLowerCase(), tax)) {
     const id = safeDecode(cat[0]).toLowerCase();
-    const sub = cat[1] ? safeDecode(cat[1]).toLowerCase() : undefined;
-    if (sub && !isSubcategory(id, sub, tax)) return { page: 'not-found' };
-    return { page: 'category', value: id, ...(sub ? { sub } : {}), pageNumber };
+    if (cat.length === 1) return { page: 'category', value: id, pageNumber };
+    const second = safeDecode(cat[1]);
+    const isSub = isSubcategory(id, second.toLowerCase(), tax);
+    if (cat.length === 2) return isSub ? { page: 'category', value: id, sub: second.toLowerCase(), pageNumber } : { page: 'article', value: second, category: id };
+    if (!isSub) return { page: 'not-found' };
+    return { page: 'article', value: safeDecode(cat[2]), category: id, sub: second.toLowerCase() };
   }
   if ((segs[0]?.toLowerCase() === 'author' || segs[0]?.toLowerCase() === 'tag') && segs.length === 2) {
     const value = safeDecode(segs[1]).trim();
@@ -188,7 +193,7 @@ export function buildPath(route: Route): string {
     case 'search':
       return `/search?q=${encodeURIComponent(route.value || '')}${pageQuery ? `&${pageQuery}` : ''}`;
     case 'article':
-      return articlePath(route.value || '', route.sub);
+      return route.category ? `/${route.category}${route.sub ? `/${route.sub}` : ''}/${encodeURIComponent(route.value || '')}` : `/article/${encodeURIComponent(route.value || '')}`;
     case 'category':
       return withPage(`/${route.value}${route.sub ? `/${route.sub}` : ''}`);
     case 'author':

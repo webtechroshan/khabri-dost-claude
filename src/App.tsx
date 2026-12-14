@@ -20,7 +20,7 @@ import { AdOptions, AdPlacement, StickyAdDock, adKind } from './components/site/
 const TeamPage = lazy(() => import('./components/site/TeamPage').then((m) => ({ default: m.TeamPage })));
 import { HomeView } from './components/site/HomeView';
 import { ArticleView } from './components/site/ArticleView';
-import { categoryLabel } from './components/site/format';
+import { categoryLabel, articleHref } from './components/site/format';
 import { themeOf, themeRootAttrs } from './utils/themeOptions';
 import { loadFont } from './utils/fonts';
 import { isOwnerEmail } from './utils/roles';
@@ -330,12 +330,12 @@ function NewsPortalMain() {
     return () => document.removeEventListener('click', onClick);
   }, [applyLocation]);
 
-  // Resolve /article/:id once articles are available. Staff may open their own drafts (preview).
+  // Resolve a story address (/politics/<words>, or the old /article/<id>) once articles are available. Staff may open their own drafts (preview).
   // A layout effect: an article already in the list shows in the first paint (nothing jumps).
   useLayoutEffect(() => {
     if (!pendingArticleId) return;
-    const found =
-      articles.find((a) => a.id === pendingArticleId) || staffArticles.find((a) => a.id === pendingArticleId);
+    const isIt = (a: NewsArticle) => a.id === pendingArticleId || a.urlSlug === pendingArticleId;
+    const found = articles.find(isIt) || staffArticles.find(isIt);
     if (found) {
       setActiveArticle(found);
       setCurrentView('article');
@@ -346,7 +346,9 @@ function NewsPortalMain() {
     // Older stories are not in the newest list: read the one article (rules allow published ones).
     let cancelled = false;
     // Staff may open their own drafts (Firebase, their rules); readers ask the server.
-    const read = isStaff ? loadNewsService().then((s) => s.fetchArticle(pendingArticleId)) : fetchPublicArticle(pendingArticleId).catch(() => null);
+    const pub = () => fetchPublicArticle(pendingArticleId).catch(() => null);
+    // Staff read by id (drafts too); readable words only the server can look up.
+    const read = isStaff ? loadNewsService().then((s) => s.fetchArticle(pendingArticleId)).then((a) => a || pub(), pub) : pub();
     read.then((art) => {
       if (cancelled) return;
       if (art && (isArticlePubliclyVisible(art) || isStaff)) {
@@ -372,7 +374,7 @@ function NewsPortalMain() {
   const currentPath = useMemo(() => {
     switch (currentView) {
       case 'article':
-        return activeArticle ? buildPath({ page: 'article', value: activeArticle.id }) : null;
+        return activeArticle ? articleHref(activeArticle) : null;
       case 'home':
         if (searchQuery.trim()) return buildPath({ page: 'search', value: searchQuery.trim(), pageNumber });
         return currentCategory === 'all' ? '/' : buildPath({ page: 'category', value: currentCategory, sub: subCategory || undefined, pageNumber });
@@ -405,10 +407,13 @@ function NewsPortalMain() {
     if (!currentPath || pendingArticleId) return;
     const here = window.location.pathname + window.location.search;
     if (here === currentPath) return;
-    // Typing in search refines the same results page instead of adding history entries.
-    const replace = here.startsWith('/search') && currentPath.startsWith('/search');
+    // Typing in search refines the same results page instead of adding history entries;
+    // an old or moved story address is swapped for the story's own one.
+    const opened = parseRoute(window.location.pathname);
+    const sameStory = opened.page === 'article' && !!activeArticle && (opened.value === activeArticle.id || opened.value === activeArticle.urlSlug);
+    const replace = sameStory || (here.startsWith('/search') && currentPath.startsWith('/search'));
     window.history[replace ? 'replaceState' : 'pushState'](null, '', currentPath);
-  }, [currentPath, pendingArticleId]);
+  }, [currentPath, pendingArticleId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useDocumentHead(
     currentPath,

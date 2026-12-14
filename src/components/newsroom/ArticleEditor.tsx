@@ -205,6 +205,8 @@ export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg
     if (d.title.length > 300) e.title = 'Headline is too long (300 characters max).';
     if (d.summary.length > 2000) e.summary = 'Summary is too long (2000 characters max).';
     if (!d.content.trim()) e.content = 'Write the article body.';
+    const slug = slugify(d.urlSlug || '');
+    if (slug && articles.some((a) => a.id !== id && a.urlSlug === slug && a.status !== 'trash')) e.urlSlug = 'Another story already uses this readable URL. Change a word.';
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -590,7 +592,7 @@ export const ArticleEditor: React.FC<{ articleId?: string; go: (s: ScreenId, arg
                 ))}
               </ul>
             )}
-            <Field label="Readable URL (optional)" id="ed-slug" help={`English words with hyphens, up to ${SLUG_MAX} characters, e.g. gold-rate-today. Old links keep working. Changing it after publishing is fine; search engines follow the new address.`}>
+            <Field label="Readable URL (optional)" id="ed-slug" error={errors.urlSlug} help={`English words with hyphens, up to ${SLUG_MAX} characters, e.g. gold-rate-today. The address becomes /category/gold-rate-today. Old links keep working. Changing it after publishing is fine; search engines follow the new address.`}>
               <input id="ed-slug" className="kd-input" value={d.urlSlug || ''} onChange={(e) => set('urlSlug', e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+/, '').slice(0, SLUG_MAX))} onBlur={() => set('urlSlug', slugify(d.urlSlug || ''))} lang="en" inputMode="url" />
             </Field>
             <ImageField label="Share image (optional)" id="ed-ogimg" help="Shown on WhatsApp, Facebook and X instead of the lead photo. 1200×630 works best." value={d.ogImage || ''} onChange={(v) => set('ogImage', v)} />

@@ -3,6 +3,7 @@
  * Uses the Firestore REST API without credentials, so `firestore.rules` only return published articles.
  */
 import { firebaseProjectId, firestoreDatabaseId } from './config';
+import { validSlug } from '../src/utils/articleSeo';
 
 export interface PublicArticle {
   id: string;
@@ -158,6 +159,48 @@ export async function getPublishedArticle(id: string): Promise<Lookup> {
   }
 }
 
+const slugCache = new Map<string, { at: number; id: string | null }>();
+
+/** Id of the published article whose readable URL is `slug`: null when there is none, undefined when Firestore cannot be reached. */
+export async function findPublishedIdBySlug(slug: string): Promise<string | null | undefined> {
+  if (!validSlug(slug)) return null;
+  if (!firebaseProjectId()) return undefined;
+  const hit = slugCache.get(slug);
+  if (hit && Date.now() - hit.at < (hit.id ? FOUND_TTL : MISSING_TTL)) return hit.id;
+  const eq = (fieldPath: string, value: string) => ({ fieldFilter: { field: { fieldPath }, op: 'EQUAL', value: { stringValue: value } } });
+  try {
+    const res = await fetch(`${base()}:runQuery`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        structuredQuery: {
+          from: [{ collectionId: 'articles' }],
+          where: { compositeFilter: { op: 'AND', filters: [eq('status', 'published'), eq('urlSlug', slug)] } },
+          limit: 1,
+        },
+      }),
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!res.ok) return undefined;
+    const rows = (await res.json()) as Array<{ document?: { name?: string } }>;
+    const id = rows.find((r) => r.document)?.document?.name?.split('/').pop() || null;
+    if (slugCache.size >= ONE_CACHE_MAX) slugCache.clear();
+    slugCache.set(slug, { at: Date.now(), id });
+    return id;
+  } catch {
+    return undefined;
+  }
+}
+
+/** A story by its id or its readable URL words (/politics/<words>). */
+export async function getPublishedArticleByKey(key: string): Promise<Lookup> {
+  const byId = await getPublishedArticle(key);
+  if (byId.state !== 'missing') return byId;
+  const id = await findPublishedIdBySlug(key);
+  if (id === undefined) return { state: 'unknown' };
+  return id ? getPublishedArticle(id) : byId;
+}
+
 const staleLists = new Set<number>();
 
 /**
@@ -182,6 +225,7 @@ export function clearContentCache() {
   liveCache = null;
   slowCache.clear();
   oneCache.clear();
+  slugCache.clear();
 }
 
 /** Test hook. */
@@ -189,6 +233,7 @@ export function clearContentCacheForTests() {
   listCache.clear();
   staleLists.clear();
   oneCache.clear();
+  slugCache.clear();
 }
 
 export interface PublicLiveUpdate {

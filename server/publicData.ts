@@ -4,7 +4,7 @@
  * exactly as for a browser) and caches the answers briefly. Staff keep their live Firestore listeners.
  */
 import type { Express, Request, Response } from 'express';
-import { base, fromFs, otherCaches } from './content';
+import { base, fromFs, otherCaches, findPublishedIdBySlug } from './content';
 import { firebaseProjectId } from './config';
 import { rateLimiter } from './security';
 
@@ -161,8 +161,13 @@ export function registerPublicDataRoutes(app: Express) {
   });
   app.get('/api/public/live', limiter, async (_req: Request, res: Response) => send(res, { live: await listLive() }));
   app.get('/api/public/article/:id', limiter, async (req: Request, res: Response) => {
-    const id = String(req.params.id || '');
-    const a = okId(id) ? await getDocPlain(`articles/${id}`) : null;
+    const key = String(req.params.id || '');
+    let a = okId(key) ? await getDocPlain(`articles/${key}`) : null;
+    // Not an id: the readable words from /<category>/<words>.
+    if (a === null) {
+      const id = await findPublishedIdBySlug(key);
+      a = id === undefined ? undefined : id ? await getDocPlain(`articles/${id}`) : null;
+    }
     if (a === undefined) return res.status(503).json({ error: 'unavailable' });
     if (!a || a.status !== 'published') return res.status(404).json({ error: 'not found' });
     send(res, { article: a });
