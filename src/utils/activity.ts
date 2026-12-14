@@ -23,6 +23,7 @@ export const ACTIVITY_LABELS = {
   settings_exported: 'Downloaded the site settings',
   settings_imported: 'Imported site settings',
   settings_restored: 'Restored site settings from a backup',
+  stories_exported: 'Downloaded the stories',
 } as const;
 export type ActivityAction = keyof typeof ACTIVITY_LABELS;
 

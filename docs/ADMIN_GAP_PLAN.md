@@ -45,26 +45,41 @@ Rule kept from `CLAUDE.md`: show only settings that change the public site. Word
 - Deactivate: already there as the Active/Suspended switch on Users & roles; the rules block a suspended member, and their stories stay.
 - "What each role can do" table on Users & roles, built from the same role levels the rules use.
 
-### Batch E: site tools
-- 301 redirects manager (old URL → new URL), for moved or renamed stories.
-- Export: download all stories as JSON/CSV (backup).
-- Site health: stories with missing image alt text, broken images, no description.
+### Built since (Dec 2026)
+- Redirects (SEO › Redirects), page and category SEO (SEO › Page SEO), settings backup / import / restore (Settings › Backup & move), Google services and speed check, categories and sub-categories (News › Categories), WordPress story import, story addresses `/<category>/<words>` with 301s from old links. White-label is in progress in another session.
+
+## Second comparison, 14 Dec 2026 (WordPress + Rank Math + news theme)
+
+Compared with a full WordPress news admin (Posts, Pages, Media, Comments, Appearance, Users, Tools, Settings, Rank Math, Site Kit, post-views and theme options). The reference site's admin asked for a sign-in in the browser this session could use, so the comparison uses the standard WordPress, Rank Math and news-theme screens, not that site. Same rule: only what changes the public site or the newsroom's daily work; WordPress plumbing (plugins, themes, permalinks, updates, admin colours) is left out.
+
+### Already matched
+Posts list (status tabs, search, category filter, sort, columns on/off, per-page, bulk publish / unpublish / category / trash / delete), editor (SEO title, description, keywords, canonical, noindex, social title and image, slug, schedule, revisions, corrections, gallery, video, related stories, breaking / pinned / editor's pick / trending flags), trash and restore, review queue, notes, edit lock, categories and tags, media library with filters and "used in", users and roles, activity log, ads and ads.txt, menus and theme options, widgets, SEO checks, sitemaps and feeds, redirects, page SEO, settings backup, Google services, most-read (post views).
+
+### Batch F: stories list and dashboard (small)
+- Quick edit in the list: title, address words, category, tags, status, without opening the editor.
+- Duplicate a story as a new draft.
+- Filter by writer and by month.
+- Dashboard "At a glance": counts of published, drafts, in review, scheduled, trash; a quick-draft box (title + text → draft).
+
+### Batch G: story export (backup) — built first, see below
+- Download all stories (or the filtered list) as JSON (complete, re-importable) or CSV (spreadsheet). Trash left out unless ticked.
+
+### Batch H: pages
+- Static pages (About, team, advertise, any page): title, address, body in the same editor, SEO fields, draft / published, shown at `/<address>`, optional link in the footer menu. Policy pages stay where they are.
+
+### Batch I: SEO tools (Rank Math style)
+- 404 log: addresses readers asked for that do not exist, with counts, and one click to turn one into a redirect.
+- IndexNow ping on publish and update (Bing, Yandex; Google does not use it). The key is public by design, not a secret.
+
+### Batch J: media extras
+- Select many files and remove the unused ones at once.
+- Rotate and crop an image before saving it.
 
 ### Needs the owner's decision first
-- **Comments**: on or off, and who moderates.
+- **Comments**: on or off, and who moderates (WordPress has them; we do not).
 - **Auto-share to social**: needs the owner's own account tokens.
-- **"Add as preferred source on Google" button** in the byline (seen in the reference screenshot): a real Google feature; needs the site's live domain.
-- **Bookmarks**: kept in the reader's browser only, or not at all.
-
-### Asked for by the owner (Dec 2026), not built yet
-- **White-label**: run one copy of the site per domain, like a WordPress theme. Brand name, domain, owner emails and logos come from setup, not code.
-- **Categories**: add, rename and remove categories from the admin (today the list is fixed in code).
-- **Pages**: create and manage static pages (About, Contact and others) in bulk.
-- **Theme options**: WordPress news-theme style sub-settings (header layout, homepage blocks, article layout, typography, colours). Only options that change the public site. Dark mode conflicts with the light-only rule in `CLAUDE.md`; the owner decides.
-- **Advanced SEO**: per-category and per-tag titles, redirects, schema options.
-- **Social media**: auto-post to Telegram, Facebook, X (needs the owner's own bot or account tokens).
-- **Import / export and backup**: stories, media list and settings as JSON/CSV; import from WordPress.
-- **Code and speed tidy-up**.
+- **Private / password-protected stories**: WordPress has them; news sites rarely use them.
+- **Dark mode**: conflicts with the light-only rule.
 
 ## Suggested order
-White-label (with categories) → theme options → E (backup, import/export, redirects, site health) → pages → SEO, social. One pull request per batch, each with tests and screenshots.
+G (done) → F → H → I → J. One pull request per batch, each with `npm run check` passing.

@@ -158,8 +158,8 @@ describe('activity log', () => {
     await assertFails(updateDoc(doc(ADMIN(), 'activity', 'a2'), { action: 'edited' }));
     await assertFails(deleteDoc(doc(ADMIN(), 'activity', 'a2')));
   });
-  it('accepts the settings backup actions', async () => {
-    for (const a of ['settings_exported', 'settings_imported', 'settings_restored'])
+  it('accepts the settings backup and story download actions', async () => {
+    for (const a of ['settings_exported', 'settings_imported', 'settings_restored', 'stories_exported'])
       await assertSucceeds(setDoc(doc(ADMIN(), 'activity', a), { ...entry('admin1', a), targetId: '' }));
   });
 });
