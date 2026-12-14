@@ -11,6 +11,8 @@ import {
   where,
   orderBy,
   limit,
+  startAfter,
+  documentId,
   onSnapshot,
   increment,
   serverTimestamp,
@@ -120,6 +122,18 @@ export async function fetchArticle(id: string): Promise<NewsArticle | null> {
     return snap.exists() ? ({ ...(snap.data() as NewsArticle), id: snap.id }) : null;
   } catch {
     return null; // permission-denied = not published
+  }
+}
+
+/** Every story, read 300 at a time (editors and administrators; for the stories backup). */
+export async function fetchAllArticles(): Promise<NewsArticle[]> {
+  const out: NewsArticle[] = [];
+  const colRef = collection(db, ARTICLES_COLLECTION);
+  for (let last: string | undefined; ; ) {
+    const snap = await getDocs(query(colRef, orderBy(documentId()), ...(last ? [startAfter(last)] : []), limit(300)));
+    snap.forEach((d) => out.push({ ...(d.data() as NewsArticle), id: d.id }));
+    if (snap.size < 300) return out;
+    last = snap.docs[snap.docs.length - 1].id;
   }
 }
 

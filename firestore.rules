@@ -156,7 +156,7 @@ service cloud.firestore {
                                              'trashed', 'restored', 'deleted', 'staff_added', 'staff_role',
                                              'staff_suspended', 'staff_activated', 'staff_removed', 'settings_saved',
                                              'ads_saved', 'media_uploaded', 'media_removed', 'settings_exported',
-                                             'settings_imported', 'settings_restored'] &&
+                                             'settings_imported', 'settings_restored', 'stories_exported'] &&
                        shortString(incoming().byName, 120) && shortString(incoming().get('target', ''), 300) &&
                        shortString(incoming().get('targetId', ''), 128);
       allow update, delete: if false;

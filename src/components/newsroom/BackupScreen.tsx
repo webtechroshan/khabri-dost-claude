@@ -1,13 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { useNewsroom, PageHead, Denied, fmtDate } from './context';
-import { createSettingsBackup, listSettingsBackups, logActivity, type SettingsBackup } from '../../services/newsService';
+import { createSettingsBackup, fetchAllArticles, listSettingsBackups, logActivity, type SettingsBackup } from '../../services/newsService';
+import { storiesForExport, storiesToCsv } from '../../utils/storyExport';
 import { buildFile, checkFile, EXPORT_PARTS, fileName, pickParts, valueAt, type ImportReport, type Parts } from '../../utils/settingsTransfer';
 import { partLabel } from '../../utils/settingsSave';
 
 const site = () => (typeof location !== 'undefined' ? location.host : 'site');
 
-function download(name: string, data: unknown) {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+function download(name: string, data: unknown, type = 'application/json') {
+  const body = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+  const url = URL.createObjectURL(new Blob([body], { type }));
   const a = Object.assign(document.createElement('a'), { href: url, download: name });
   document.body.appendChild(a);
   a.click();
@@ -33,6 +35,8 @@ export const BackupScreen: React.FC = () => {
   const [busy, setBusy] = useState(false);
   const [backups, setBackups] = useState<SettingsBackup[] | null>(null);
   const [backupError, setBackupError] = useState('');
+  const [withTrash, setWithTrash] = useState(false);
+  const [storyBusy, setStoryBusy] = useState(false);
   const by = { uid: me.uid, name: me.name };
 
   const loadBackups = () =>
@@ -50,6 +54,23 @@ export const BackupScreen: React.FC = () => {
     const parts = pickParts(current, exportParts);
     download(fileName(site()), await buildFile(parts, site()));
     logActivity('settings_exported', by, Object.keys(parts).map(partLabel).join(', '));
+  };
+
+  const exportStories = async (kind: 'json' | 'csv') => {
+    setStoryBusy(true);
+    try {
+      const list = storiesForExport(await fetchAllArticles(), withTrash);
+      const day = new Date().toISOString().slice(0, 10);
+      const name = `stories-${site()}-${day}.${kind}`;
+      if (kind === 'csv') download(name, storiesToCsv(list), 'text/csv;charset=utf-8');
+      else download(name, { site: site(), exportedAt: new Date().toISOString(), count: list.length, stories: list });
+      logActivity('stories_exported', by, `${list.length} stories (${kind.toUpperCase()})`);
+      notify(`Downloaded ${list.length} stories.`);
+    } catch {
+      notify('Could not read the stories. Check your connection and try again.', 'error');
+    } finally {
+      setStoryBusy(false);
+    }
   };
 
   const keepBackup = async (reason: SettingsBackup['reason'], names: readonly string[]) => {
@@ -143,7 +164,7 @@ export const BackupScreen: React.FC = () => {
     <div className="kd-nr__page">
       <PageHead
         title="Backup & move"
-        sub="Download the site settings to keep a copy or to set up another site, bring settings in from a file, or go back to an earlier backup. Stories, users, daily widgets and the e-paper are not part of this."
+        sub="Download the site settings to keep a copy or to set up another site, bring settings in from a file, or go back to an earlier backup. Stories can be downloaded too. Users, daily widgets and the e-paper are not part of this."
       />
 
       <section className="kd-panel kd-form" aria-labelledby="bk-export">
@@ -161,6 +182,25 @@ export const BackupScreen: React.FC = () => {
         <div className="kd-nr__actions">
           <button type="button" className="kd-btn kd-btn--primary" onClick={doExport} disabled={!exportParts.length}>
             Download settings file
+          </button>
+        </div>
+      </section>
+
+      <section className="kd-panel kd-form" aria-labelledby="bk-stories">
+        <h2 id="bk-stories">Download stories</h2>
+        <p className="kd-help">
+          Every story with all its fields. JSON is the complete copy to keep; CSV opens in Excel or Google Sheets (title, status, category, address, writer, dates, tags, views, SEO text). Photos stay on the server; the file has their addresses.
+        </p>
+        <label className="kd-check">
+          <input type="checkbox" checked={withTrash} onChange={(e) => setWithTrash(e.target.checked)} />
+          <span>Include stories in the trash</span>
+        </label>
+        <div className="kd-nr__actions">
+          <button type="button" className="kd-btn kd-btn--primary" disabled={storyBusy} onClick={() => exportStories('json')}>
+            {storyBusy ? 'Preparing…' : 'Download stories (JSON)'}
+          </button>
+          <button type="button" className="kd-btn kd-btn--secondary" disabled={storyBusy} onClick={() => exportStories('csv')}>
+            Download as spreadsheet (CSV)
           </button>
         </div>
       </section>
